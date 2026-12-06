@@ -1,0 +1,50 @@
+# Secrets and local environment settings
+.env
+.env.*
+!.env.example
+
+# Python environments, caches and build outputs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Frontend dependencies and generated output
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Local/private working data: keep the folder documentation
+data/raw/*
+!data/raw/README.md
+data/processed/*
+!data/processed/README.md
+data/uploads/*
+!data/uploads/README.md
+
+# Large raster and media inputs belong in local/object storage
+*.tif
+*.tiff
+*.geotiff
+*.mp4
+*.mov
+
+# Local logs, editor settings and environment-managed metadata
+*.log
+.DS_Store
+.idea/
+.vscode/
+.agents/
+.codex/

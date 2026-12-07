@@ -2,7 +2,8 @@
 
 **Status:** the first registration backend slice is runnable. It includes a local SQLite adapter,
 an atomic JSON importer, registration create/update APIs, read APIs and map-ready GeoJSON.
-Satellite analysis, investigations, media storage and farmer authentication remain planned.
+Crown extraction, RGB preview calculations and calibrated GeoTIFF intake are also runnable.
+Versioned experimental palm screening is implemented with quality gates, saved rule evidence and a deduplicated event outbox. Investigations and farmer authentication remain planned.
 
 ## Setup and run
 
@@ -104,3 +105,15 @@ Keep changes within this responsibility and coordinate contract changes with con
 
 - [app](app/README.md)
 - [tests](tests/README.md)
+
+## Palm measurements
+
+After upgrading, run `uv run palm init-db` again to create the additional imagery/index tables. Open a saved palm in the farmer UI and choose **Calculate RGB preview**. It processes all saved crowns and persists results locally. The UI displays the exact channel substitutions and marks results outdated after geometry changes.
+
+`uv run palm process-farm FARM_UUID` runs the same RGB workflow from the CLI. To replace proxy channels with verified data, use `uv run palm import-imagery manifest.json`, then `uv run palm process-farm FARM_UUID --acquisition ACQUISITION_UUID`. See [Module 2](app/modules/satellite_processing/README.md) for calibration inputs, source provenance, artifacts and quality rules, and [Module 3](app/modules/spectral_analysis/README.md) for formulas and aggregation.
+
+Artifacts live in `data/processed/analysis`, or `PALM_IMAGERY_DIRECTORY`; the SQLite results and raster artifacts are local, ignored by Git. The default server runs one local synchronous analysis at a time. Production job queues and access controls remain separate work.
+
+## Screening saved measurements
+
+After `uv run palm init-db`, run `uv run palm screen-farm FARM_UUID` or use **Screen my palms** in the farmer application. The built-in RGB profile is experimental and source-specific. Import profiles with `--profile PATH`; an existing version cannot be overwritten. See [Module 4](app/modules/health_screening/README.md) for API, event and validation details.

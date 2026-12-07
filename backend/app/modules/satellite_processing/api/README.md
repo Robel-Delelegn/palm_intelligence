@@ -1,21 +1,5 @@
-# Satellite Image Processing: public API
+# Api
 
-**Status:** planned structure; implementation will be added incrementally.
+`routes.py` exposes GET/POST farm analysis operations. It delegates to the application composition service. Paths and arbitrary network URLs are never HTTP inputs. See the parent README for request bodies and limits.
 
-## Purpose
-
-Expose the validated public commands and queries for satellite image processing.
-
-## What will be built here
-
-- Thin route handlers with authorization and input/output validation.
-- Call module services; keep domain logic out of HTTP handlers.
-- Publish implemented operations through the shared OpenAPI contract.
-
-## First implementation step
-
-Define the first request, response and error examples with the module’s consumers.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../../../README.md) for module ownership and the integration plan.
+See the [module overview](../README.md) for setup, ownership and remaining work.

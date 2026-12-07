@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "ScreeningRule": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "index": {
+          "enum": [
+            "ndvi",
+            "ndre",
+            "gndvi",
+            "savi"
+          ],
+          "title": "Index",
+          "type": "string"
+        },
+        "operator": {
+          "default": "lt",
+          "enum": [
+            "lt",
+            "lte",
+            "gt",
+            "gte"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "threshold": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "priority": {
+          "enum": [
+            "warning",
+            "high_priority"
+          ],
+          "title": "Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "index",
+        "threshold",
+        "priority"
+      ],
+      "title": "ScreeningRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "profile_id": {
+      "pattern": "^[a-z0-9-]{1,80}$",
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "source_kind": {
+      "enum": [
+        "rgb_proxy",
+        "multispectral",
+        "synthetic"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "validation": {
+      "default": "experimental",
+      "enum": [
+        "experimental",
+        "validated"
+      ],
+      "title": "Validation",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "minimum_pixels": {
+      "default": 3,
+      "minimum": 3,
+      "title": "Minimum Pixels",
+      "type": "integer"
+    },
+    "minimum_valid_fraction": {
+      "default": 0.5,
+      "maximum": 1,
+      "minimum": 0.5,
+      "title": "Minimum Valid Fraction",
+      "type": "number"
+    },
+    "maximum_age_days": {
+      "default": 90,
+      "minimum": 1,
+      "title": "Maximum Age Days",
+      "type": "integer"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/ScreeningRule"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Rules",
+      "type": "array"
+    },
+    "investigation_statuses": {
+      "items": {
+        "enum": [
+          "warning",
+          "high_priority"
+        ],
+        "type": "string"
+      },
+      "title": "Investigation Statuses",
+      "type": "array"
+    }
+  },
+  "required": [
+    "profile_id",
+    "version",
+    "name",
+    "source_kind",
+    "description",
+    "rules"
+  ],
+  "title": "ScreeningProfile",
+  "type": "object"
+}

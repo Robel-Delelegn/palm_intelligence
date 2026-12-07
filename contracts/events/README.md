@@ -1,23 +1,9 @@
-# Event contracts
+# Domain event contracts
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `palm.flagged` is implemented; investigation events are planned.
 
-## Purpose
+`palm-flagged.schema.json` is generated from the screening module's `FlagEvent` contract via `uv run palm export-contracts ../contracts` from backend. Events contain the farm, palm, observation, screening run, immutable profile fingerprint/version, priority and exact rule evidence. The `experimental` flag must be preserved by consumers.
 
-Define messages that connect scientific processing, investigations and farmer interaction.
+Events are persisted atomically with screening results in the module-owned outbox. Deduplication uses farm + palm + observation + profile fingerprint. Repeating the same screening does not create a second trigger. Delivery and consumer acknowledgements are not implemented; Module 5 must add a durable consumption mechanism and deduplicate by event identity before opening cases.
 
-## What will be built here
-
-- Versioned event schemas with event ID, type, schema version, time, correlation ID and relevant entity IDs.
-- satellite.acquisition_uploaded → palm.spectral_observation_created → palm.indices_calculated → palm.flagged.
-- investigation.evidence_requested, investigation.evidence_submitted, investigation.recommendations_updated and investigation.followup_due.
-- A message-submitted event to be agreed when conversation processing is implemented.
-- Payloads use authorized object references rather than embedding large rasters or videos.
-
-## First implementation step
-
-Define palm.flagged and investigation.evidence_submitted first, including deduplication and retry semantics.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../README.md) for module ownership and the integration plan.
+Next define `investigation.evidence_requested`, `investigation.evidence_submitted`, recommendations and follow-up events alongside the case state machine. No notifications are sent by screening alone.

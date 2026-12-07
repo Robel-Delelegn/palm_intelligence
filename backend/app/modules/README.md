@@ -1,6 +1,6 @@
 # Six domain modules
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** farm registration, satellite crown extraction and deterministic spectral-index services are implemented locally. Versioned screening with persisted evidence and an investigation outbox is also implemented. Investigation remains planned.
 
 ## Purpose
 

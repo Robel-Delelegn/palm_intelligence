@@ -1,6 +1,6 @@
 # Shared example payloads
 
-**Status:** registration example and JSON Schema implemented; scientific/investigation fixtures remain planned.
+**Status:** registration, imagery import and screening profile schemas/examples implemented; investigation fixtures remain planned.
 
 ## Current example
 
@@ -37,3 +37,7 @@ Keep changes within this responsibility and coordinate contract changes with con
 `provided-location-demo.json` places a second development layout around the supplied point **23°04′41.8″N, 54°06′28.2″E**: latitude **23.0782777778**, longitude **54.1078333333**. Only that center was supplied by the user. The square boundary, five palm coordinates and crown radii are synthetic and must not be interpreted as a surveyed farm inventory. The frontend selects this layout initially when present and marks the provided center separately. The original synthetic Liwa fixture is preserved.
 
 Import from the repository root with `backend/.venv/bin/palm import-farm contracts/examples/provided-location-demo.json`. Re-importing the same payload is idempotent.
+
+`imagery-manifest.template.json` is a deliberately non-runnable calibration template; replace every example with verified delivery metadata. `imagery-import.schema.json` is generated from the backend acquisition manifest. RGB map previews need neither file and must retain their `rgb_proxy` provenance.
+
+`rgb-screening-profile.json` is the experimental default rule set, generated from the screening module. `screening-profile.schema.json` validates imported profiles. The example cutoffs are for testing the RGB workflow, not agronomic thresholds.

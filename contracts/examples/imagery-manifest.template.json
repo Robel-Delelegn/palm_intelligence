@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "name": "Replace with delivered acquisition name",
+  "provider": "Replace with imagery provider",
+  "sensor": "Replace with verified sensor",
+  "acquired_at": "2024-05-03T00:00:00Z",
+  "is_synthetic": false,
+  "source_kind": "multispectral",
+  "processing_level": "surface_reflectance",
+  "native_resolution_m": 1.24,
+  "calibration_reference": "TEMPLATE ONLY: replace date, resolution, band numbers, scales and offsets with verified delivery metadata. This template does not describe an available dataset.",
+  "raster_path": "/absolute/path/to/your/calibrated-acquisition.tif",
+  "bands": {
+    "red": {"index": 1, "scale": 0.0001, "offset": 0},
+    "green": {"index": 2, "scale": 0.0001, "offset": 0},
+    "red_edge": {"index": 3, "scale": 0.0001, "offset": 0},
+    "nir": {"index": 4, "scale": 0.0001, "offset": 0}
+  },
+  "quality_band": null
+}

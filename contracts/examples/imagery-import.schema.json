@@ -1,0 +1,201 @@
+{
+  "$defs": {
+    "BandDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "scale": {
+          "exclusiveMinimum": 0,
+          "title": "Scale",
+          "type": "number"
+        },
+        "offset": {
+          "title": "Offset",
+          "type": "number"
+        },
+        "invalid_values": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Invalid Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "scale",
+        "offset"
+      ],
+      "title": "BandDefinition",
+      "type": "object"
+    },
+    "QualityBand": {
+      "additionalProperties": false,
+      "properties": {
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "valid_values": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Valid Values",
+          "type": "array"
+        },
+        "description": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "valid_values",
+        "description"
+      ],
+      "title": "QualityBand",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "acquisition_id": {
+      "format": "uuid",
+      "title": "Acquisition Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "provider": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Provider",
+      "type": "string"
+    },
+    "sensor": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Sensor",
+      "type": "string"
+    },
+    "acquired_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Acquired At"
+    },
+    "is_synthetic": {
+      "default": false,
+      "title": "Is Synthetic",
+      "type": "boolean"
+    },
+    "source_kind": {
+      "default": "multispectral",
+      "enum": [
+        "multispectral",
+        "rgb_proxy",
+        "synthetic"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "processing_level": {
+      "enum": [
+        "surface_reflectance",
+        "normalized_rgb_proxy"
+      ],
+      "title": "Processing Level",
+      "type": "string"
+    },
+    "native_resolution_m": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Native Resolution M"
+    },
+    "calibration_reference": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Calibration Reference",
+      "type": "string"
+    },
+    "raster_path": {
+      "minLength": 1,
+      "title": "Raster Path",
+      "type": "string"
+    },
+    "bands": {
+      "additionalProperties": {
+        "$ref": "#/$defs/BandDefinition"
+      },
+      "propertyNames": {
+        "enum": [
+          "coastal_blue",
+          "blue",
+          "green",
+          "yellow",
+          "red",
+          "red_edge",
+          "nir",
+          "nir2"
+        ]
+      },
+      "title": "Bands",
+      "type": "object"
+    },
+    "quality_band": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QualityBand"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "name",
+    "provider",
+    "sensor",
+    "acquired_at",
+    "processing_level",
+    "native_resolution_m",
+    "calibration_reference",
+    "raster_path",
+    "bands"
+  ],
+  "title": "AcquisitionManifest",
+  "type": "object"
+}

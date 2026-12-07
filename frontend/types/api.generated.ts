@@ -90,6 +90,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/farms/{farm_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Analysis */
+        get: operations["get_analysis_v1_farms__farm_id__analysis_get"];
+        put?: never;
+        /** Process Analysis */
+        post: operations["process_analysis_v1_farms__farm_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/screening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Screening */
+        get: operations["get_screening_v1_farms__farm_id__screening_get"];
+        put?: never;
+        /** Run Screening */
+        post: operations["run_screening_v1_farms__farm_id__screening_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -111,6 +147,91 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcquisitionRecord */
+        AcquisitionRecord: {
+            /**
+             * Acquisition Id
+             * Format: uuid
+             */
+            acquisition_id: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+            /** Sensor */
+            sensor: string;
+            /** Acquired At */
+            acquired_at: string | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Processing Level */
+            processing_level: string;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "multispectral" | "rgb_proxy" | "synthetic";
+            /** Native Resolution M */
+            native_resolution_m: number | null;
+            /** Calibration Reference */
+            calibration_reference: string;
+            /** Bands */
+            bands: {
+                [key: string]: components["schemas"]["BandDefinition"];
+            };
+            quality_band: components["schemas"]["QualityBand"] | null;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Crs */
+            crs: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Band Count */
+            band_count: number;
+            /** Raster Pixel Spacing */
+            raster_pixel_spacing: [
+                number,
+                number
+            ];
+            /** Raster Transform */
+            raster_transform: number[];
+            /** Band Descriptions */
+            band_descriptions: (string | null)[];
+            /**
+             * Registered At
+             * Format: date-time
+             */
+            registered_at: string;
+        };
+        /** AnalysisRequest */
+        AnalysisRequest: {
+            /**
+             * Source
+             * @default rgb_preview
+             * @enum {string}
+             */
+            source: "rgb_preview" | "acquisition";
+            /** Acquisition Id */
+            acquisition_id?: string | null;
+            /**
+             * Soil Adjustment L
+             * @default 0.5
+             */
+            soil_adjustment_l: number;
+        };
+        /** BandDefinition */
+        BandDefinition: {
+            /** Index */
+            index: number;
+            /** Scale */
+            scale: number;
+            /** Offset */
+            offset: number;
+            /** Invalid Values */
+            invalid_values?: number[];
+        };
         /** Boundary */
         Boundary: {
             /**
@@ -124,6 +245,30 @@ export interface components {
                 number,
                 number
             ][][];
+        };
+        /** CrownGeometry */
+        CrownGeometry: {
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+            /** Radius M */
+            radius_m: number | null;
+        };
+        /** FarmAnalysis */
+        FarmAnalysis: {
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /** Run Id */
+            run_id?: string | null;
+            /** Processed At */
+            processed_at?: string | null;
+            acquisition?: components["schemas"]["AcquisitionRecord"] | null;
+            /** Palms */
+            palms?: components["schemas"]["PalmAnalysis"][];
         };
         /** FarmFeature */
         FarmFeature: {
@@ -199,10 +344,149 @@ export interface components {
              */
             revision: number;
         };
+        /** FarmScreening */
+        FarmScreening: {
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /** Run Id */
+            run_id?: string | null;
+            /** Evaluated At */
+            evaluated_at?: string | null;
+            profile?: components["schemas"]["ScreeningProfile"] | null;
+            /** Profile Fingerprint */
+            profile_fingerprint?: string | null;
+            /** Source Kind */
+            source_kind?: string | null;
+            /** Acquired At */
+            acquired_at?: string | null;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            };
+            /** Palms */
+            palms?: components["schemas"]["ScreeningResult"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IndexResult */
+        IndexResult: {
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /**
+             * Calculation Version
+             * @default pixel-indices-v1
+             */
+            calculation_version: string;
+            /**
+             * Aggregation
+             * @default Index calculated per valid pixel, then summarized; displayed value is median
+             */
+            aggregation: string;
+            /**
+             * Soil Adjustment L
+             * @default 0.5
+             */
+            soil_adjustment_l: number;
+            /** Indices */
+            indices: components["schemas"]["IndexValue"][];
+        };
+        /** IndexValue */
+        IndexValue: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "ndvi" | "ndre" | "gndvi" | "savi";
+            /** Formula */
+            formula: string;
+            statistics?: components["schemas"]["Statistics"] | null;
+            /** Unavailable Reason */
+            unavailable_reason?: string | null;
+        };
+        /** ObservationQuality */
+        ObservationQuality: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "usable" | "insufficient_data";
+            /**
+             * Crown Pixel Count
+             * @default 0
+             */
+            crown_pixel_count: number;
+            /**
+             * Covered Pixel Count
+             * @default 0
+             */
+            covered_pixel_count: number;
+            /**
+             * Valid Pixel Count
+             * @default 0
+             */
+            valid_pixel_count: number;
+            /**
+             * Valid Fraction
+             * @default 0
+             */
+            valid_fraction: number;
+            /**
+             * Coverage Fraction
+             * @default 0
+             */
+            coverage_fraction: number;
+            /** Effective Native Pixel Count */
+            effective_native_pixel_count?: number | null;
+            /** Pixel Size M */
+            pixel_size_m?: [
+                number,
+                number
+            ] | null;
+            /** Reasons */
+            reasons?: string[];
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Policy Version
+             * @default crown-quality-v1
+             */
+            policy_version: string;
+            /**
+             * Minimum Valid Pixels
+             * @default 3
+             */
+            minimum_valid_pixels: number;
+            /**
+             * Minimum Valid Fraction
+             * @default 0.5
+             */
+            minimum_valid_fraction: number;
+        };
+        /** PalmAnalysis */
+        PalmAnalysis: {
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /** Stale */
+            stale: boolean;
+            observation: components["schemas"]["SpectralObservation"];
+            calculation: components["schemas"]["IndexResult"];
         };
         /** PalmFeature */
         PalmFeature: {
@@ -290,11 +574,222 @@ export interface components {
                 number
             ];
         };
+        /** QualityBand */
+        QualityBand: {
+            /** Index */
+            index: number;
+            /** Valid Values */
+            valid_values: number[];
+            /** Description */
+            description: string;
+        };
         /** RegistrationUpdate */
         RegistrationUpdate: {
             /** Expected Revision */
             expected_revision: number;
             registration: components["schemas"]["FarmImport"];
+        };
+        /** RuleEvidence */
+        RuleEvidence: {
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Index
+             * @enum {string}
+             */
+            index: "ndvi" | "ndre" | "gndvi" | "savi";
+            /**
+             * Operator
+             * @default lt
+             * @enum {string}
+             */
+            operator: "lt" | "lte" | "gt" | "gte";
+            /** Threshold */
+            threshold: number;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "warning" | "high_priority";
+            /** Value */
+            value: number;
+            /** Triggered */
+            triggered: boolean;
+        };
+        /** ScreeningProfile */
+        ScreeningProfile: {
+            /** Profile Id */
+            profile_id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "rgb_proxy" | "multispectral" | "synthetic";
+            /**
+             * Validation
+             * @default experimental
+             * @enum {string}
+             */
+            validation: "experimental" | "validated";
+            /** Description */
+            description: string;
+            /**
+             * Minimum Pixels
+             * @default 3
+             */
+            minimum_pixels: number;
+            /**
+             * Minimum Valid Fraction
+             * @default 0.5
+             */
+            minimum_valid_fraction: number;
+            /**
+             * Maximum Age Days
+             * @default 90
+             */
+            maximum_age_days: number;
+            /** Rules */
+            rules: components["schemas"]["ScreeningRule"][];
+            /** Investigation Statuses */
+            investigation_statuses?: ("warning" | "high_priority")[];
+        };
+        /** ScreeningRequest */
+        ScreeningRequest: {
+            /**
+             * Profile Id
+             * @default rgb-screening
+             */
+            profile_id: string;
+            /**
+             * Profile Version
+             * @default 1
+             */
+            profile_version: number;
+        };
+        /** ScreeningResult */
+        ScreeningResult: {
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /** Observation Id */
+            observation_id: string | null;
+            /** Input Fingerprint */
+            input_fingerprint: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "no_anomaly" | "warning" | "high_priority" | "insufficient_data";
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Summary */
+            summary: string;
+            /** Next Action */
+            next_action: string;
+            /** Reasons */
+            reasons?: string[];
+            /** Evidence */
+            evidence?: components["schemas"]["RuleEvidence"][];
+            /**
+             * Investigation Eligible
+             * @default false
+             */
+            investigation_eligible: boolean;
+        };
+        /** ScreeningRule */
+        ScreeningRule: {
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Index
+             * @enum {string}
+             */
+            index: "ndvi" | "ndre" | "gndvi" | "savi";
+            /**
+             * Operator
+             * @default lt
+             * @enum {string}
+             */
+            operator: "lt" | "lte" | "gt" | "gte";
+            /** Threshold */
+            threshold: number;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "warning" | "high_priority";
+        };
+        /** SpectralObservation */
+        SpectralObservation: {
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id?: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /**
+             * Acquisition Id
+             * Format: uuid
+             */
+            acquisition_id: string;
+            /**
+             * Processed At
+             * Format: date-time
+             */
+            processed_at: string;
+            geometry: components["schemas"]["CrownGeometry"];
+            quality: components["schemas"]["ObservationQuality"];
+            /** Band Values */
+            band_values: {
+                [key: string]: components["schemas"]["Statistics"];
+            };
+            /** Pixel Artifact */
+            pixel_artifact?: string | null;
+            /** Raster Window */
+            raster_window?: [
+                number,
+                number,
+                number,
+                number
+            ] | null;
+        };
+        /** Statistics */
+        Statistics: {
+            /** Median */
+            median: number;
+            /** Mean */
+            mean: number;
+            /** Std */
+            std: number;
+            /** Minimum */
+            minimum: number;
+            /** Maximum */
+            maximum: number;
+            /** Count */
+            count: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -544,6 +1039,138 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_analysis_v1_farms__farm_id__analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmAnalysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    process_analysis_v1_farms__farm_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmAnalysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_screening_v1_farms__farm_id__screening_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmScreening"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_screening_v1_farms__farm_id__screening_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreeningRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmScreening"];
+                };
             };
             /** @description Validation Error */
             422: {

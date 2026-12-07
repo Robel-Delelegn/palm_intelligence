@@ -67,3 +67,51 @@ export async function saveRegistration(
   }
   return response.json();
 }
+
+export type FarmAnalysis = components["schemas"]["FarmAnalysis"];
+export type FarmScreening = components["schemas"]["FarmScreening"];
+export type ScreeningResult = components["schemas"]["ScreeningResult"];
+export type ScreeningStatus = ScreeningResult["status"];
+export const getFarmScreening = (id: string, signal?: AbortSignal) =>
+  request<FarmScreening>(`/${id}/screening`, signal);
+
+export async function screenFarm(
+  id: string,
+  profile?: FarmScreening["profile"],
+): Promise<FarmScreening> {
+  const response = await fetch(`/api/farms/${id}/screening`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(
+      profile
+        ? { profile_id: profile.profile_id, profile_version: profile.version }
+        : {},
+    ),
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(
+      typeof result.detail === "string"
+        ? result.detail
+        : "Screening could not finish. Please retry.",
+    );
+  return result;
+}
+export const getFarmAnalysis = (id: string, signal?: AbortSignal) =>
+  request<FarmAnalysis>(`/${id}/analysis`, signal);
+
+export async function calculateFarmPreview(id: string): Promise<FarmAnalysis> {
+  const response = await fetch(`/api/farms/${id}/analysis`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source: "rgb_preview" }),
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(
+      typeof result.detail === "string"
+        ? result.detail
+        : "The measurements could not be calculated. Please retry.",
+    );
+  return result;
+}

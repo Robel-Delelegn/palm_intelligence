@@ -1,56 +1,42 @@
 # Module 4 — Palm Health Screening
 
-**Status:** planned module; this scaffold does not implement its behavior.
+**Status:** implemented local screening engine, persistence, API and farmer interface.
 
-## Purpose
+## Responsibility
 
-Turn indicators into explainable inspection priorities using configurable, versioned rules.
+Turn saved index medians into explainable inspection priorities. This module owns immutable rule profiles, screening runs and a durable `palm.flagged` outbox. It never reads another module’s private tables. `app/screening.py` composes registration and measurement public services into the module-owned `ScreeningInput` contract. The evaluator can run from fixtures with no database, imagery or model provider.
 
-## Ownership
+## Behavior
 
-Screening profiles, screening results, rule explanations and the decision to request an investigation.
+Quality gates run before rules: missing observations/indices, insufficient total or per-index pixel counts, usable crown fraction, changed geometry, source mismatch, synthetic input under validated rules, and multispectral acquisition age. Unusable input yields `insufficient_data`; it cannot pass or flag a palm. Otherwise the highest triggered rule wins: `high_priority`, `warning`, then `no_anomaly`. Passing is not a guarantee of health.
 
-This module owns its persistence and business rules. Consumers use its public services, HTTP operations where needed, and shared event contracts. It must not query or modify another module’s private tables.
+Every result stores the observation ID, input fingerprint, profile fingerprint, exact values/comparisons, rule IDs and next step. Strict and inclusive comparison operators are supported. Profiles are immutable by ID/version; changes require a new version. A GET rechecks current palm membership, geometry, measurement identity and quality/age; outdated priorities are withheld until another run. Removed palms disappear and added palms need screening.
 
-## Inputs
+The default **RGB screening v1** is experimental and only applies to RGB-derived indices. Its demonstration cutoffs are NDVI < -0.55 or NDRE < -0.45 for high priority; NDVI < -0.48 or NDRE < -0.36 for warning. They are workflow settings, not calibrated agricultural thresholds. They must not be applied to multispectral observations. Import a source-matched profile for those observations after appropriate validation. The default multispectral maximum age is 90 days, configurable in the profile; historical imagery requires an explicitly considered policy.
 
-- Vegetation indices and observation quality from Module 3.
-- A screening profile with rules, version and validation status.
+## Run
 
-## Outputs
+From `backend/`:
 
-- no_anomaly, warning, high_priority or insufficient_data, with triggered rules and reasons.
-- An investigation trigger when the configured criteria require it.
+```sh
+uv run palm init-db
+uv run palm screen-farm FARM_UUID
+uv run palm screen-farm FARM_UUID --profile /absolute/path/rules.json
+uv run palm export-contracts ../contracts
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_screening.py
+```
 
-## Implementation sequence
+- `GET /v1/farms/{farm_id}/screening`: latest saved results, revalidated against current inputs.
+- `POST /v1/farms/{farm_id}/screening`: evaluate saved measurements; `{}` selects RGB v1, or supply `profile_id` and `profile_version` for an imported profile.
+- Configuration schema: `contracts/examples/screening-profile.schema.json`.
+- Example profile: `contracts/examples/rgb-screening-profile.json`.
 
-1. Evaluate quality before applying any inspection rule.
-2. Implement configurable experimental rules and explicit threshold-boundary behavior.
-3. Persist the profile version and rule evidence with each result.
-4. Publish palm.flagged for qualifying results without duplicate side effects.
+Screening does not purchase imagery or recalculate measurements. The farmer app supplies a sorted inspection queue, priority filters, coordinated crown/marker colors, expandable rule evidence and location actions. Recalculation refreshes screening freshness immediately.
 
-## Work independently
+## Investigation handoff
 
-Use fixture index records and experimental profiles. Do not require satellite files, the UI or a model provider.
+Qualifying results atomically save an outbox event in the same transaction as the run. The key combines farm, palm, observation and profile fingerprint, so repeated runs do not duplicate triggers. Events carry the experimental flag and all rule evidence. `ScreeningRepository.events()` is the current local handoff operation. There is no event delivery worker, case creation, notification or diagnosis yet; the investigation module must add consumption/acknowledgement and must preserve experimental provenance.
 
-Agree on examples in [contracts/examples](../../../../contracts/examples/README.md) with the producer and consumer before implementing the boundary. Supply infrastructure and neighboring-module dependencies through replaceable interfaces.
+## Verification and limitations
 
-## Verification focus
-
-- Values below, equal to and above configured thresholds.
-- Insufficient data, missing indicators, profile versioning and repeat processing.
-
-## Completion criteria
-
-A fixture observation produces the expected priority and explainable rule results; a qualifying result triggers one investigation event.
-
-Before handoff, document actual startup/test commands, implemented operations and known limitations here. No runnable commands exist yet.
-
-## Subfolders
-
-- [api](api/README.md)
-- [profiles](profiles/README.md)
-- [repositories](repositories/README.md)
-- [schemas](schemas/README.md)
-- [services](services/README.md)
-- [tests](tests/README.md)
+`backend/tests/test_screening.py` covers threshold equality, all operators, priority precedence, quality/source/age gates, profile validation/immutability, restart persistence, repeated requests, changed geometry/membership and atomic rollback on outbox failure. The current deployment is local only; authentication and farm access controls precede a shared deployment.

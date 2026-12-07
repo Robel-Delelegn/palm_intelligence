@@ -1,7 +1,7 @@
 # Backend application
 
 **Status:** `main.py` assembles the registration API; `cli.py` provides database setup, atomic import,
-contract export and loopback serving. Other modules remain planned.
+contract export and loopback serving. Satellite crown extraction and spectral index services are now assembled through `analysis.py`. Other modules remain planned.
 
 ## Purpose
 

@@ -33,13 +33,13 @@ For a production build locally, use `npm run build` followed by `npm start` inst
 - Loading, empty, unavailable-backend, no-search-results and unavailable-WebGL states. Backend failures never silently substitute demo data.
 - Generated OpenAPI types, a same-origin registration API proxy and HTTP integration checks.
 
-Synthetic examples remain available for automated API checks, but are hidden from the farmer workspace. No random palms are generated for registration. The interface does not invent health scores, acquisition dates or screening results. The overview image is an Esri reference tile, not evidence about an individual palm.
+Synthetic examples remain available for automated API checks, but are hidden from the farmer workspace. No random palms are generated for registration. The interface does not invent health scores, acquisition dates or screening results. The screening summary and inspection queue occupy the directory. Esri tiles remain the geographic reference.
 
 ## Basemap and geography
 
 Field view needs no external imagery service; it plots the stored WGS84 geometry over a presentation grid. The grid is decorative: use the map scale for distance. Boundary area and crown outlines are computed with Turf, respecting polygon holes and absent radii.
 
-Satellite view requests Esri World Imagery tiles directly from the browser and shows attribution. This is Esri, not Google Earth. It is a reference basemap with unknown acquisition date, not the multispectral input for scientific analysis. A tile failure returns the view to Field and shows a notice. Choose the imagery provider and confirm its deployment terms before a public release; no purchased satellite data is included here.
+Satellite view requests Esri World Imagery tiles directly from the browser and shows attribution. This is Esri, not Google Earth. It is a reference basemap with unknown acquisition date, not a multispectral input. The starter measurement pipeline uses the same tiles with clearly disclosed RGB substitutions; it does not recover infrared bands. A tile failure returns the view to Field and shows a notice. Choose the imagery provider and confirm its deployment terms before a public release; no purchased satellite data is included here.
 
 ## Module boundaries
 
@@ -79,7 +79,7 @@ See [test coverage and browser checks](tests/README.md).
 
 ## Next work and limits
 
-Health observations, screening results, evidence requests, notifications and investigation conversations remain planned. Registration is available in the farmer application; ownership and account onboarding are separate future work.
+Saved per-palm image measurements are implemented: NDVI/NDRE/GNDVI/SAVI inspector, a compact RGB source label, usable pixel counts, provenance, calculation details and stale-geometry handling. The action processes all saved palms; results persist in the backend. Calibrated GeoTIFF processing is currently an operator CLI workflow. Experimental screening is implemented with a priority queue, map filters/colors and per-palm rule evidence; validated agricultural rules, evidence requests, notifications and investigation conversations remain planned. Registration is available in the farmer application; ownership and account onboarding are separate future work.
 
 There is no authentication or farm authorization yet. Keep this application bound to localhost until those are implemented. Generated orchard concepts were created during design and then excluded from the interface at the user’s request; only real Esri imagery is displayed. Creation, reload and editing with two manually placed test palms were verified at desktop and phone widths; dense real farms will need marker clustering, label collision handling and performance work before the backend's 10,000-palm import limit is an appropriate UI target. Localization and farmer usability testing also remain open.
 

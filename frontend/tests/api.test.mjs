@@ -124,3 +124,47 @@ test("registration validates JSON and rejects cross-origin writes without saving
   const after = await (await fetch(`${base}/api/farms`)).json();
   assert.deepEqual(after, before);
 });
+
+test("analysis reads persist and writes enforce validation and same origin", async () => {
+  const path = `${base}/api/farms/${farmId}/analysis`;
+  const response = await fetch(path);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.farm_id, farmId);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const post = (body, origin = new URL(base).origin) =>
+    fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await post({ source: "acquisition" })).status, 422);
+  assert.equal(
+    (await post({ source: "rgb_preview" }, "https://unrelated.example")).status,
+    403,
+  );
+  assert.equal(
+    (await post({ source: "rgb_preview", raster_path: "/etc/passwd" })).status,
+    422,
+  );
+  assert.deepEqual(await (await fetch(path)).json(), result);
+});
+
+test("screening reads and safe validation use the same-origin proxy", async () => {
+  const path = `${base}/api/farms/${farmId}/screening`;
+  const response = await fetch(path);
+  assert.equal(response.status, 200);
+  const before = await response.json();
+  assert.equal(before.farm_id, farmId);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const post = (body, origin = new URL(base).origin) =>
+    fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await post({ threshold: 0.2 })).status, 422);
+  assert.equal((await post({ profile_id: "does-not-exist" })).status, 422);
+  assert.equal((await post({}, "https://unrelated.example")).status, 403);
+  assert.deepEqual(await (await fetch(path)).json(), before);
+});

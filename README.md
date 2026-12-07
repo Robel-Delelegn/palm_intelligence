@@ -2,13 +2,13 @@
 
 PALM Intelligence helps date-palm farmers in Al Dhafra, starting with Seih Al Khair, Liwa, identify palms that warrant inspection and investigate them using satellite measurements, field evidence and AI.
 
-**Current status:** farmer registration, manual palm mapping, editing and the first backend are runnable locally. Enter farm coordinates, choose an area (default 1 km²), circle palms with individual radii and save permanent records. Normal view uses those saved boundaries and palms; synthetic fixtures are excluded. Authentication, satellite processing, health screening and AI investigations remain planned.
+**Current status:** farmer registration, manual palm mapping, editing and the first backend are runnable locally. Enter farm coordinates, choose an area (default 1 km²), circle palms with individual radii and save permanent records. Normal view uses those saved boundaries and palms; synthetic fixtures are excluded. Crown-level RGB previews and calibrated GeoTIFF processing now produce persisted palm measurements. Authentication, validated health screening and AI investigations remain planned.
 
 ## Run the application
 
 See the [backend setup and commands](backend/README.md). The local backend uses SQLite and requires Python 3.12+ and uv. It can import the [synthetic example](contracts/examples/synthetic-farm.json) and return farm and palm records through an API. PostgreSQL/PostGIS and user/farm access controls are still required before a shared pilot.
 
-With that backend running, follow the [frontend setup](frontend/README.md): run `npm ci` and `npm run dev` from `frontend/`, then open <http://127.0.0.1:3000>. Field view works without an external map service; the default Esri satellite basemap is reference imagery, not an analysis result.
+With that backend running, follow the [frontend setup](frontend/README.md): run `npm ci` and `npm run dev` from `frontend/`, then open <http://127.0.0.1:3000>. Field view works without an external map service; the default Esri satellite basemap supplies reference imagery. Open a saved palm and choose **Calculate RGB preview** to sample every saved circle. Results are explicitly labelled RGB substitutions, not actual infrared measurements or health diagnoses. See [processing details](backend/app/modules/satellite_processing/README.md).
 
 ## Start here
 
@@ -65,7 +65,7 @@ The initial deployment is one modular backend and one frontend, with a worker fo
 - The proposed May 3, 2024 imagery is historical and has not yet been verified on delivery.
 - No automatic tree detection, irrigation system, custom disease-model training or full 3D reconstruction in the initial scope.
 
-Every project folder contains a README explaining its role. Most scientific modules are still empty implementation areas. The frontend and backend READMEs separate runnable features from future work.
+Every project folder contains a README explaining its role. Registration, imagery extraction, index calculation and experimental screening are implemented locally. Investigation and farmer evidence workflows remain planned. The frontend and backend READMEs separate runnable features from future work.
 
 ## Subfolders
 

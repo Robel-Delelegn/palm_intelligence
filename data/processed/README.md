@@ -1,6 +1,6 @@
 # Generated local outputs
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** local analysis artifacts are written under `analysis/RUN_UUID/`: the RGB source GeoTIFF (for previews) and aligned per-crown NPZ arrays/masks. These are ignored by Git. Metadata and results live in the local database. See [processing details](../../backend/app/modules/satellite_processing/README.md).
 
 ## Purpose
 

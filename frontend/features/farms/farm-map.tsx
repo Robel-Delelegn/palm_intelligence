@@ -8,7 +8,11 @@ import {
   useState,
 } from "react";
 import maplibregl, { type Map as MapLibreMap, type Marker } from "maplibre-gl";
-import type { Farm, Palm } from "@/lib/api/client";
+import type { Farm, Palm, ScreeningResult } from "@/lib/api/client";
+import {
+  priorityColor,
+  priorityLabel,
+} from "@/features/screening/screening-ui";
 import {
   crownFeatures,
   farmBounds,
@@ -34,6 +38,8 @@ interface Props {
   showCrowns: boolean;
   showLabels: boolean;
   onSatelliteError: () => void;
+  screening: Record<string, ScreeningResult>;
+  visiblePalmIds: Set<string>;
 }
 
 export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
@@ -46,6 +52,8 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
     showCrowns,
     showLabels,
     onSatelliteError,
+    screening,
+    visiblePalmIds,
   },
   ref,
 ) {
@@ -55,11 +63,59 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
     new Map<string, { marker: Marker; element: HTMLButtonElement }>(),
   );
   const callbacks = useRef({ onSelect, onSatelliteError });
-  const state = useRef({ selectedId, view, showCrowns, showLabels });
+  const state = useRef({
+    selectedId,
+    view,
+    showCrowns,
+    showLabels,
+    screening,
+    visiblePalmIds,
+  });
   const [mapFailed, setMapFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   callbacks.current = { onSelect, onSatelliteError };
-  state.current = { selectedId, view, showCrowns, showLabels };
+  state.current = {
+    selectedId,
+    view,
+    showCrowns,
+    showLabels,
+    screening,
+    visiblePalmIds,
+  };
+
+  const syncScreening = (instance: MapLibreMap) => {
+    const current = state.current;
+    markers.current.forEach(({ element }, id) => {
+      const result = current.screening[id];
+      element.dataset.priority = result?.status || "unassessed";
+      element.style.setProperty(
+        "--marker-color",
+        result ? priorityColor[result.status] : "#e7f5ad",
+      );
+      element.hidden = !current.visiblePalmIds.has(id);
+      const label = element.querySelector(".marker-label")?.textContent;
+      element.setAttribute(
+        "aria-label",
+        `Select palm ${label}${result ? `, ${priorityLabel[result.status]}` : ""}`,
+      );
+    });
+    if (!instance.getLayer("crown-line")) return;
+    const crowns = crownFeatures(palms);
+    crowns.features = crowns.features.filter((feature) =>
+      current.visiblePalmIds.has(feature.properties?.palm_id),
+    );
+    for (const feature of crowns.features) {
+      const result = current.screening[feature.properties?.palm_id];
+      feature.properties = {
+        ...feature.properties,
+        color: result ? priorityColor[result.status] : "#e7f5ad",
+      };
+    }
+    (instance.getSource("crowns") as maplibregl.GeoJSONSource).setData(crowns);
+    instance.setPaintProperty("crown-line", "line-color", ["get", "color"]);
+    instance.setPaintProperty("crown-fill", "fill-color", ["get", "color"]);
+    instance.setPaintProperty("crown-fill", "fill-opacity", 0.12);
+  };
 
   const padding = () => ({
     top: (container.current?.clientWidth || 800) < 500 ? 110 : 90,
@@ -256,6 +312,7 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
     instance.on("load", () => {
       if (instance !== map.current) return;
       syncView();
+      syncScreening(instance);
     });
 
     for (const palm of palms) {
@@ -354,6 +411,10 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
       view === "field" ? 0.08 : 0.015,
     );
   }, [selectedId, view, showCrowns, showLabels]);
+
+  useEffect(() => {
+    if (map.current) syncScreening(map.current);
+  }, [screening, visiblePalmIds]);
 
   return (
     <div className={`map-canvas-wrap ${view}-active`}>

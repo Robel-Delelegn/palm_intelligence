@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "RuleEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "index": {
+          "enum": [
+            "ndvi",
+            "ndre",
+            "gndvi",
+            "savi"
+          ],
+          "title": "Index",
+          "type": "string"
+        },
+        "operator": {
+          "default": "lt",
+          "enum": [
+            "lt",
+            "lte",
+            "gt",
+            "gte"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "threshold": {
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "priority": {
+          "enum": [
+            "warning",
+            "high_priority"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "triggered": {
+          "title": "Triggered",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rule_id",
+        "index",
+        "threshold",
+        "priority",
+        "value",
+        "triggered"
+      ],
+      "title": "RuleEvidence",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "type": {
+      "const": "palm.flagged",
+      "default": "palm.flagged",
+      "title": "Type",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "farm_id": {
+      "format": "uuid",
+      "title": "Farm Id",
+      "type": "string"
+    },
+    "palm_id": {
+      "format": "uuid",
+      "title": "Palm Id",
+      "type": "string"
+    },
+    "observation_id": {
+      "format": "uuid",
+      "title": "Observation Id",
+      "type": "string"
+    },
+    "screening_run_id": {
+      "format": "uuid",
+      "title": "Screening Run Id",
+      "type": "string"
+    },
+    "profile_id": {
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "profile_version": {
+      "title": "Profile Version",
+      "type": "integer"
+    },
+    "profile_fingerprint": {
+      "title": "Profile Fingerprint",
+      "type": "string"
+    },
+    "experimental": {
+      "title": "Experimental",
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "no_anomaly",
+        "warning",
+        "high_priority",
+        "insufficient_data"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/RuleEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "event_id",
+    "farm_id",
+    "palm_id",
+    "observation_id",
+    "screening_run_id",
+    "profile_id",
+    "profile_version",
+    "profile_fingerprint",
+    "experimental",
+    "status",
+    "created_at",
+    "evidence"
+  ],
+  "title": "FlagEvent",
+  "type": "object"
+}

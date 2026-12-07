@@ -1,21 +1,7 @@
-# Palm Health Screening: public API
+# Screening API
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** implemented.
 
-## Purpose
+`routes.py` exposes GET/POST farm screening and delegates to the application service. Requests accept a registered profile ID/version; arbitrary thresholds and file paths are rejected. OpenAPI is the shared contract.
 
-Expose the validated public commands and queries for palm health screening.
-
-## What will be built here
-
-- Thin route handlers with authorization and input/output validation.
-- Call module services; keep domain logic out of HTTP handlers.
-- Publish implemented operations through the shared OpenAPI contract.
-
-## First implementation step
-
-Define the first request, response and error examples with the module’s consumers.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../../../README.md) for module ownership and the integration plan.
+See [module setup and handoff](../README.md).

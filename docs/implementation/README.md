@@ -14,7 +14,7 @@ Start with photo evidence; video processing and the multi-angle viewer follow th
 
 ## Next observable milestone
 
-The registration and map milestone is complete: a farmer chooses a monitoring area, marks palms with individual crown radii, saves those records and reopens or edits them. Normal view loads the saved registration and excludes synthetic fixtures. The next scientific milestone is one traceable, explicitly synthetic spectral observation feeding deterministic index calculations and a screening result for a mapped test palm. Define those contracts before wiring the result into the palm panel. Do not invent health status before screening exists.
+The registration and map milestone is complete. Crown-level imagery processing now samples saved circles, persists source pixels and quality, and displays NDVI/NDRE/GNDVI/SAVI in palm details. Module 4 now evaluates saved measurements with source-specific versioned rules, quality gates, persisted explanations and deduplicated investigation events. The farmer app has a priority queue, coordinated map filters and per-palm evidence. The RGB rule set tests the workflow; agricultural validity still requires calibrated multispectral imagery and validated thresholds. The next observable milestone is Module 5: create a persistent investigation from a flag, request farmer photos/observations, pause and resume, and save an evidence-based next step. No investigation or notification is sent by screening alone.
 Authentication/farm authorization and PostgreSQL/PostGIS remain required before a shared real-user pilot.
 
 ## Phase 1 — Agree on boundaries and a shared example
@@ -41,7 +41,7 @@ Exit condition: a registered farm and palm can be read through the API and shown
 | Module 4 | Quality gate, configurable rules and explainable results | Fixture index records |
 | Module 5 | Create/pause/resume case and request evidence | Screening fixtures, fake model/tools and curated sample guidance |
 | Module 6 backend | In-app notification, photo upload and message history | Mock requests, local storage and synthetic media |
-| Frontend | Map and palm details implemented; next add screening results, request screen and case conversation | Real registration API; shared examples for future analysis and case contracts |
+| Frontend | Map, registration, measurements and experimental screening implemented; next add evidence requests and case conversation | Real registration API; shared examples for future analysis and case contracts |
 
 Each owner adds focused tests and exposes only the public operations needed by consumers. Start with photo evidence; add video frame extraction and the multi-angle viewer after the photo loop works.
 

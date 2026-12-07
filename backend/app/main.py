@@ -1,4 +1,4 @@
-"""Application assembly. The first slice serves registration records only."""
+"""Application assembly. Registration and reproducible palm measurements."""
 
 from contextlib import asynccontextmanager
 
@@ -7,12 +7,17 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.analysis import AnalysisBusy, AnalysisService
 from app.core.config import Settings
 from app.database.connection import build_engine
 from app.modules.farm_registration.api.routes import router
 from app.modules.farm_registration.repositories.interface import ImportConflict
 from app.modules.farm_registration.repositories.sql import SqlRegistrationRepository
 from app.modules.farm_registration.services.registration import FarmNotFound, RegistrationService
+from app.modules.health_screening.api.routes import router as screening_router
+from app.modules.satellite_processing.adapters.geotiff import ImageryError
+from app.modules.satellite_processing.api.routes import router as analysis_router
+from app.screening import ScreeningError, ScreeningService
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,6 +30,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.registration_service = RegistrationService(
             SqlRegistrationRepository(engine)
         )
+        application.state.analysis_service = AnalysisService(
+            engine, application.state.registration_service, settings.imagery_directory
+        )
+        application.state.screening_service = ScreeningService(
+            engine, application.state.registration_service, application.state.analysis_service
+        )
         try:
             yield
         finally:
@@ -35,11 +46,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
         description=(
-            "Local development API for farm and palm registration. "
+            "Local development API for farm registration and palm image measurements. "
             "Authentication and farm access controls are not implemented yet; loopback use only."
         ),
     )
     application.include_router(router)
+    application.include_router(analysis_router)
+    application.include_router(screening_router)
+
+    @application.exception_handler(ScreeningError)
+    async def screening_error(_request: Request, exception: ScreeningError):
+        return JSONResponse(status_code=422, content={"detail": str(exception)})
+
+    @application.exception_handler(ImageryError)
+    async def imagery_error(_request: Request, exception: ImageryError):
+        return JSONResponse(status_code=422, content={"detail": str(exception)})
+
+    @application.exception_handler(AnalysisBusy)
+    async def analysis_busy(_request: Request, exception: AnalysisBusy):
+        return JSONResponse(status_code=409, content={"detail": str(exception)})
 
     @application.exception_handler(ImportConflict)
     async def registration_conflict(_request: Request, exception: ImportConflict):

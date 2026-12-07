@@ -1,22 +1,5 @@
-# Satellite Image Processing: implementation
+# Services
 
-**Status:** planned structure; implementation will be added incrementally.
+`extraction.py` selects pixel centers inside metric crown circles, applies band calibration, shared validity masks and quality checks, then writes reproducible NPZ artifacts. It does not calculate indices or infer health.
 
-## Purpose
-
-Convert a georeferenced multispectral acquisition into traceable measurements for each registered crown.
-
-## What will be built here
-
-- Inspect metadata and explicitly map spectral bands, scale factors and offsets.
-- Transform coordinates and select crown regions using distances in metres.
-- Handle NoData, saturation, shadows and mixed pixels without filtering away genuine stress solely for low index values.
-- Preserve aligned pixels, quality metrics and native-versus-display resolution.
-
-## First implementation step
-
-Implement the smallest public operation against fixture inputs, with infrastructure dependencies supplied through explicit interfaces.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../../../README.md) for module ownership and the integration plan.
+See the [module overview](../README.md) for setup, ownership and remaining work.

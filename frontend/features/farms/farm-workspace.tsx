@@ -44,6 +44,11 @@ import {
 } from "@/lib/maps/geometry";
 import { FarmRegistration } from "./farm-registration";
 import type { MapHandle, MapView } from "./farm-map";
+import { useScreening } from "@/features/screening/use-screening";
+import {
+  priorityLabel,
+  type PriorityFilter,
+} from "@/features/screening/screening-ui";
 
 const FarmMap = dynamic(
   () => import("./farm-map").then((module) => module.FarmMap),
@@ -81,6 +86,25 @@ export function FarmWorkspace() {
   const farm = farms.find((item) => item.farm_id === farmId) || null;
   const palms = useMemo(() => (data ? getPalms(data) : []), [data]);
   const selected = palms.find((palm) => palm.palm_id === selectedId) || null;
+  const screening = useScreening(farmId, farm?.revision || 0);
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all");
+  const visiblePalmIds = useMemo(
+    () =>
+      new Set(
+        palms
+          .filter(
+            (palm) =>
+              priorityFilter === "all" ||
+              screening.byPalm[palm.palm_id]?.status === priorityFilter,
+          )
+          .map((palm) => palm.palm_id),
+      ),
+    [palms, priorityFilter, screening.byPalm],
+  );
+  const changePriority = (filter: PriorityFilter) => {
+    setPriorityFilter(filter);
+    setSelectedId(null);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -126,6 +150,7 @@ export function FarmWorkspace() {
     setStatus("loading");
     setData(null);
     setSelectedId(null);
+    setPriorityFilter("all");
     setMobilePanel(false);
     setView("satellite");
     getFarmMap(farmId, controller.signal)
@@ -327,7 +352,28 @@ export function FarmWorkspace() {
                     showCrowns={showCrowns}
                     showLabels={showLabels}
                     onSatelliteError={satelliteError}
+                    screening={screening.byPalm}
+                    visiblePalmIds={visiblePalmIds}
                   />
+                  {screening.data?.run_id && (
+                    <div className="map-screening-key">
+                      <ScanLine size={15} />
+                      <span>
+                        {priorityFilter === "all"
+                          ? "Inspection priorities"
+                          : priorityLabel[priorityFilter]}
+                      </span>
+                      <strong>{visiblePalmIds.size} palms</strong>
+                      {priorityFilter !== "all" && (
+                        <button
+                          onClick={() => changePriority("all")}
+                          aria-label="Clear map priority filter"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="map-top-controls">
                     <div className="map-location-card">
                       <span className="location-card-icon">
@@ -495,11 +541,20 @@ export function FarmWorkspace() {
                   </div>
                   <div className="screening-summary">
                     <ScanLine size={18} />
-                    <span>Screening not run</span>
+                    <span>
+                      {screening.running
+                        ? "Screening palms…"
+                        : screening.data?.run_id
+                          ? `${screening.data.palms?.length || 0} palms screened${screening.data.stale ? " · update needed" : ""}`
+                          : "Ready to screen"}
+                    </span>
                   </div>
                   <button
                     className="icon-button"
-                    onClick={() => setRefresh((v) => v + 1)}
+                    onClick={() => {
+                      setRefresh((v) => v + 1);
+                      screening.refresh();
+                    }}
                     aria-label="Refresh farm records"
                   >
                     <RefreshCw size={16} />
@@ -520,8 +575,10 @@ export function FarmWorkspace() {
                 onLocate={locate}
                 mobileOpen={mobilePanel}
                 onCloseMobile={() => setMobilePanel(false)}
-                imageryPreview={farmImageryPreview(farm)}
                 farmName={farmTitle(farm)}
+                screening={screening}
+                priorityFilter={priorityFilter}
+                onPriorityFilter={changePriority}
               />
             </section>
           ) : (

@@ -14,7 +14,8 @@ export async function GET(
       path[0],
     ) &&
       (path.length === 1 ||
-        (path.length === 2 && ["map", "palms"].includes(path[1]))));
+        (path.length === 2 &&
+          ["map", "palms", "analysis", "screening"].includes(path[1]))));
   if (!valid)
     return NextResponse.json({ detail: "Not found" }, { status: 404 });
 
@@ -56,14 +57,20 @@ export async function GET(
   }
 }
 
-async function writeRegistration(
+async function writeFarmData(
   request: NextRequest,
   context: { params: Promise<{ path?: string[] }> },
 ) {
   const { path = [] } = await context.params;
+  const analysis =
+    path.length === 2 &&
+    ["analysis", "screening"].includes(path[1]) &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      path[0],
+    );
   const valid =
     request.method === "POST"
-      ? path.length === 0
+      ? path.length === 0 || analysis
       : path.length === 2 &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           path[0],
@@ -88,7 +95,7 @@ async function writeRegistration(
     );
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return NextResponse.json(
-      { detail: "Send registration as JSON" },
+      { detail: "Send the request as JSON" },
       { status: 415 },
     );
   const body = await request.text();
@@ -114,7 +121,7 @@ async function writeRegistration(
         headers: { "Content-Type": "application/json" },
         body,
         cache: "no-store",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(analysis ? 180000 : 15000),
       },
     );
     return NextResponse.json(await result.json(), {
@@ -124,12 +131,13 @@ async function writeRegistration(
   } catch {
     return NextResponse.json(
       {
-        detail:
-          "The farm service is unavailable. Keep your markings and try saving again.",
+        detail: analysis
+          ? "The analysis connection timed out. Reload the palm to check for saved results before retrying."
+          : "The farm service is unavailable. Keep your markings and try saving again.",
       },
       { status: 503 },
     );
   }
 }
-export const POST = writeRegistration;
-export const PUT = writeRegistration;
+export const POST = writeFarmData;
+export const PUT = writeFarmData;

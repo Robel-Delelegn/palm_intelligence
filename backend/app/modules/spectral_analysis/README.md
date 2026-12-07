@@ -1,55 +1,24 @@
 # Module 3 — Spectral Vegetation Analysis
 
-**Status:** planned module; this scaffold does not implement its behavior.
+**Status:** deterministic NDVI, NDRE, GNDVI and SAVI calculations and persistence are implemented. Health interpretation and map-wide index layers remain planned.
 
-## Purpose
+The service takes aligned NumPy band arrays, a common valid-pixel mask, an observation UUID and an extraction quality decision. It has no raster download, registration, SQL or AI dependency. Shared finite summaries live in `app/core/statistics.py`. The SQL adapter owns `spectral_indices`; the application composition layer commits results with their observations.
 
-Calculate vegetation indicators deterministically from valid spectral measurements.
+| Index | Per-pixel formula |
+|---|---|
+| NDVI | (NIR − Red) / (NIR + Red) |
+| NDRE | (NIR − Red edge) / (NIR + Red edge) |
+| GNDVI | (NIR − Green) / (NIR + Green) |
+| SAVI | (1 + L) × (NIR − Red) / (NIR + Red + L), default L = 0.5 |
 
-## Ownership
+The displayed value is the **median of per-pixel indices**, not the ratio of band averages. Each result also keeps mean, population standard deviation, range, valid sample count, formula, aggregation method and calculation version. Nonfinite pixels and zero denominators are excluded. Missing bands or insufficient crown quality yield `null` statistics and a reason. No health thresholds are applied.
 
-Index mathematics, aggregation, calculation provenance and NDVI/NDRE visualization layers.
+In the current RGB starter, the same equations operate on deliberately substituted channels. The enclosing acquisition identifies `rgb_proxy`; every number is an **RGB preview**, not a true spectral vegetation index. See [Module 2](../satellite_processing/README.md) for the exact mapping. Never feed these previews into real health screening. Actual calibrated imagery uses the same interface and different acquisition provenance without changing the maths.
 
-This module owns its persistence and business rules. Consumers use its public services, HTTP operations where needed, and shared event contracts. It must not query or modify another module’s private tables.
+Sources: [Esri band arithmetic reference](https://doc.esri.com/en/arcgis-pro/latest/help/analysis/raster-functions/band-arithmetic-function.html), [USGS SAVI definition](https://www.usgs.gov/landsat-missions/landsat-soil-adjusted-vegetation-index).
 
-## Inputs
+## Work independently and verify
 
-- Aligned crown reflectance pixels, valid-pixel masks and quality information from Module 2.
-- Palm/acquisition/observation IDs and index configuration.
+Use small NumPy arrays with hand-computed reference results. From `backend/`: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_measurements.py`. Coverage includes aggregate-of-indices behavior, masks, missing bands, zero denominators, RGB mapping and durable lineage. Formula changes must receive a new calculation version and coordinated contract regeneration.
 
-## Outputs
-
-- NDVI and NDRE, with GNDVI and SAVI as supporting indicators.
-- Aggregation statistics, calculation-version metadata and index-layer artifact references.
-
-## Implementation sequence
-
-1. Implement index functions on correctly scaled reflectance.
-2. Handle shared valid masks and zero denominators.
-3. Calculate per pixel, then aggregate across the crown.
-4. Persist results and generate visualization layers.
-
-## Work independently
-
-Use small in-memory reflectance arrays with known answers. Raster downloads and an LLM are unnecessary.
-
-Agree on examples in [contracts/examples](../../../../contracts/examples/README.md) with the producer and consumer before implementing the boundary. Supply infrastructure and neighboring-module dependencies through replaceable interfaces.
-
-## Verification focus
-
-- Hand-calculated reference values and zero denominators.
-- Invalid pixels and the distinction between aggregate-of-indices and index-of-aggregates.
-
-## Completion criteria
-
-Reference calculations match independently computed values and results retain observation lineage and quality information.
-
-Before handoff, document actual startup/test commands, implemented operations and known limitations here. No runnable commands exist yet.
-
-## Subfolders
-
-- [api](api/README.md)
-- [repositories](repositories/README.md)
-- [schemas](schemas/README.md)
-- [services](services/README.md)
-- [tests](tests/README.md)
+Next: index map artifacts and validated screening integration. These are separate from the implemented crown statistics; no diagnosis exists yet.

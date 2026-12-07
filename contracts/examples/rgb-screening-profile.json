@@ -1,0 +1,44 @@
+{
+  "profile_id": "rgb-screening",
+  "version": 1,
+  "name": "RGB screening",
+  "source_kind": "rgb_proxy",
+  "validation": "experimental",
+  "description": "Experimental rules for testing the inspection workflow with RGB-derived indices. These cutoffs are demonstration settings, not validated agricultural thresholds. Flags indicate rule matches, not a disease diagnosis. Imagery capture date is unknown.",
+  "minimum_pixels": 3,
+  "minimum_valid_fraction": 0.5,
+  "maximum_age_days": 90,
+  "rules": [
+    {
+      "rule_id": "ndvi-priority",
+      "index": "ndvi",
+      "operator": "lt",
+      "threshold": -0.55,
+      "priority": "high_priority"
+    },
+    {
+      "rule_id": "ndre-priority",
+      "index": "ndre",
+      "operator": "lt",
+      "threshold": -0.45,
+      "priority": "high_priority"
+    },
+    {
+      "rule_id": "ndvi-watch",
+      "index": "ndvi",
+      "operator": "lt",
+      "threshold": -0.48,
+      "priority": "warning"
+    },
+    {
+      "rule_id": "ndre-watch",
+      "index": "ndre",
+      "operator": "lt",
+      "threshold": -0.36,
+      "priority": "warning"
+    }
+  ],
+  "investigation_statuses": [
+    "high_priority"
+  ]
+}

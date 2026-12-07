@@ -66,6 +66,21 @@ class SatelliteRepository:
             )
         )
 
+    def observation(self, farm_id: UUID, observation_id: UUID) -> SpectralObservation | None:
+        """One saved observation of this farm, from whichever run produced it."""
+        wanted = str(observation_id)
+        with Session(self.engine) as session:
+            rows = session.scalars(
+                select(RunRow)
+                .where(RunRow.farm_id == str(farm_id))
+                .order_by(RunRow.processed_at.desc())
+            )
+            for row in rows:
+                for item in row.observations:
+                    if item.get("observation_id") == wanted:
+                        return SpectralObservation.model_validate(item)
+        return None
+
     def latest(self, farm_id: UUID) -> list[SpectralObservation]:
         with Session(self.engine) as session:
             row = session.scalar(

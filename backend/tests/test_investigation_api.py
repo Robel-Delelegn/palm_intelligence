@@ -58,8 +58,12 @@ def test_flag_to_finding_across_restart(flagged_app):
     with TestClient(create_app(settings)) as client:  # restart
         case = client.get(f"/v1/cases/{case_id}").json()
         assert case["state"] == "awaiting_farmer"
-        assert case["experimental"] is True
-        assert case["context"]["quality_status"] == "usable"
+        current = case["flags"][-1]
+        assert current["experimental"] is True
+        # Context is the measurement that was screened, not just "the latest one".
+        assert current["context"]["observation_id"] == current["observation_id"]
+        assert current["context"]["quality_status"] == "usable"
+        assert current["context"]["indices"]
         request_id = case["requests"][0]["request_id"]
         submission = {
             "submission_id": str(uuid4()),
@@ -76,6 +80,12 @@ def test_flag_to_finding_across_restart(flagged_app):
         repeat = client.post(f"/v1/cases/{case_id}/evidence", json=submission).json()
         assert repeat["revision"] == done["revision"]
         assert len(repeat["evidence"]) == 1
+        different = client.post(
+            f"/v1/cases/{case_id}/evidence",
+            json={**submission, "media_reference": "local/evidence/other.jpg"},
+        )
+        assert different.status_code == 409
+        assert "different content" in different.json()["detail"]
 
         other_id = cases[1]["case_id"] if flagged > 1 else None
         if other_id:
@@ -138,3 +148,15 @@ def test_crash_left_case_is_resumed_over_http(flagged_app):
             == (case["revision"])
         )
         assert client.post(f"/v1/cases/{uuid4()}/resume").status_code == 404
+
+
+def test_reprocessing_does_not_rewrite_a_cases_measurement(flagged_app):
+    settings, farm_id, _ = flagged_app
+    farm = f"/v1/farms/{farm_id}"
+    with TestClient(create_app(settings)) as client:
+        case_id = client.get(f"{farm}/cases").json()[0]["case_id"]
+        before = client.get(f"/v1/cases/{case_id}").json()["flags"][0]
+        assert client.post(f"{farm}/analysis", json={}).status_code == 200
+        assert client.post(f"{farm}/screening", json={}).status_code == 200
+        after = client.get(f"/v1/cases/{case_id}").json()["flags"][0]
+        assert after == before

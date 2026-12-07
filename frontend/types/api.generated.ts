@@ -383,6 +383,8 @@ export interface components {
             state: "opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved";
             /** Revision */
             revision: number;
+            /** Flag Count */
+            flag_count: number;
             /** Flag Status */
             flag_status: string;
             /** Experimental */
@@ -636,6 +638,11 @@ export interface components {
             hypotheses?: string[];
             /** Evidence Ids */
             evidence_ids?: string[];
+            /**
+             * Flag Event Id
+             * Format: uuid
+             */
+            flag_event_id: string;
             /** Limitations */
             limitations?: string[];
             /** Next Action */
@@ -651,6 +658,53 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * FlagSnapshot
+         * @description Everything one flag said, kept together. Values from different flags never mix:
+         *     a newer flag adds a new snapshot instead of overwriting fields of an older one.
+         */
+        FlagSnapshot: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /**
+             * Screening Run Id
+             * Format: uuid
+             */
+            screening_run_id: string;
+            /** Profile Id */
+            profile_id: string;
+            /** Profile Version */
+            profile_version: number;
+            /** Profile Fingerprint */
+            profile_fingerprint: string;
+            /** Experimental */
+            experimental: boolean;
+            /** Status */
+            status: string;
+            /**
+             * Flagged At
+             * Format: date-time
+             */
+            flagged_at: string;
+            /** Rule Evidence */
+            rule_evidence?: {
+                [key: string]: unknown;
+            }[];
+            context?: components["schemas"]["PalmContext"];
+            /**
+             * Attached At
+             * Format: date-time
+             */
+            attached_at: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -738,26 +792,8 @@ export interface components {
             state: "opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved";
             /** Revision */
             revision: number;
-            /** Flag Event Ids */
-            flag_event_ids: string[];
-            /**
-             * Observation Id
-             * Format: uuid
-             */
-            observation_id: string;
-            /** Profile Id */
-            profile_id: string;
-            /** Profile Version */
-            profile_version: number;
-            /** Experimental */
-            experimental: boolean;
-            /** Flag Status */
-            flag_status: string;
-            /** Flag Evidence */
-            flag_evidence?: {
-                [key: string]: unknown;
-            }[];
-            context?: components["schemas"]["PalmContext"];
+            /** Flags */
+            flags: components["schemas"]["FlagSnapshot"][];
             /** Requests */
             requests?: components["schemas"]["EvidenceRequest"][];
             /** Evidence */
@@ -859,9 +895,14 @@ export interface components {
         };
         /**
          * PalmContext
-         * @description Read-only context from modules 1-3, gathered through public services.
+         * @description Read-only context from modules 1-3 for one flag, gathered through public services.
+         *
+         *     Measurement fields describe the observation that triggered the flag, not whatever was
+         *     measured most recently.
          */
         PalmContext: {
+            /** Observation Id */
+            observation_id?: string | null;
             /** Palm Label */
             palm_label?: string | null;
             /** Longitude */
@@ -879,6 +920,8 @@ export interface components {
             source_kind?: string | null;
             /** Acquired At */
             acquired_at?: string | null;
+            /** Processed At */
+            processed_at?: string | null;
             /** Measurement Stale */
             measurement_stale?: boolean | null;
             /** Quality Status */

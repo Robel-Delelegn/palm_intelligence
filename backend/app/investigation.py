@@ -17,7 +17,9 @@ class ServiceContextReader:
         self.registration = registration
         self.analysis = analysis
 
-    def context(self, farm_id: UUID, palm_id: UUID) -> PalmContext:
+    def context(self, farm_id: UUID, palm_id: UUID, observation_id: UUID) -> PalmContext:
+        """Context for the flagged observation itself, never the farm's latest run: newer
+        measurements may disagree with what the screening profile actually evaluated."""
         missing = []
         palm = next(
             (p for p in self.registration.list_palms(farm_id, limit=10000) if p.palm_id == palm_id),
@@ -27,14 +29,17 @@ class ServiceContextReader:
             missing.append("palm details")
         measurement, source = None, None
         try:
-            analysis = self.analysis.latest(farm_id)
-            source = analysis.acquisition
-            measurement = next((m for m in analysis.palms if m.palm_id == palm_id), None)
+            measurement = self.analysis.observation(farm_id, observation_id)
+            if measurement is not None and measurement.palm_id != palm_id:
+                measurement = None  # the observation belongs to another palm
+            if measurement is not None:
+                source = self.analysis.acquisition(measurement.observation.acquisition_id)
         except Exception:  # noqa: BLE001 - measurements are optional context
-            pass
+            measurement, source = None, None
         if measurement is None:
             missing.append("measurements")
         return PalmContext(
+            observation_id=observation_id,
             palm_label=palm.label if palm else None,
             longitude=palm.longitude if palm else None,
             latitude=palm.latitude if palm else None,
@@ -42,6 +47,7 @@ class ServiceContextReader:
             is_synthetic=palm.is_synthetic if palm else False,
             source_kind=source.source_kind if source else None,
             acquired_at=source.acquired_at if source else None,
+            processed_at=measurement.observation.processed_at if measurement else None,
             measurement_stale=measurement.stale if measurement else None,
             quality_status=measurement.observation.quality.status if measurement else None,
             indices={

@@ -31,6 +31,7 @@ from app.modules.investigation_agent.schemas.records import (
     EvidenceRequest,
     EvidenceSubmission,
     Finding,
+    FlagSnapshot,
     HistoryEntry,
     InvestigationCase,
     InvestigatorDecision,
@@ -67,7 +68,12 @@ class InvalidTransition(Exception):
 
 
 class ContextReader(Protocol):
-    def context(self, farm_id: UUID, palm_id: UUID) -> PalmContext: ...
+    def context(self, farm_id: UUID, palm_id: UUID, observation_id: UUID) -> PalmContext:
+        """Palm details plus the measurement of `observation_id`, the one that was screened."""
+
+
+# Fields that identify a submission's content. A retry must repeat them exactly.
+SUBMISSION_FIELDS = tuple(EvidenceSubmission.model_fields)
 
 
 class InvestigationService:
@@ -175,14 +181,7 @@ class InvestigationService:
                 palm_id=event.palm_id,
                 state="opened",
                 revision=1,
-                flag_event_ids=[event.event_id],
-                observation_id=event.observation_id,
-                profile_id=event.profile_id,
-                profile_version=event.profile_version,
-                experimental=event.experimental,
-                flag_status=event.status,
-                flag_evidence=[e.model_dump(mode="json") for e in event.evidence],
-                context=self._read_context(event.farm_id, event.palm_id),
+                flags=[self._snapshot(event, now)],
                 evaluation_pending=True,
                 history=[
                     HistoryEntry(
@@ -206,21 +205,48 @@ class InvestigationService:
             with self._case_lock(case.case_id):
                 return self._evaluate(case.case_id), "opened"
 
+    def _snapshot(self, event: FlagEvent, now: datetime) -> FlagSnapshot:
+        """Freeze everything this flag said, with context for its own observation."""
+        return FlagSnapshot(
+            event_id=event.event_id,
+            observation_id=event.observation_id,
+            screening_run_id=event.screening_run_id,
+            profile_id=event.profile_id,
+            profile_version=event.profile_version,
+            profile_fingerprint=event.profile_fingerprint,
+            experimental=event.experimental,
+            status=event.status,
+            flagged_at=event.created_at,
+            rule_evidence=[e.model_dump(mode="json") for e in event.evidence],
+            context=self._read_context(event.farm_id, event.palm_id, event.observation_id),
+            attached_at=now,
+        )
+
     def _attach(self, case_id: UUID, event: FlagEvent) -> InvestigationCase:
+        # Read context once, outside the write retry loop: it describes this flag only.
+        snapshot = self._snapshot(event, self.clock())
+
         def change(case, now):
             if case.state == "resolved":
                 raise CaseConflict("The case was resolved while the flag was being attached.")
+            # Keep flags ordered by flag time, so a late-delivered older flag never becomes
+            # the case's current basis over a newer one.
+            flags = sorted([*case.flags, snapshot], key=lambda f: f.flagged_at)
+            newest = flags[-1].event_id == event.event_id
             return {
-                "flag_event_ids": [*case.flag_event_ids, event.event_id],
-                "observation_id": event.observation_id,
-                "flag_status": event.status,
-                "flag_evidence": [e.model_dump(mode="json") for e in event.evidence],
+                "flags": flags,
                 "history": [
                     *case.history,
                     HistoryEntry(
                         at=now,
                         kind="flag_attached",
-                        summary=f"A new {event.status} screening flag was attached.",
+                        summary=(
+                            f"A new {event.status} screening flag was attached "
+                            f"(profile {event.profile_id} v{event.profile_version})."
+                            if newest
+                            else f"An older {event.status} screening flag was attached "
+                            "for the record; the newer flag stays current."
+                        ),
                     ),
                 ],
             }
@@ -232,13 +258,20 @@ class InvestigationService:
             done=lambda: self.repository.case_for_flag(event.event_id) == case_id,
         )
 
-    def _read_context(self, farm_id: UUID, palm_id: UUID) -> PalmContext:
+    def _read_context(self, farm_id: UUID, palm_id: UUID, observation_id: UUID) -> PalmContext:
+        unavailable = PalmContext(
+            observation_id=observation_id, missing=["palm details", "measurements"]
+        )
         if self.context_reader is None:
-            return PalmContext(missing=["palm details", "measurements"])
+            return unavailable
         try:
-            return self.context_reader.context(farm_id, palm_id)
+            context = self.context_reader.context(farm_id, palm_id, observation_id)
         except Exception:  # noqa: BLE001 - neighbouring modules must not block case creation
-            return PalmContext(missing=["palm details", "measurements"])
+            return unavailable
+        if context.observation_id not in (None, observation_id):
+            # Never attach a different measurement than the one that was screened.
+            return unavailable
+        return context.model_copy(update={"observation_id": observation_id})
 
     # ---- evidence ----
 
@@ -254,8 +287,26 @@ class InvestigationService:
                 raise CaseConflict("This submission ID was already used for another case.")
             if linked is None:
                 self._accept(case_id, submission)
+            # Covers a plain retry and a concurrent writer that stored this ID first.
+            self._check_same_content(self.get(case_id), submission)
             # A retried submission also finishes an evaluation a crash left owed.
             return self._evaluate(case_id)
+
+    @staticmethod
+    def _check_same_content(case: InvestigationCase, submission: EvidenceSubmission) -> None:
+        """A submission ID names one piece of evidence. Reusing it is only a retry when the
+        content is identical; anything else (a different photo, note or request) would be
+        silently dropped, so it is refused."""
+        stored = next(
+            (e for e in case.evidence if e.submission_id == submission.submission_id), None
+        )
+        if stored is None:
+            raise CaseConflict("This submission ID is linked to the case but has no evidence.")
+        if stored.model_dump(include=set(SUBMISSION_FIELDS)) != submission.model_dump():
+            raise CaseConflict(
+                "This submission ID was already used with different content. "
+                "Send new evidence with a new submission ID."
+            )
 
     def _accept(self, case_id: UUID, submission: EvidenceSubmission) -> None:
         def change(case, now):
@@ -442,6 +493,7 @@ class InvestigationService:
                         observations=decision.observations,
                         hypotheses=decision.hypotheses,
                         evidence_ids=[e.submission_id for e in case.evidence],
+                        flag_event_id=snapshot.current_flag.event_id,
                         limitations=decision.limitations,
                         next_action=decision.next_action,
                         created_at=now,
@@ -476,11 +528,12 @@ def summarize(case: InvestigationCase) -> CaseSummary:
         case_id=case.case_id,
         farm_id=case.farm_id,
         palm_id=case.palm_id,
-        palm_label=case.context.palm_label,
+        palm_label=case.current_flag.context.palm_label,
         state=case.state,
         revision=case.revision,
-        flag_status=case.flag_status,
-        experimental=case.experimental,
+        flag_count=len(case.flags),
+        flag_status=case.current_flag.status,
+        experimental=case.current_flag.experimental,
         open_request_count=len(case.open_requests),
         latest_next_action=case.findings[-1].next_action if case.findings else None,
         evaluation_pending=case.evaluation_pending,

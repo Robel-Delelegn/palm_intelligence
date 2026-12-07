@@ -191,6 +191,11 @@
           "title": "Evidence Ids",
           "type": "array"
         },
+        "flag_event_id": {
+          "format": "uuid",
+          "title": "Flag Event Id",
+          "type": "string"
+        },
         "limitations": {
           "items": {
             "maxLength": 2000,
@@ -219,10 +224,87 @@
         }
       },
       "required": [
+        "flag_event_id",
         "next_action",
         "created_at"
       ],
       "title": "Finding",
+      "type": "object"
+    },
+    "FlagSnapshot": {
+      "additionalProperties": false,
+      "description": "Everything one flag said, kept together. Values from different flags never mix:\na newer flag adds a new snapshot instead of overwriting fields of an older one.",
+      "properties": {
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "observation_id": {
+          "format": "uuid",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "screening_run_id": {
+          "format": "uuid",
+          "title": "Screening Run Id",
+          "type": "string"
+        },
+        "profile_id": {
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "profile_version": {
+          "title": "Profile Version",
+          "type": "integer"
+        },
+        "profile_fingerprint": {
+          "title": "Profile Fingerprint",
+          "type": "string"
+        },
+        "experimental": {
+          "title": "Experimental",
+          "type": "boolean"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "flagged_at": {
+          "format": "date-time",
+          "title": "Flagged At",
+          "type": "string"
+        },
+        "rule_evidence": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Rule Evidence",
+          "type": "array"
+        },
+        "context": {
+          "$ref": "#/$defs/PalmContext"
+        },
+        "attached_at": {
+          "format": "date-time",
+          "title": "Attached At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "observation_id",
+        "screening_run_id",
+        "profile_id",
+        "profile_version",
+        "profile_fingerprint",
+        "experimental",
+        "status",
+        "flagged_at",
+        "attached_at"
+      ],
+      "title": "FlagSnapshot",
       "type": "object"
     },
     "HistoryEntry": {
@@ -307,8 +389,21 @@
     },
     "PalmContext": {
       "additionalProperties": false,
-      "description": "Read-only context from modules 1-3, gathered through public services.",
+      "description": "Read-only context from modules 1-3 for one flag, gathered through public services.\n\nMeasurement fields describe the observation that triggered the flag, not whatever was\nmeasured most recently.",
       "properties": {
+        "observation_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observation Id"
+        },
         "palm_label": {
           "anyOf": [
             {
@@ -386,6 +481,19 @@
           ],
           "default": null,
           "title": "Acquired At"
+        },
+        "processed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Processed At"
         },
         "measurement_stale": {
           "anyOf": [
@@ -472,46 +580,13 @@
       "title": "Revision",
       "type": "integer"
     },
-    "flag_event_ids": {
+    "flags": {
       "items": {
-        "format": "uuid",
-        "type": "string"
+        "$ref": "#/$defs/FlagSnapshot"
       },
       "minItems": 1,
-      "title": "Flag Event Ids",
+      "title": "Flags",
       "type": "array"
-    },
-    "observation_id": {
-      "format": "uuid",
-      "title": "Observation Id",
-      "type": "string"
-    },
-    "profile_id": {
-      "title": "Profile Id",
-      "type": "string"
-    },
-    "profile_version": {
-      "title": "Profile Version",
-      "type": "integer"
-    },
-    "experimental": {
-      "title": "Experimental",
-      "type": "boolean"
-    },
-    "flag_status": {
-      "title": "Flag Status",
-      "type": "string"
-    },
-    "flag_evidence": {
-      "items": {
-        "additionalProperties": true,
-        "type": "object"
-      },
-      "title": "Flag Evidence",
-      "type": "array"
-    },
-    "context": {
-      "$ref": "#/$defs/PalmContext"
     },
     "requests": {
       "items": {
@@ -587,12 +662,7 @@
     "palm_id",
     "state",
     "revision",
-    "flag_event_ids",
-    "observation_id",
-    "profile_id",
-    "profile_version",
-    "experimental",
-    "flag_status",
+    "flags",
     "created_at",
     "updated_at"
   ],

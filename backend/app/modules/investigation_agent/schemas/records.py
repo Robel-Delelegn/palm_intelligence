@@ -100,6 +100,8 @@ class Finding(Contract):
     observations: list[Text] = Field(default_factory=list)
     hypotheses: list[Text] = Field(default_factory=list)
     evidence_ids: list[UUID] = Field(default_factory=list)
+    # The flag (and so the profile, measurement and context) this finding was based on.
+    flag_event_id: UUID
     limitations: list[Text] = Field(default_factory=list)
     next_action: Text
     confirmed: Literal[False] = False
@@ -125,8 +127,12 @@ class HistoryEntry(Contract):
 
 
 class PalmContext(Contract):
-    """Read-only context from modules 1-3, gathered through public services."""
+    """Read-only context from modules 1-3 for one flag, gathered through public services.
 
+    Measurement fields describe the observation that triggered the flag, not whatever was
+    measured most recently."""
+
+    observation_id: UUID | None = None
     palm_label: str | None = None
     longitude: float | None = None
     latitude: float | None = None
@@ -134,10 +140,29 @@ class PalmContext(Contract):
     is_synthetic: bool = False
     source_kind: str | None = None
     acquired_at: datetime | None = None
+    processed_at: datetime | None = None
     measurement_stale: bool | None = None
     quality_status: str | None = None
     indices: dict[str, float | None] = Field(default_factory=dict)
     missing: list[str] = Field(default_factory=list)
+
+
+class FlagSnapshot(Contract):
+    """Everything one flag said, kept together. Values from different flags never mix:
+    a newer flag adds a new snapshot instead of overwriting fields of an older one."""
+
+    event_id: UUID
+    observation_id: UUID
+    screening_run_id: UUID
+    profile_id: str
+    profile_version: int
+    profile_fingerprint: str
+    experimental: bool
+    status: str
+    flagged_at: datetime
+    rule_evidence: list[dict] = Field(default_factory=list)
+    context: PalmContext = Field(default_factory=PalmContext)
+    attached_at: datetime
 
 
 class InvestigationCase(Contract):
@@ -146,14 +171,8 @@ class InvestigationCase(Contract):
     palm_id: UUID
     state: CaseState
     revision: Annotated[int, Field(ge=1)]
-    flag_event_ids: Annotated[list[UUID], Field(min_length=1)]
-    observation_id: UUID
-    profile_id: str
-    profile_version: int
-    experimental: bool
-    flag_status: str
-    flag_evidence: list[dict] = Field(default_factory=list)
-    context: PalmContext = Field(default_factory=PalmContext)
+    # Ordered oldest to newest by flag time; the last one is the case's current basis.
+    flags: Annotated[list[FlagSnapshot], Field(min_length=1)]
     requests: list[EvidenceRequest] = Field(default_factory=list)
     evidence: list[EvidenceRecord] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
@@ -166,9 +185,26 @@ class InvestigationCase(Contract):
     created_at: datetime
     updated_at: datetime
 
+    @model_validator(mode="after")
+    def check_flags(self) -> Self:
+        ids = [f.event_id for f in self.flags]
+        if len(set(ids)) != len(ids):
+            raise ValueError("A flag can appear only once in a case.")
+        if [f.flagged_at for f in self.flags] != sorted(f.flagged_at for f in self.flags):
+            raise ValueError("Flags must be ordered by flag time.")
+        return self
+
     @property
     def open_requests(self) -> list[EvidenceRequest]:
         return [r for r in self.requests if r.status == "open"]
+
+    @property
+    def current_flag(self) -> FlagSnapshot:
+        return self.flags[-1]
+
+    @property
+    def flag_event_ids(self) -> list[UUID]:
+        return [f.event_id for f in self.flags]
 
 
 class CaseSummary(Contract):
@@ -178,6 +214,7 @@ class CaseSummary(Contract):
     palm_label: str | None
     state: CaseState
     revision: int
+    flag_count: int
     flag_status: str
     experimental: bool
     open_request_count: int

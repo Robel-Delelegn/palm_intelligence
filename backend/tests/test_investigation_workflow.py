@@ -64,14 +64,23 @@ def flag(farm_id=None, palm_id=None, **updates) -> FlagEvent:
 
 
 class Context:
+    """Answers per observation, so tests can tell which measurement a case used."""
+
     def __init__(self, fail=False):
         self.fail = fail
+        self.asked = []
 
-    def context(self, farm_id, palm_id):
+    def context(self, farm_id, palm_id, observation_id):
+        self.asked.append(observation_id)
         if self.fail:
             raise RuntimeError("registration unavailable")
         return PalmContext(
-            palm_label="P-1", longitude=53.75, latitude=23.1, quality_status="usable"
+            observation_id=observation_id,
+            palm_label="P-1",
+            longitude=53.75,
+            latitude=23.1,
+            quality_status="usable",
+            indices={"ndvi": -0.6},
         )
 
 
@@ -85,13 +94,14 @@ def service(repository=None, investigator=None, context=None):
 
 
 def photo(request_id: UUID, submission_id: UUID | None = None, **updates):
-    return EvidenceSubmission(
-        submission_id=submission_id or uuid4(),
-        request_id=request_id,
-        kind="photo",
-        media_reference="evidence/photo-1.jpg",
-        note="Lower fronds yellow, no holes on trunk.",
+    fields = {
+        "kind": "photo",
+        "media_reference": "evidence/photo-1.jpg",
+        "note": "Lower fronds yellow, no holes on trunk.",
         **updates,
+    }
+    return EvidenceSubmission(
+        submission_id=submission_id or uuid4(), request_id=request_id, **fields
     )
 
 
@@ -116,7 +126,7 @@ def test_flag_opens_case_with_photo_request_and_survives_restart():
     assert case.evaluation_pending is False
     assert len(case.open_requests) == 1
     assert "photo" in case.open_requests[0].accepted_kinds
-    assert case.context.palm_label == "P-1"
+    assert case.current_flag.context.palm_label == "P-1"
     assert [h.kind for h in case.history][:2] == ["case_opened", "state_changed"]
 
     # "Restart": a new service over the same storage resumes the paused case.
@@ -174,7 +184,7 @@ def test_duplicate_flag_reuses_case_and_new_flag_attaches_to_open_case():
     assert outcome == "attached"
     assert attached.case_id == first.case_id
     assert attached.flag_event_ids == [event.event_id, later.event_id]
-    assert attached.observation_id == later.observation_id
+    assert attached.current_flag.observation_id == later.observation_id
     assert svc.open_from_flag(later)[1] == "unchanged"
     assert len(svc.list_for_farm(event.farm_id)) == 1
 
@@ -212,7 +222,7 @@ def test_flag_after_resolution_opens_new_case():
 def test_missing_context_still_opens_case_with_limitation():
     case, _ = service(context=Context(fail=True)).open_from_flag(flag())
     assert case.state == "awaiting_farmer"
-    assert case.context.missing == ["palm details", "measurements"]
+    assert case.current_flag.context.missing == ["palm details", "measurements"]
 
 
 # ---- evidence validation ----
@@ -369,7 +379,7 @@ class Meddler:
 
 def test_investigator_cannot_mutate_stored_case():
     case, _ = service(investigator=Meddler()).open_from_flag(flag())
-    assert case.context.palm_label == "P-1"
+    assert case.current_flag.context.palm_label == "P-1"
 
 
 # ---- crashes and restarts ----
@@ -529,3 +539,121 @@ def test_history_is_ordered_and_records_every_step():
     ]
     times = [h.at for h in case.history]
     assert times == sorted(times)
+
+
+# ---- review fixes: one flag's data never mixes with another's ----
+
+
+def test_new_flag_brings_its_own_profile_measurement_and_context():
+    context = Context()
+    svc = service(context=context)
+    first = flag()
+    case, _ = svc.open_from_flag(first)
+    second = flag(
+        farm_id=first.farm_id,
+        palm_id=first.palm_id,
+        profile_id="multispectral-screening",
+        profile_version=2,
+        profile_fingerprint="a" * 64,
+        experimental=False,
+        status="warning",
+        created_at=START + timedelta(days=7),
+    )
+    case, _ = svc.open_from_flag(second)
+    old, new = case.flags
+    # The newer flag is current, and every one of its values comes from that flag.
+    assert case.current_flag is new or case.current_flag == new
+    assert (new.event_id, new.observation_id, new.profile_id, new.profile_version) == (
+        second.event_id,
+        second.observation_id,
+        "multispectral-screening",
+        2,
+    )
+    assert new.experimental is False and new.status == "warning"
+    assert new.profile_fingerprint == "a" * 64
+    assert new.context.observation_id == second.observation_id
+    # The older flag's snapshot is kept intact, not overwritten.
+    assert (old.event_id, old.profile_id, old.experimental) == (
+        first.event_id,
+        "rgb-screening",
+        True,
+    )
+    assert old.context.observation_id == first.observation_id
+    assert context.asked == [first.observation_id, second.observation_id]
+    summary = svc.list_for_farm(first.farm_id)[0]
+    assert (summary.flag_count, summary.flag_status, summary.experimental) == (2, "warning", False)
+
+    # The finding names the flag it reasoned from, and uses that flag's profile.
+    case = svc.submit_evidence(case.case_id, photo(first_request(case)))
+    finding = case.findings[-1]
+    assert finding.flag_event_id == second.event_id
+    assert not any("experimental profile" in limit for limit in finding.limitations)
+
+
+def test_older_flag_delivered_late_does_not_become_current():
+    svc = service()
+    newer = flag(created_at=START + timedelta(days=7))
+    case, _ = svc.open_from_flag(newer)
+    older = flag(farm_id=newer.farm_id, palm_id=newer.palm_id, created_at=START)
+    case, outcome = svc.open_from_flag(older)
+    assert outcome == "attached"
+    assert [f.event_id for f in case.flags] == [older.event_id, newer.event_id]
+    assert case.current_flag.event_id == newer.event_id
+    assert "older" in case.history[-1].summary
+
+
+def test_case_uses_the_flagged_measurement_not_a_newer_one():
+    class LatestOnly(Context):
+        """A reader that wrongly answers with some other (newer) observation."""
+
+        def context(self, farm_id, palm_id, observation_id):
+            return PalmContext(observation_id=uuid4(), palm_label="P-1", indices={"ndvi": 0.4})
+
+    event = flag()
+    case, _ = service(context=LatestOnly()).open_from_flag(event)
+    context = case.current_flag.context
+    assert context.observation_id == event.observation_id
+    assert context.indices == {}
+    assert context.missing == ["palm details", "measurements"]
+
+
+def test_reused_submission_id_with_different_content_is_refused():
+    svc = service()
+    case, _ = svc.open_from_flag(flag())
+    original = photo(first_request(case))
+    case = svc.submit_evidence(case.case_id, original)
+    changes = [
+        {"media_reference": "evidence/another-photo.jpg"},
+        {"note": "Different note."},
+        {"captured_at": START},
+    ]
+    for change in changes:
+        with pytest.raises(CaseConflict, match="different content"):
+            svc.submit_evidence(case.case_id, original.model_copy(update=change))
+    # The exact same submission is still an accepted retry.
+    again = svc.submit_evidence(case.case_id, original)
+    assert again.revision == case.revision
+    assert [e.media_reference for e in again.evidence] == ["evidence/photo-1.jpg"]
+
+
+def test_concurrent_same_id_different_photos_store_one_and_refuse_the_rest():
+    svc = service()
+    case, _ = svc.open_from_flag(flag())
+    request_id = first_request(case)
+    submission_id = uuid4()
+    variants = iter(range(100))
+    lock = threading.Lock()
+
+    def send():
+        with lock:
+            n = next(variants)
+        return svc.submit_evidence(
+            case.case_id,
+            photo(request_id, submission_id, media_reference=f"evidence/photo-{n}.jpg"),
+        )
+
+    results, errors = run_together(send)
+    stored = svc.get(case.case_id).evidence
+    assert len(stored) == 1
+    assert len(results) == 1
+    assert len(errors) == 7 and all(isinstance(e, CaseConflict) for e in errors)

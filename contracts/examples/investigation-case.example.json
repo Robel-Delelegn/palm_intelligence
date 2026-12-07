@@ -1,45 +1,55 @@
 {
-  "case_id": "ea4968f7-d862-46d9-9167-5c787b5d17b7",
+  "case_id": "4cd66f10-35a6-46bd-9057-f94ca8923ee0",
   "farm_id": "00000000-0000-4000-8000-000000000001",
   "palm_id": "00000000-0000-4000-8000-000000000002",
   "state": "recommendation_ready",
   "revision": 4,
-  "flag_event_ids": [
-    "a02caba9-c7e3-4b31-995f-9a2c3cf7e2bd"
-  ],
-  "observation_id": "670a6e3d-3de8-4fc4-b28a-2b36ce8395f5",
-  "profile_id": "rgb-screening",
-  "profile_version": 1,
-  "experimental": true,
-  "flag_status": "high_priority",
-  "flag_evidence": [
+  "flags": [
     {
-      "rule_id": "ndvi-high",
-      "index": "ndvi",
-      "operator": "lt",
-      "threshold": -0.55,
-      "priority": "high_priority",
-      "value": -0.6,
-      "triggered": true
+      "event_id": "1e608af9-b20e-454b-9dc7-0fba03a2954b",
+      "observation_id": "11a7ab37-25c0-4714-abfc-f8910ef66798",
+      "screening_run_id": "9021347d-3760-4a15-a4ea-154fb337c161",
+      "profile_id": "rgb-screening",
+      "profile_version": 1,
+      "profile_fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "experimental": true,
+      "status": "high_priority",
+      "flagged_at": "2026-12-07T08:00:00Z",
+      "rule_evidence": [
+        {
+          "rule_id": "ndvi-high",
+          "index": "ndvi",
+          "operator": "lt",
+          "threshold": -0.55,
+          "priority": "high_priority",
+          "value": -0.6,
+          "triggered": true
+        }
+      ],
+      "context": {
+        "observation_id": "11a7ab37-25c0-4714-abfc-f8910ef66798",
+        "palm_label": "P-1",
+        "longitude": 53.75,
+        "latitude": 23.1,
+        "crown_radius_m": null,
+        "is_synthetic": false,
+        "source_kind": null,
+        "acquired_at": null,
+        "processed_at": null,
+        "measurement_stale": null,
+        "quality_status": "usable",
+        "indices": {
+          "ndvi": -0.6
+        },
+        "missing": []
+      },
+      "attached_at": "2026-12-07T08:00:00Z"
     }
   ],
-  "context": {
-    "palm_label": "P-1",
-    "longitude": 53.75,
-    "latitude": 23.1,
-    "crown_radius_m": null,
-    "is_synthetic": false,
-    "source_kind": null,
-    "acquired_at": null,
-    "measurement_stale": null,
-    "quality_status": "usable",
-    "indices": {},
-    "missing": []
-  },
   "requests": [
     {
-      "request_id": "cf68f878-2df9-429b-878b-756c9025f42e",
-      "case_id": "ea4968f7-d862-46d9-9167-5c787b5d17b7",
+      "request_id": "a60fd71a-be18-4713-bfd0-742f056c0109",
+      "case_id": "4cd66f10-35a6-46bd-9057-f94ca8923ee0",
       "accepted_kinds": [
         "photo",
         "observation",
@@ -54,13 +64,13 @@
   ],
   "evidence": [
     {
-      "submission_id": "14056a96-39d9-4d57-b44c-536383e9cd37",
-      "request_id": "cf68f878-2df9-429b-878b-756c9025f42e",
+      "submission_id": "9addd615-41f7-47dd-aa3a-706945ad7e10",
+      "request_id": "a60fd71a-be18-4713-bfd0-742f056c0109",
       "kind": "photo",
       "note": "Lower fronds yellow, no holes on trunk.",
       "media_reference": "evidence/photo-1.jpg",
       "captured_at": null,
-      "case_id": "ea4968f7-d862-46d9-9167-5c787b5d17b7",
+      "case_id": "4cd66f10-35a6-46bd-9057-f94ca8923ee0",
       "submitted_at": "2026-12-07T08:00:02Z"
     }
   ],
@@ -75,8 +85,9 @@
         "Possible pest damage such as red palm weevil (unconfirmed)."
       ],
       "evidence_ids": [
-        "14056a96-39d9-4d57-b44c-536383e9cd37"
+        "9addd615-41f7-47dd-aa3a-706945ad7e10"
       ],
+      "flag_event_id": "1e608af9-b20e-454b-9dc7-0fba03a2954b",
       "limitations": [
         "Screening uses an experimental profile; its thresholds are not agronomic.",
         "The placeholder investigator does not analyse photo content."

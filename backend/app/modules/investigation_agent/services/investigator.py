@@ -49,13 +49,16 @@ class FakeInvestigator:
 
     def decide(self, case: InvestigationCase) -> InvestigatorDecision:
         kinds = {e.kind for e in case.evidence}
+        flag = case.current_flag  # always reason from one flag's profile and measurement
         limitations = [
             "Screening uses an experimental profile; its thresholds are not agronomic."
-            if case.experimental
+            if flag.experimental
             else "Screening thresholds come from a validated profile but remain indicative."
         ]
-        if case.context.missing:
-            limitations.append("Missing context: " + ", ".join(case.context.missing) + ".")
+        if flag.context.missing:
+            limitations.append("Missing context: " + ", ".join(flag.context.missing) + ".")
+        if flag.context.measurement_stale:
+            limitations.append("The palm was moved or resized after this measurement.")
 
         if "unable_to_provide" in kinds:
             return InvestigatorDecision(

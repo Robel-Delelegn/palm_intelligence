@@ -117,6 +117,41 @@ class AnalysisService:
             palms=results,
         )
 
+    def observation(self, farm_id: UUID, observation_id: UUID) -> PalmAnalysis | None:
+        """The saved measurement for one observation, even if newer runs exist.
+
+        `stale` compares it with the palm's current geometry. Returns None when the
+        observation is unknown for this farm or its palm is no longer registered."""
+        observation = self.satellite.observation(farm_id, observation_id)
+        if observation is None:
+            return None
+        palm = next(
+            (
+                p
+                for p in self.registration.list_palms(farm_id, limit=10000)
+                if p.palm_id == observation.palm_id
+            ),
+            None,
+        )
+        if palm is None:
+            return None
+        calculation = self.indices.for_observations([str(observation_id)]).get(str(observation_id))
+        if calculation is None:
+            return None
+        geometry = CrownGeometry(
+            longitude=palm.longitude, latitude=palm.latitude, radius_m=palm.crown_radius_m
+        )
+        return PalmAnalysis(
+            palm_id=palm.palm_id,
+            stale=geometry != observation.geometry,
+            observation=observation,
+            calculation=calculation,
+        )
+
+    def acquisition(self, acquisition_id: UUID):
+        found = self.satellite.acquisition(acquisition_id)
+        return found[0] if found else None
+
     def process(self, farm_id: UUID, request: AnalysisRequest) -> FarmAnalysis:
         palms = self.registration.list_palms(farm_id, limit=10000)
         if not palms:

@@ -6,7 +6,7 @@ Use a monorepo with a modular Python backend and a feature-organized farmer web 
 
 The first backend implementation uses a local SQLite registration adapter behind a repository protocol.
 PostgreSQL/PostGIS remains the shared deployment target; it has not been implemented or verified yet.
-Only local synthetic development is supported until authentication and farm access controls exist.
+The app supports local development, including locally saved farm records. Shared deployment requires authentication and farm access controls.
 The MVP's company operations use import commands and developer tools; a separate company dashboard is deferred.
 
 ## Data flow
@@ -27,15 +27,15 @@ Acquisition → Module 2: crown measurements → Module 3: indices
 
 ## Ownership boundaries
 
-| Owner | Records and behavior | Public output |
-| --- | --- | --- |
-| Module 1 | Farms, palms, boundaries, coordinate validation | Farm/palm queries and registration commands |
-| Module 2 | Acquisitions, raw-source metadata, spectral observations and quality | Observation data and pixel/artifact references |
-| Module 3 | Calculated indices, aggregation/version metadata, index layers | Index records and layer references |
-| Module 4 | Screening profiles, immutable screening results and triggered rules | Inspection priorities and investigation triggers |
-| Module 5 | Cases, evidence-request definitions, hypotheses, findings, recommendations, follow-ups, tool logs | Case queries, requests, replies and action events |
-| Module 6 backend | Evidence/media records, messages, notifications and delivery status | Upload/conversation/notification operations and evidence events |
-| Frontend | Screens, navigation, capture experience and presentation state | Farmer interaction with backend public APIs |
+| Owner            | Records and behavior                                                                              | Public output                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Module 1         | Farms, palms, boundaries, coordinate validation                                                   | Farm/palm queries and registration commands                     |
+| Module 2         | Acquisitions, raw-source metadata, spectral observations and quality                              | Observation data and pixel/artifact references                  |
+| Module 3         | Calculated indices, aggregation/version metadata, index layers                                    | Index records and layer references                              |
+| Module 4         | Screening profiles, immutable screening results and triggered rules                               | Inspection priorities and investigation triggers                |
+| Module 5         | Cases, evidence-request definitions, hypotheses, findings, recommendations, follow-ups, tool logs | Case queries, requests, replies and action events               |
+| Module 6 backend | Evidence/media records, messages, notifications and delivery status                               | Upload/conversation/notification operations and evidence events |
+| Frontend         | Screens, navigation, capture experience and presentation state                                    | Farmer interaction with backend public APIs                     |
 
 Module 5 decides what evidence to request. Module 6 stores and delivers the request to the farmer and manages the submitted media, referencing the Module 5 request ID; it does not create a competing request definition. Module 5 owns the agent’s conclusions; Module 6 owns conversation transport/history. Replies and case updates need a coordinated handoff so one user action is not processed twice.
 
@@ -99,4 +99,4 @@ Each module handoff should include its public schema/operations, example inputs/
 
 ## Not decided yet
 
-Dependency versions, identity provider, model provider, hosting, storage vendor, exact endpoint paths and queue implementation will be selected during implementation. The folder structure does not claim these integrations already exist.
+Backend/frontend dependencies and registration/analysis/screening HTTP routes are implemented and versioned in this repository. Identity integration, model provider, shared hosting/storage, durable dispatch and future case/evidence routes still need agreement. The [contributor board](../contributing/README.md) identifies the owners/tasks that must coordinate these decisions.

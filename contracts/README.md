@@ -1,12 +1,15 @@
 # Shared module contracts
 
-**Status:** farm registration contracts are implemented. Other module contracts remain planned.
+**Status:** registration, imagery/index analysis, screening profiles/results and `palm.flagged` contracts are implemented. Case, evidence, message and notification contracts remain to be agreed by their producers/consumers.
 
 ## Available contracts
 
-- `http/openapi.json`: generated registration create/update/read API definitions.
+- `http/openapi.json`: generated registration, farm-analysis and screening API definitions.
 - `examples/farm-import.schema.json`: generated version 1.0 import schema.
 - `examples/synthetic-farm.json`: fictional farm with five palms for independent development.
+- `examples/imagery-import.schema.json`: calibrated acquisition intake contract.
+- `examples/screening-profile.schema.json` and `examples/rgb-screening-profile.json`: profile schema and experimental RGB rules.
+- `events/palm-flagged.schema.json`: durable screening-to-investigation event shape.
 
 Generate with `uv run palm export-contracts ../contracts` from `backend/`. Contract tests fail
 if committed definitions differ from runtime schemas. Schema changes need coordination with consumers.
@@ -36,3 +39,5 @@ Keep changes within this responsibility and coordinate contract changes with con
 - [events](events/README.md)
 - [examples](examples/README.md)
 - [http](http/README.md)
+
+For the next contracts, coordinate A1 with F1 and UI1/UI2 using the [contributor guide](../docs/contributing/README.md). Add synthetic examples first; keep proposed shapes clearly marked until runtime schemas and routes exist.

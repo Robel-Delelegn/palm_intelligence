@@ -5,6 +5,8 @@ an atomic JSON importer, registration create/update APIs, read APIs and map-read
 Crown extraction, RGB preview calculations and calibrated GeoTIFF intake are also runnable.
 Versioned experimental palm screening is implemented with quality gates, saved rule evidence and a deduplicated event outbox. Investigations and farmer authentication remain planned.
 
+**Contributors:** start with the [task board](../docs/contributing/README.md) and the [six module guides](app/modules/README.md). Claim a named task before changing shared wiring.
+
 ## Setup and run
 
 Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
@@ -108,7 +110,7 @@ Keep changes within this responsibility and coordinate contract changes with con
 
 ## Palm measurements
 
-After upgrading, run `uv run palm init-db` again to create the additional imagery/index tables. Open a saved palm in the farmer UI and choose **Calculate RGB preview**. It processes all saved crowns and persists results locally. The UI displays the exact channel substitutions and marks results outdated after geometry changes.
+After upgrading, run `uv run palm init-db` again to create the additional imagery/index tables. Open a saved palm in the farmer UI and choose **Calculate measurements** or **Recalculate**. It processes all saved crowns and persists results locally. The UI displays the exact channel substitutions and marks results outdated after geometry changes.
 
 `uv run palm process-farm FARM_UUID` runs the same RGB workflow from the CLI. To replace proxy channels with verified data, use `uv run palm import-imagery manifest.json`, then `uv run palm process-farm FARM_UUID --acquisition ACQUISITION_UUID`. See [Module 2](app/modules/satellite_processing/README.md) for calibration inputs, source provenance, artifacts and quality rules, and [Module 3](app/modules/spectral_analysis/README.md) for formulas and aggregation.
 

@@ -1,22 +1,32 @@
-# Evidence capture and viewer
+# UI2 — Photo evidence submission
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** not implemented. Start with photos and text observations; video/viewpoint processing is later work.
 
-## Purpose
+[Team task board](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Module 6 / F1](../../../backend/app/modules/farmer_interaction/README.md)
 
-Help farmers submit useful photographs, videos and observations.
+## First deliverable
 
-## What will be built here
+The farmer follows an evidence request for a named palm, selects useful photos, submits them, and sees the backend-confirmed saved evidence after reload.
 
-- Guided camera/upload flows, upload progress and quality feedback.
-- Relative-viewpoint gallery and extracted video-frame viewer.
-- Evidence linked to its palm, case and request; capture time distinct from upload time.
-- Integration boundary: Module 6 evidence operations and Module 5 evidence requests.
+## Implementation checklist
 
-## First implementation step
+- [ ] Agree with F1/A1 on request instructions, accepted formats/size limits, submission identity, response and partial/multiple submission behavior.
+- [ ] Show the palm and request context before file selection. Offer file selection and a supported mobile photo-capture option with a fallback.
+- [ ] Let the farmer review/remove selected photos and add an observation. Allow unknown capture time; keep it distinct from server submission time.
+- [ ] Represent selecting, uploading, saved and failed states. Preserve the retry identity so retrying does not create duplicate evidence.
+- [ ] Treat client format/size checks as helpful feedback; show authoritative server rejections clearly.
+- [ ] Display a saved evidence gallery from returned records. Do not declare upload success or case completion before the appropriate backend response.
+- [ ] Handle permission denial, invalid files, interruption and duplicate taps. If a reload loses unsent file selections, explain that re-selection is needed rather than pretending they persisted.
+- [ ] Provide a return path to the same investigation and show whether more requested evidence is still outstanding.
 
-Build a trunk/crown photo request and submission flow against example evidence records.
+## Independent development
 
-## Working agreement
+Use tiny synthetic image files and an agreed mock API adapter with success, rejection and interrupted-upload responses. No real farmer media, AI provider or satellite purchase is needed. Backend APIs and a storage service are not implemented yet.
 
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../README.md) for module ownership and the integration plan.
+Keep local selection/progress state in this feature. Stored evidence and request completion come from the backend. Coordinate generated types and new upload proxy routes with F1; do not expose server filesystem paths or upload credentials. Keep fixture data confined to development/tests.
+
+## Acceptance and handoff
+
+Demonstrate a valid photo, an invalid/oversized photo, a failed upload and retry on desktop and a phone-sized viewport. Buttons and file controls must be keyboard accessible. Real integration is complete when a saved photo reappears after reload under the correct farm/palm/case/request and retry creates only one record/event.
+
+Run `npm run typecheck`, `npm run format:check` and `npm run build` from `frontend/`, plus appropriate API/behavior checks from the contributor guide. Document actual supported formats, limits and retry behavior in the PR. Do not bundle video extraction, live streaming or 3D reconstruction into UI2.

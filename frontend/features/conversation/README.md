@@ -1,22 +1,31 @@
-# Investigation conversation
+# UI3 — Case conversation
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** not implemented. Work with the F2 owner on one shared message contract.
 
-## Purpose
+[Team task board](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Module 6 / F2](../../../backend/app/modules/farmer_interaction/README.md)
 
-Maintain a conversation anchored to a particular farm, palm and investigation.
+## First deliverable
 
-## What will be built here
+A persistent conversation for one investigation, with distinguishable farmer messages, agent replies and structured evidence requests. The farmer can send text, recover from a failed send, and reopen the saved history.
 
-- Persistent message history, text entry and media attachments.
-- Structured evidence-request cards and links to recommendations.
-- Arabic/English support where practical; voice is optional later work.
-- Integration boundary: Module 6 message storage/delivery and Module 5 agent responses.
+## Implementation checklist
 
-## First implementation step
+- [ ] Agree on message ordering/pagination, client retry ID, server-assigned sender roles and evidence references.
+- [ ] Build history, a text composer and clear pending/failed/saved send states.
+- [ ] Keep the active farm/palm/case visible. Preserve draft context when navigating; never send a draft to a newly selected case by mistake.
+- [ ] Render evidence requests as actionable links to UI2 and findings as links to UI1.
+- [ ] Reconcile any optimistic message with its server record; retries and reloads must not duplicate it.
+- [ ] Handle an agent that is awaiting evidence, delayed or unavailable. A loading indicator is not an invented assistant response.
+- [ ] Use safe text rendering for user/model content and maintain usable scrolling, focus and a keyboard-accessible composer.
 
-Display a fixture-backed conversation and submit a message with an explicit investigation ID.
+## Independent development and scope
 
-## Working agreement
+Start with a typed mock history/send adapter and shared synthetic messages; no live model is needed. Model execution belongs to Module 5 and message persistence to Module 6. No real message endpoints exist yet. Coordinate a simple refresh/polling contract before adding streaming or a new realtime transport.
 
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../README.md) for module ownership and the integration plan.
+Keep English copy clear and layouts ready for future localization. Arabic/RTL and voice input may be separate tasks; do not claim they work without implementation and testing.
+
+## Acceptance and handoff
+
+With the real API, sending then reloading preserves one correctly attributed message in the same case. Test delayed/failed sends, duplicates, empty text, long messages, different case IDs and keyboard navigation at phone and desktop widths. Use mocks first and record remaining integration dependencies.
+
+Run `npm run typecheck`, `npm run format:check` and `npm run build` from `frontend/`; add meaningful behavior/API checks for send/retry ordering. Document the actual API and whether reply delivery uses polling, refresh or another agreed mechanism.

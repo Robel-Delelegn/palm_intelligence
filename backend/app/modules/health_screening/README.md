@@ -40,3 +40,34 @@ Qualifying results atomically save an outbox event in the same transaction as th
 ## Verification and limitations
 
 `backend/tests/test_screening.py` covers threshold equality, all operators, priority precedence, quality/source/age gates, profile validation/immutability, restart persistence, repeated requests, changed geometry/membership and atomic rollback on outbox failure. The current deployment is local only; authentication and farm access controls precede a shared deployment.
+
+## Contributor tasks
+
+[Contributor start guide](../../../../docs/contributing/README.md) · [Backend setup](../../../README.md)
+
+### S1 — Investigation handoff fixture and delivery contract · start here
+
+- [ ] Add a synthetic `palm.flagged` example validated against the existing [event schema](../../../../contracts/events/palm-flagged.schema.json).
+- [ ] Agree with A1 on how the consumer gets authoritative palm/observation context and preserves experimental provenance.
+- [ ] Coordinate with P2 on a public outbox claim/acknowledgement adapter. `events()` currently lists records; it does not track delivery or consume them.
+- [ ] Add integration tests for repeated delivery, consumer failure and restart. Coordinate who owns the integration test and delivery changes.
+
+**Done when:** the same flag can be delivered twice and creates only one case; a failed attempt remains retryable. The fixture/contract PR can land before the worker and case implementation, but do not call delivery complete until that integration passes.
+
+### S2 — Validated multispectral screening profiles · requires real evidence
+
+- [ ] Agree on sensor, calibration, imagery age and date-matched field evidence with I1 and the research contributor.
+- [ ] Record the rationale and evaluation evidence for each cutoff/quality requirement. Keep calibration and evaluation examples separate.
+- [ ] Import a new source-matched profile ID/version and compare its priorities against the evaluation set, including false alarms and missed cases.
+
+**Done when:** a reproducible evaluation supports the stated profile scope. Until then, keep `validation: experimental`. Existing RGB demonstration cutoffs must not be copied into a supposedly validated multispectral profile. The schema permits a validated label; that label alone is not scientific validation.
+
+### S3 — Extend saved-result freshness coverage
+
+Add application-level tests for a saved multispectral result aging out, replaced observations and rule-version changes. Verify that GET withholds outdated priorities, counts still match current farm membership, and re-screening does not emit duplicate observation/profile flags. Existing tests already cover equality, basic age gates, changed geometry, membership and outbox rollback; extend the gaps.
+
+## Where to work
+
+[services/evaluation.py](services/evaluation.py) contains the pure evaluator; [schemas/records.py](schemas/records.py) defines profiles/evidence/events; [profiles/defaults.py](profiles/defaults.py) supplies RGB v1; [repositories/sql.py](repositories/sql.py) owns persistence. [app/screening.py](../../screening.py) adapts current registration/analysis into `ScreeningInput`; coordinate cross-module wiring there.
+
+Use `ScreeningInput` fixtures and a temporary database; no model provider or raster is required. Module 5 consumes flag events and owns cases. Module 6 owns farmer notifications; this module must not start sending notifications itself. Add tests to `backend/tests/test_screening.py` or another discovered test file, and update the guide with actual delivery status when implemented.

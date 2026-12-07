@@ -2,20 +2,24 @@
 
 PALM Intelligence helps date-palm farmers in Al Dhafra, starting with Seih Al Khair, Liwa, identify palms that warrant inspection and investigate them using satellite measurements, field evidence and AI.
 
-**Current status:** farmer registration, manual palm mapping, editing and the first backend are runnable locally. Enter farm coordinates, choose an area (default 1 km²), circle palms with individual radii and save permanent records. Normal view uses those saved boundaries and palms; synthetic fixtures are excluded. Crown-level RGB previews and calibrated GeoTIFF processing now produce persisted palm measurements. Authentication, validated health screening and AI investigations remain planned.
+**Current status:** one local farmer application supports farm registration, manually marked palms, persisted image measurements and experimental screening. Modules 1–4 are implemented locally. AI investigations and the evidence/messages/notifications backend are ready for contributors to build. Authentication and scientifically validated agricultural screening remain unfinished.
+
+**Joining the project? Start with the [contributor task board](docs/contributing/README.md).** Choose a task ID, claim it in the group, and follow its module guide. Every guide distinguishes working features from unfinished tasks and lists starting files, dependencies and completion checks.
 
 ## Run the application
 
 See the [backend setup and commands](backend/README.md). The local backend uses SQLite and requires Python 3.12+ and uv. It can import the [synthetic example](contracts/examples/synthetic-farm.json) and return farm and palm records through an API. PostgreSQL/PostGIS and user/farm access controls are still required before a shared pilot.
 
-With that backend running, follow the [frontend setup](frontend/README.md): run `npm ci` and `npm run dev` from `frontend/`, then open <http://127.0.0.1:3000>. Field view works without an external map service; the default Esri satellite basemap supplies reference imagery. Open a saved palm and choose **Calculate RGB preview** to sample every saved circle. Results are explicitly labelled RGB substitutions, not actual infrared measurements or health diagnoses. See [processing details](backend/app/modules/satellite_processing/README.md).
+With that backend running, follow the [frontend setup](frontend/README.md): run `npm ci` and `npm run dev` from `frontend/`, then open <http://127.0.0.1:3000>. Field view works without an external map service; the default Esri satellite basemap supplies reference imagery. Open a saved palm and choose **Calculate measurements** (or **Recalculate**) to sample the saved circles, then use **Screen my palms** in the directory. The current RGB rule set is experimental; the Method and screening disclosures preserve its provenance. See [processing details](backend/app/modules/satellite_processing/README.md).
 
 ## Start here
 
-1. Read the [architecture and ownership plan](docs/architecture/README.md).
-2. Read the [implementation sequence](docs/implementation/README.md).
-3. Choose a module below and review its inputs, outputs, local testing approach and completion criteria.
-4. Agree on its [contracts](contracts/README.md) with consumers, then implement against shared synthetic examples.
+1. Pick a task from the [contributor board](docs/contributing/README.md) and tell the group its ID.
+2. Read the linked module guide and the [ownership boundaries](docs/architecture/README.md).
+3. Agree on shared [contracts](contracts/README.md) with the affected contributor; use fixtures/fake adapters to start independently.
+4. Work on a feature branch and submit a focused pull request with checks and an updated module README.
+
+The next milestone is **screening flag → saved investigation → photo request → farmer evidence → finding and next action**. A1, F1, UI1 and UI2 are the main tasks for that loop. See the [implementation roadmap](docs/implementation/README.md) for later work.
 
 ## Structure
 
@@ -41,14 +45,14 @@ palm_intelligence/
 
 ## Independently owned modules
 
-| Module | Owns | Start here |
-| --- | --- | --- |
-| 1. Farm and Palm Registration | Identity, location, boundaries, crown metadata | [Module 1](backend/app/modules/farm_registration/README.md) |
-| 2. Satellite Image Processing | Acquisitions, crown pixels, reflectance and quality | [Module 2](backend/app/modules/satellite_processing/README.md) |
-| 3. Spectral Vegetation Analysis | Deterministic indices, aggregation and index layers | [Module 3](backend/app/modules/spectral_analysis/README.md) |
-| 4. Palm Health Screening | Versioned rules, priorities and flag events | [Module 4](backend/app/modules/health_screening/README.md) |
-| 5. Agentic AI Investigation | Persistent cases, requests, findings and follow-up | [Module 5](backend/app/modules/investigation_agent/README.md) |
-| 6. Farmer Application | Media, messages, notifications and farmer experience | [Backend](backend/app/modules/farmer_interaction/README.md) · [Frontend](frontend/README.md) |
+| Module                          | Owns                                                 | Start here                                                                                   |
+| ------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1. Farm and Palm Registration   | Identity, location, boundaries, crown metadata       | [Module 1](backend/app/modules/farm_registration/README.md)                                  |
+| 2. Satellite Image Processing   | Acquisitions, crown pixels, reflectance and quality  | [Module 2](backend/app/modules/satellite_processing/README.md)                               |
+| 3. Spectral Vegetation Analysis | Deterministic indices, aggregation and index layers  | [Module 3](backend/app/modules/spectral_analysis/README.md)                                  |
+| 4. Palm Health Screening        | Versioned rules, priorities and flag events          | [Module 4](backend/app/modules/health_screening/README.md)                                   |
+| 5. Agentic AI Investigation     | Persistent cases, requests, findings and follow-up   | [Module 5](backend/app/modules/investigation_agent/README.md)                                |
+| 6. Farmer Application           | Media, messages, notifications and farmer experience | [Backend](backend/app/modules/farmer_interaction/README.md) · [Frontend](frontend/README.md) |
 
 ## How teammates work independently
 

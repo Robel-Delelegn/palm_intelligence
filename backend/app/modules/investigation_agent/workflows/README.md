@@ -1,21 +1,9 @@
 # Persistent investigation workflow
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** planned; start with task A1 in the [module guide](../README.md).
 
-## Purpose
+Implement persisted transitions under a revision/concurrency guard. Proposed states are `opened`, `evaluating`, `awaiting_farmer`, `recommendation_ready`, `inconclusive`, `needs_specialist` and `resolved`; agree on the final enum with the case UI owner before exporting schemas.
 
-Define case transitions and event-triggered agent execution.
+First build flag → case → fixture evidence request → saved wait → evidence event → saved finding using fake model/context/evidence adapters. Waiting ends the job; it does not run a polling agent loop. Duplicate events must not repeat mutations, and a provider/transport failure must remain distinguishable from a scientific outcome.
 
-## What will be built here
-
-- Created, analyzing, awaiting-farmer, evaluating, specialist, recommendation and resolution transitions.
-- Bounded execution, retries, idempotency and resume behavior.
-- Version/concurrency checks to prevent competing updates to one case.
-
-## First implementation step
-
-Implement created → analyzing → awaiting_farmer → evidence_received → evaluating with a fake model adapter.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../../../README.md) for module ownership and the integration plan.
+Keep queue transport in shared infrastructure and transition decisions here. Test restart, duplicate/concurrent events, missing or mismatched context and a bounded retry failure. See A1 for proposed records, dependencies and completion criteria.

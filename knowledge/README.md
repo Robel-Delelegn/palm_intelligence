@@ -1,27 +1,28 @@
-# Curated agricultural knowledge
+# K1 — Curated agricultural sources
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** source collection and provenance records are not implemented. This is an independent research contribution that supports Module 5/A3.
 
-## Purpose
+[Team task board](../docs/contributing/README.md) · [Investigation guide](../backend/app/modules/investigation_agent/README.md)
 
-Hold reviewed sources and provenance for investigation guidance.
+## First deliverable
 
-## What will be built here
+A small reviewed set of date-palm inspection sources with enough metadata for the investigation module to cite and retrieve them responsibly. Start with a handful of relevant authoritative sources rather than a large unreviewed collection.
 
-- Date-palm research, pest/inspection guidance and source metadata.
-- Material with appropriate usage rights and a traceable original source.
-- Model retrieval code lives in the investigation module rather than here.
+## Checklist
 
-## First implementation step
+- [ ] Agree with A3 on a source ID and passage/section reference format before creating an index.
+- [ ] Record title, publisher/author, publication/update/access dates, canonical URL, relevant pages/sections, geographic/crop scope, usage rights and review status.
+- [ ] Separate supported observations/inspection advice from hypotheses or claims requiring further validation.
+- [ ] Document limitations and conflicting guidance. Preserve distinctions between current field evidence and historical imagery.
+- [ ] Provide a few example questions with the passages that support an answer, plus questions the collection cannot answer.
+- [ ] Store permitted source material or references under the folders below. Do not commit unlicensed full-text copies or private farmer data.
 
-Select a small relevant source collection and record title, publisher, date, URL, scope and usage rights before indexing.
+## Ownership and completion
 
-## Working agreement
+Research/source files live here; retrieval/model code belongs to Module 5. Do not change screening thresholds based only on a retrieved passage: S2 owns their documented evaluation and validation.
 
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../README.md) for module ownership and the integration plan.
+Done when another contributor can trace each example answer to a source and section, check its scope/date/rights, and see which questions should remain unanswered. A3 should be able to build a mock retriever from the agreed records without choosing a hosted vector database first. Include source review notes and outstanding uncertainties in the PR.
 
-## Subfolders
-
-- [agricultural_research](agricultural_research/README.md)
-- [pest_guidance](pest_guidance/README.md)
-- [source_metadata](source_metadata/README.md)
+- [agricultural_research](agricultural_research/README.md): relevant research and references.
+- [pest_guidance](pest_guidance/README.md): reviewed inspection/pest guidance.
+- [source_metadata](source_metadata/README.md): the shared provenance records.

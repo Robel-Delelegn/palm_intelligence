@@ -1,59 +1,86 @@
 # Module 6 — Farmer Interaction Backend
 
-**Status:** planned module; this scaffold does not implement its behavior.
+**Status:** not implemented. The existing farmer app already provides registration, map, measurements and screening. This module adds evidence, messages and in-app notifications to that same application.
 
-## Purpose
+[Contributor start guide](../../../../docs/contributing/README.md) · [Backend setup](../../../README.md) · [Frontend tasks](../../../../frontend/features/README.md)
 
-Deliver notifications and collect field evidence/messages for the farmer web application.
+## Ownership and integration
 
-## Ownership
+Owns evidence/media records, upload processing, conversation messages, notifications and delivery/read status. Module 5 owns cases, evidence-request definitions and conclusions. Store/reference its request ID; do not create a competing request definition. Shared storage owns byte storage; this module owns what those bytes mean and which case/request they belong to.
 
-Evidence/media metadata, upload processing, message history, notification records and delivery status.
+Inputs are Module 5 requests/replies and farmer submissions. Outputs are durable evidence/messages, case-linked notifications and events that resume Module 5. No upload endpoint, storage adapter, message API or notification service exists yet. Define contracts with A1/UI2 before implementing both sides independently.
 
-This module owns its persistence and business rules. Consumers use its public services, HTTP operations where needed, and shared event contracts. It must not query or modify another module’s private tables.
+## F1 — Photo evidence upload and retrieval · start here
 
-## Inputs
+- [ ] Agree on a request reader with A1 and a shared request/submission fixture with UI2. Use a fake reader until Module 5 is ready.
+- [ ] Define evidence/submission models under `schemas/`: UUIDs for evidence/farm/palm/case/request, storage reference, media type, byte size, capture/observation time (nullable), submission time and provenance.
+- [ ] Define a replaceable storage interface with the shared storage owner. Use a temporary/local adapter first; callers supply bytes, not arbitrary server file paths.
+- [ ] Implement photograph validation with explicit accepted formats and a configured size limit. Verify decodable image content, not only filename/MIME headers; return useful rejection reasons.
+- [ ] Verify that the case, request and palm belong to the same farm through public readers. Use the agreed actor/farm access interface for shared deployment; the current local app has no authentication.
+- [ ] Save upload metadata and an evidence-submitted outbox record safely. Specify cleanup/retry behavior when storage succeeds but the database fails. Preserve a stable client submission ID to make retries safe.
+- [ ] Provide evidence list/read operations and controlled media retrieval for the correct case. Do not return arbitrary filesystem paths.
+- [ ] Coordinate the completed-submission event with A1/P2; persist before dispatch and let the investigation decide whether the requested evidence is sufficient.
 
-- Agent evidence requests, replies and follow-up events.
-- Authorized farmer photo/video uploads, observations and messages.
+**Done when:** a fixture request accepts a valid photo, it remains viewable after restart, retrying the same submission creates no duplicate record/event, invalid/wrong-case uploads are rejected, and the event can resume the intended case. Storage-only success is not the end-to-end milestone.
 
-## Outputs
+## F2 — Case conversation · can start after shared IDs/contracts
 
-- Evidence records, selected video frames, conversation history and in-app notification records.
-- Evidence/message events that resume the appropriate investigation.
+- [ ] Define list/send-message operations scoped to a case; use a stable client message ID for retry deduplication.
+- [ ] Store text, server-assigned sender role, timestamps and authorized evidence references. A browser must not be able to impersonate an assistant/system message.
+- [ ] Persist farmer messages before enqueueing investigation work. Store Module 5 replies through an internal service contract; do not put model calls in the messaging controller.
+- [ ] Agree with UI3 on ordering/pagination, pending/failed sends and how to retrieve replies after reload.
 
-## Implementation sequence
+**Done when:** a restarted app retains ordered history; duplicate sends do not create duplicate messages or agent jobs; an unavailable agent leaves a saved, clearly pending request rather than a fabricated reply.
 
-1. Implement in-app alerts that link to a specific palm, case and requested action.
-2. Validate and store media through the shared storage adapter.
-3. Extract representative video frames and preserve relative viewpoints.
-4. Record capture/observation time separately from submission time, including unknown dates.
-5. Persist messages and emit evidence/message events for Module 5.
+## F3 — In-app requests and notifications
 
-## Work independently
+- [ ] Consume evidence-request/reply/follow-up events through the shared dispatcher and deduplicate by source event and recipient.
+- [ ] Store unread/read state and the farm/palm/case/request destination.
+- [ ] Provide list/read-state operations and route the farmer to the requested action with UI4.
+- [ ] Test stale/deleted destinations and retries without accidentally notifying another farm.
 
-Use mock agent requests, synthetic media and local storage. The frontend can use the same example payloads before these endpoints are ready.
+**Done when:** one evidence request produces one persistent in-app item, opening it reaches the correct case, and read status survives reload. Email, SMS and push delivery are later integrations, not part of this first task.
 
-Agree on examples in [contracts/examples](../../../../contracts/examples/README.md) with the producer and consumer before implementing the boundary. Supply infrastructure and neighboring-module dependencies through replaceable interfaces.
+## Proposed boundary — agree before coding
 
-## Verification focus
+These are proposed fields/operations, not existing endpoints.
 
-- Evidence attached to the correct palm, case and request.
-- Upload failures, malformed media, duplicate events and notification read status.
-- Frame extraction and persistent conversation behavior.
+| Contract            | Minimum agreed content                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Request reference   | `request_id`, `case_id`, `palm_id`, `farm_id`; instructions/types read from Module 5                                       |
+| Evidence submission | stable submission ID, request/case identity, photo bytes, nullable capture time, optional farmer observation               |
+| Stored evidence     | evidence UUID, identity links, storage reference, media metadata, capture time and server submission time                  |
+| Evidence event      | event ID/type/version/time, case/palm/request/evidence references; experimental context remains available through the case |
+| Message             | message UUID, case ID, client retry ID, server-controlled sender, text/evidence references, timestamp                      |
+| Notification        | notification UUID, recipient/farm/case/request destination, kind, created/read times, source event ID                      |
 
-## Completion criteria
+Agree on upload versus metadata submission and case completion semantics with UI2/A1. Evidence may arrive in several submissions; do not assume the first photo completes the request. New HTTP routes require matching allowlists in the Next.js proxy and generated types, coordinated with the frontend owner.
 
-A farmer receives a case-linked request, submits evidence, views it and triggers resumption of the same investigation.
+## Where to implement
 
-Before handoff, document actual startup/test commands, implemented operations and known limitations here. No runnable commands exist yet.
+| Folder                                   | Work                                                   |
+| ---------------------------------------- | ------------------------------------------------------ |
+| [schemas](schemas/README.md)             | Validated evidence, message and notification contracts |
+| [services](services/README.md)           | Public submission/query operations and identity checks |
+| [repositories](repositories/README.md)   | Owned metadata/history/notification persistence        |
+| [media](media/README.md)                 | Photo validation/metadata; video processing later      |
+| [notifications](notifications/README.md) | Event-to-notification mapping and read state           |
+| [api](api/README.md)                     | Thin HTTP operations using those services              |
 
-## Subfolders
+Use [shared storage](../../storage/README.md) and [event delivery](../../events/README.md) through agreed interfaces. Do not read Module 5's private tables or implement a second case engine.
 
-- [api](api/README.md)
-- [media](media/README.md)
-- [notifications](notifications/README.md)
-- [repositories](repositories/README.md)
-- [schemas](schemas/README.md)
-- [services](services/README.md)
-- [tests](tests/README.md)
+## Independent development and verification
+
+Use a fake case/request reader, tiny synthetic image files, a temporary storage directory and temporary database. F1 does not need real imagery, an AI account or the real Module 5 implementation. UI contributors use the same fixture contracts via mock API adapters.
+
+Create `backend/tests/test_farmer_interaction.py` for the first slice; this proposed file does not exist yet. Once added, run from `backend/`:
+
+```sh
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_farmer_interaction.py
+```
+
+Cover malformed/oversized uploads, missing or wrong-case requests, duplicate submissions, storage/database rollback, unknown capture dates, restart persistence, scoped retrieval and notification/message idempotency. Run the existing baseline and full checks from the contributor guide before handoff. Document actual routes and data limits when implemented.
+
+## Defer until the photo loop works
+
+Video upload/frame extraction, viewpoint browsing, voice input and external notification channels. Video work must preserve original references and timestamp/viewpoint uncertainty. It is not needed to complete F1 or the first investigation demonstration.

@@ -1,30 +1,27 @@
-# Farmer-facing features
+# Farmer application feature ownership
 
-**Status:** planned structure; implementation will be added incrementally.
+The farm map, registration/editor, palm inspector and screening queue are implemented. The investigation, evidence, conversation and notification directories below are scaffolds. Build these features into the existing farmer application; a separate company dashboard is outside this milestone.
 
-## Purpose
+[Contributor guide](../../docs/contributing/README.md) · [Frontend setup/checks](../README.md)
 
-Divide the interface into areas teammates can implement independently.
+## Pick a frontend task
 
-## What will be built here
+| Task | Folder                                     | First deliverable                                    | Backend partner |
+| ---- | ------------------------------------------ | ---------------------------------------------------- | --------------- |
+| UI1  | [investigations](investigations/README.md) | Case detail with outstanding request and next action | A1 / Module 5   |
+| UI2  | [evidence](evidence/README.md)             | Photo submission, retry and saved gallery            | F1 / Module 6   |
+| UI3  | [conversation](conversation/README.md)     | Case-scoped history and message submission           | F2 / Module 6   |
+| UI4  | [notifications](notifications/README.md)   | In-app request list with persistent read state       | F3 / Module 6   |
 
-- Feature-local components, view models, API bindings and behavior tests.
-- Composition through routes and shared components instead of importing another feature’s private internals.
+Agree on the same synthetic records and typed API adapter with the backend partner. Mock adapters are for explicit development/test use; the normal app must not substitute invented cases or successful submissions when the API fails. No case/evidence/message/notification endpoints exist yet.
 
-## First implementation step
+## Preserve existing features
 
-Assign ownership of the features and agree on shared palm, farm and investigation identifiers.
+- [farms](farms/README.md): registered boundaries/palms and map interaction.
+- [palms](palms/README.md): saved record, measurements and screening evidence.
+- [screening](screening/README.md): priority summary, filters and result lookup.
+- [dashboard](dashboard/README.md): reserved for farmer overview composition; avoid a second overlapping screen without a concrete need.
 
-## Working agreement
+Keep feature components in their own folders. Coordinate page/routing, global styles, shared API client and proxy changes; do not make each feature rewrite the farm workspace. Read [frontend/AGENTS.md](../AGENTS.md) and the relevant installed Next.js guides before code changes.
 
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../README.md) for module ownership and the integration plan.
-
-## Subfolders
-
-- [conversation](conversation/README.md)
-- [dashboard](dashboard/README.md)
-- [evidence](evidence/README.md)
-- [farms](farms/README.md)
-- [investigations](investigations/README.md)
-- [notifications](notifications/README.md)
-- [palms](palms/README.md)
+New APIs need corresponding Next.js proxy allowlists and generated TypeScript contracts. Backend domain logic, model credentials and storage paths must stay out of UI components. Check desktop and phone widths, keyboard access, loading/empty/error/retry states and reload behavior before a PR.

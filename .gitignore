@@ -26,15 +26,11 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 
-# Local/private working data: keep the folder documentation
-data/raw/*
-!data/raw/README.md
-data/processed/*
-!data/processed/README.md
-data/uploads/*
-!data/uploads/README.md
-data/local/*
-!data/local/README.md
+# Local/private working data
+data/raw/
+data/processed/
+data/uploads/
+data/local/
 *.db
 *.db-shm
 *.db-wal

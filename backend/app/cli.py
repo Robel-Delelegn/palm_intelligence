@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.analysis import AnalysisRequest, AnalysisService
 from app.core.config import Settings
 from app.database.connection import build_engine
+from app.investigation import build_investigation_service, sync_flags
 from app.modules.farm_registration.repositories.interface import ImportConflict
 from app.modules.farm_registration.repositories.sql import (
     SqlRegistrationRepository,
@@ -24,6 +25,10 @@ from app.modules.health_screening.schemas.records import (
     FlagEvent,
     ScreeningProfile,
     ScreeningRequest,
+)
+from app.modules.investigation_agent.schemas.records import (
+    EvidenceSubmission,
+    InvestigationCase,
 )
 from app.modules.satellite_processing.schemas.records import AcquisitionManifest
 from app.screening import ScreeningError, ScreeningService
@@ -48,6 +53,10 @@ def main(argv: list[str] | None = None) -> int:
     screening.add_argument(
         "--profile", type=Path, help="Import and use a versioned rule profile JSON"
     )
+    cases = commands.add_parser(
+        "sync-cases", help="Open investigation cases from saved screening flags"
+    )
+    cases.add_argument("--farm", type=UUID, help="Only this farm's flags")
     exporter = commands.add_parser("export-contracts", help="Export OpenAPI and import JSON Schema")
     exporter.add_argument("directory", type=Path, help="Repository contracts directory")
     server = commands.add_parser("serve", help="Start the local development API on loopback")
@@ -67,12 +76,14 @@ def main(argv: list[str] | None = None) -> int:
             "examples/screening-profile.schema.json": ScreeningProfile.model_json_schema(),
             "examples/rgb-screening-profile.json": RGB_PROFILE.model_dump(mode="json"),
             "events/palm-flagged.schema.json": FlagEvent.model_json_schema(),
+            "events/investigation-case.schema.json": InvestigationCase.model_json_schema(),
+            "events/evidence-submission.schema.json": EvidenceSubmission.model_json_schema(),
         }
         for relative, content in files.items():
             destination = args.directory / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
-        print("Exported OpenAPI and farm import schema")
+        print("Exported OpenAPI, import schemas and event schemas")
         return 0
 
     if args.command == "serve":
@@ -93,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
             initialize_registration(engine)
             AnalysisService(engine, None, settings.imagery_directory).initialize()
             ScreeningService(engine, None, None).initialize()
+            build_investigation_service(engine, None, None).initialize()
             print("Initial database schema ready")
         elif args.command in {"import-imagery", "process-farm"}:
             registration = RegistrationService(SqlRegistrationRepository(engine))
@@ -123,6 +135,12 @@ def main(argv: list[str] | None = None) -> int:
                     profile_id=profile.profile_id, profile_version=profile.version
                 )
             print(screening.run(args.farm_id, request).model_dump_json(indent=2))
+        elif args.command == "sync-cases":
+            registration = RegistrationService(SqlRegistrationRepository(engine))
+            analysis = AnalysisService(engine, registration, settings.imagery_directory)
+            screening = ScreeningService(engine, registration, analysis)
+            investigations = build_investigation_service(engine, registration, analysis)
+            print(sync_flags(investigations, screening, args.farm).model_dump_json(indent=2))
         else:
             service = RegistrationService(SqlRegistrationRepository(engine))
             result = service.import_farm(data)

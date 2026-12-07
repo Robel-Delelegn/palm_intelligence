@@ -8,7 +8,7 @@ A farmer cannot inspect every measurement manually. Screening identifies which p
 
 ## What to build next
 
-- **Investigation handoff:** connect persisted flag events to Module 5 through shared delivery with retry and acknowledgement. The current `events()` operation only lists events.
+- **Investigation handoff:** after each HTTP screening run, saved flag events are delivered to Module 5 (`deliver_flags` in `main.py`). Delivery is idempotent and retried by the next run or `palm sync-cases`; a delivery failure is logged and never fails the screening. A durable queue with acknowledgement remains open; `events()` still lists the whole outbox.
 - **Validated multispectral profiles:** evaluate source-specific thresholds against appropriately dated field evidence. Current RGB cutoffs are demonstration settings.
 - **Freshness checks:** extend coverage for aging acquisitions, replaced measurements and profile changes so old priorities cannot silently remain current.
 

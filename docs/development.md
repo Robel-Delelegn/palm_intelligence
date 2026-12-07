@@ -71,6 +71,7 @@ uv run palm screen-farm FARM_UUID
 uv run palm import-imagery /absolute/path/to/manifest.json
 uv run palm process-farm FARM_UUID --acquisition ACQUISITION_UUID
 uv run palm screen-farm FARM_UUID --profile /absolute/path/to/profile.json
+uv run palm sync-cases --farm FARM_UUID
 ```
 
 The import prints the acquisition ID. Use verified calibration metadata and a source-matched profile. See [measurement methodology](measurements.md) and the [manifest template](../contracts/examples/imagery-manifest.template.json).

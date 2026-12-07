@@ -1,6 +1,6 @@
 # Investigation detail
 
-**Status:** to build. Its backend is [Module 5](../../../backend/app/modules/investigation_agent/README.md); case endpoints do not exist yet.
+**Status:** to build. Its backend is [Module 5](../../../backend/app/modules/investigation_agent/README.md); the case endpoints exist (`GET /v1/farms/{farm_id}/cases`, `GET /v1/cases/{case_id}`, evidence, resume and resolve). See the [example case](../../../contracts/examples/investigation-case.example.json).
 
 ## Why this feature exists
 

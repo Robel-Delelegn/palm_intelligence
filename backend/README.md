@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI with local SQLite persistence. Registration, image processing, index calculation and experimental screening work; investigations and farmer interaction remain to be built.
+FastAPI with local SQLite persistence. Registration, image processing, index calculation, experimental screening and the investigation case workflow work; the model-backed investigator and farmer interaction remain to be built.
 
 ## How it fits together
 
@@ -14,6 +14,7 @@ Each module owns its records and business rules. Application services connect th
 - [main.py](app/main.py): API assembly and dependency wiring.
 - [analysis.py](app/analysis.py): registration, extraction and index processing.
 - [screening.py](app/screening.py): screening against saved measurements.
+- [investigation.py](app/investigation.py): investigation context and flag delivery.
 - [database](app/database/connection.py): database connections; migrations are not implemented.
 - [core](app/core/config.py): configuration and shared utilities.
 - [tests](tests/): application and integration tests.

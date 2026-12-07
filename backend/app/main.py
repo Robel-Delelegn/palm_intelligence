@@ -1,4 +1,4 @@
-"""Application assembly. Registration and reproducible palm measurements."""
+"""Application assembly. Registration, palm measurements, screening and investigations."""
 
 from contextlib import asynccontextmanager
 
@@ -10,11 +10,19 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.analysis import AnalysisBusy, AnalysisService
 from app.core.config import Settings
 from app.database.connection import build_engine
+from app.investigation import build_investigation_service, sync_flags
 from app.modules.farm_registration.api.routes import router
 from app.modules.farm_registration.repositories.interface import ImportConflict
 from app.modules.farm_registration.repositories.sql import SqlRegistrationRepository
 from app.modules.farm_registration.services.registration import FarmNotFound, RegistrationService
 from app.modules.health_screening.api.routes import router as screening_router
+from app.modules.investigation_agent.api.routes import router as investigation_router
+from app.modules.investigation_agent.repositories.interface import CaseConflict
+from app.modules.investigation_agent.services.workflow import (
+    CaseNotFound,
+    EvidenceRejected,
+    InvalidTransition,
+)
 from app.modules.satellite_processing.adapters.geotiff import ImageryError
 from app.modules.satellite_processing.api.routes import router as analysis_router
 from app.screening import ScreeningError, ScreeningService
@@ -36,6 +44,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.screening_service = ScreeningService(
             engine, application.state.registration_service, application.state.analysis_service
         )
+        application.state.investigation_service = build_investigation_service(
+            engine, application.state.registration_service, application.state.analysis_service
+        )
+        application.state.deliver_flags = lambda farm_id: sync_flags(
+            application.state.investigation_service,
+            application.state.screening_service,
+            farm_id,
+        )
         try:
             yield
         finally:
@@ -46,13 +62,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
         description=(
-            "Local development API for farm registration and palm image measurements. "
+            "Local development API for farm registration, palm measurements, screening "
+            "and investigations. "
             "Authentication and farm access controls are not implemented yet; loopback use only."
         ),
     )
     application.include_router(router)
     application.include_router(analysis_router)
     application.include_router(screening_router)
+    application.include_router(investigation_router)
+
+    @application.exception_handler(CaseNotFound)
+    async def case_not_found(_request: Request, _exception: CaseNotFound):
+        return JSONResponse(status_code=404, content={"detail": "Case not found"})
+
+    @application.exception_handler(EvidenceRejected)
+    async def evidence_rejected(_request: Request, exception: EvidenceRejected):
+        return JSONResponse(status_code=422, content={"detail": str(exception)})
+
+    @application.exception_handler(CaseConflict)
+    async def case_conflict(_request: Request, exception: CaseConflict):
+        return JSONResponse(status_code=409, content={"detail": str(exception)})
+
+    @application.exception_handler(InvalidTransition)
+    async def invalid_transition(_request: Request, exception: InvalidTransition):
+        return JSONResponse(status_code=409, content={"detail": str(exception)})
 
     @application.exception_handler(ScreeningError)
     async def screening_error(_request: Request, exception: ScreeningError):

@@ -126,6 +126,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/farms/{farm_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cases */
+        get: operations["list_cases_v1_farms__farm_id__cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/cases/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Cases
+         * @description Open or update cases from this farm's saved screening flags. Safe to repeat.
+         */
+        post: operations["sync_cases_v1_farms__farm_id__cases_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Case */
+        get: operations["get_case_v1_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{case_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Evidence
+         * @description Temporary intake until Module 6 owns uploads; it will call the same service method.
+         */
+        post: operations["submit_evidence_v1_cases__case_id__evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{case_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Case
+         * @description Finish an evaluation left owed by a provider failure or a crash. Safe to repeat.
+         */
+        post: operations["resume_case_v1_cases__case_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cases/{case_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Case */
+        post: operations["resolve_case_v1_cases__case_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -246,6 +357,53 @@ export interface components {
                 number
             ][][];
         };
+        /** CaseSummary */
+        CaseSummary: {
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /** Palm Label */
+            palm_label: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved";
+            /** Revision */
+            revision: number;
+            /** Flag Status */
+            flag_status: string;
+            /** Experimental */
+            experimental: boolean;
+            /** Open Request Count */
+            open_request_count: number;
+            /** Latest Next Action */
+            latest_next_action: string | null;
+            /** Evaluation Pending */
+            evaluation_pending: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** CrownGeometry */
         CrownGeometry: {
             /** Longitude */
@@ -254,6 +412,102 @@ export interface components {
             latitude: number;
             /** Radius M */
             radius_m: number | null;
+        };
+        /** EvidenceRecord */
+        EvidenceRecord: {
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "photo" | "observation" | "unable_to_provide";
+            /** Note */
+            note?: string | null;
+            /** Media Reference */
+            media_reference?: string | null;
+            /** Captured At */
+            captured_at?: string | null;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+        };
+        /**
+         * EvidenceRequest
+         * @description What the case needs from the farmer. Module 6 delivers it and returns evidence.
+         */
+        EvidenceRequest: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /** Accepted Kinds */
+            accepted_kinds: ("photo" | "observation" | "unable_to_provide")[];
+            /** Instructions */
+            instructions: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @default open
+             * @enum {string}
+             */
+            status: "open" | "fulfilled" | "cancelled";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Fulfilled At */
+            fulfilled_at?: string | null;
+        };
+        /**
+         * EvidenceSubmission
+         * @description Evidence handed to a case. `submission_id` is the retry identity chosen by the sender.
+         */
+        EvidenceSubmission: {
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "photo" | "observation" | "unable_to_provide";
+            /** Note */
+            note?: string | null;
+            /** Media Reference */
+            media_reference?: string | null;
+            /** Captured At */
+            captured_at?: string | null;
         };
         /** FarmAnalysis */
         FarmAnalysis: {
@@ -374,10 +628,53 @@ export interface components {
             /** Palms */
             palms?: components["schemas"]["ScreeningResult"][];
         };
+        /** Finding */
+        Finding: {
+            /** Observations */
+            observations?: string[];
+            /** Hypotheses */
+            hypotheses?: string[];
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /** Limitations */
+            limitations?: string[];
+            /** Next Action */
+            next_action: string;
+            /**
+             * Confirmed
+             * @default false
+             * @constant
+             */
+            confirmed: false;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryEntry */
+        HistoryEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "case_opened" | "flag_attached" | "state_changed" | "request_created" | "evidence_received" | "finding_recorded" | "investigator_failed" | "evaluation_resumed" | "resolved";
+            /** Summary */
+            summary: string;
+            /** From State */
+            from_state?: ("opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved") | null;
+            /** To State */
+            to_state?: ("opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved") | null;
         };
         /** IndexResult */
         IndexResult: {
@@ -416,6 +713,78 @@ export interface components {
             statistics?: components["schemas"]["Statistics"] | null;
             /** Unavailable Reason */
             unavailable_reason?: string | null;
+        };
+        /** InvestigationCase */
+        InvestigationCase: {
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved";
+            /** Revision */
+            revision: number;
+            /** Flag Event Ids */
+            flag_event_ids: string[];
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /** Profile Id */
+            profile_id: string;
+            /** Profile Version */
+            profile_version: number;
+            /** Experimental */
+            experimental: boolean;
+            /** Flag Status */
+            flag_status: string;
+            /** Flag Evidence */
+            flag_evidence?: {
+                [key: string]: unknown;
+            }[];
+            context?: components["schemas"]["PalmContext"];
+            /** Requests */
+            requests?: components["schemas"]["EvidenceRequest"][];
+            /** Evidence */
+            evidence?: components["schemas"]["EvidenceRecord"][];
+            /** Findings */
+            findings?: components["schemas"]["Finding"][];
+            /** History */
+            history?: components["schemas"]["HistoryEntry"][];
+            /**
+             * Evaluation Pending
+             * @default false
+             */
+            evaluation_pending: boolean;
+            /** Last Failure */
+            last_failure?: string | null;
+            /** Resolution Note */
+            resolution_note?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** ObservationQuality */
         ObservationQuality: {
@@ -487,6 +856,39 @@ export interface components {
             stale: boolean;
             observation: components["schemas"]["SpectralObservation"];
             calculation: components["schemas"]["IndexResult"];
+        };
+        /**
+         * PalmContext
+         * @description Read-only context from modules 1-3, gathered through public services.
+         */
+        PalmContext: {
+            /** Palm Label */
+            palm_label?: string | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Crown Radius M */
+            crown_radius_m?: number | null;
+            /**
+             * Is Synthetic
+             * @default false
+             */
+            is_synthetic: boolean;
+            /** Source Kind */
+            source_kind?: string | null;
+            /** Acquired At */
+            acquired_at?: string | null;
+            /** Measurement Stale */
+            measurement_stale?: boolean | null;
+            /** Quality Status */
+            quality_status?: string | null;
+            /** Indices */
+            indices?: {
+                [key: string]: number | null;
+            };
+            /** Missing */
+            missing?: string[];
         };
         /** PalmFeature */
         PalmFeature: {
@@ -588,6 +990,13 @@ export interface components {
             /** Expected Revision */
             expected_revision: number;
             registration: components["schemas"]["FarmImport"];
+        };
+        /** ResolveRequest */
+        ResolveRequest: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Note */
+            note?: string | null;
         };
         /** RuleEvidence */
         RuleEvidence: {
@@ -790,6 +1199,20 @@ export interface components {
             maximum: number;
             /** Count */
             count: number;
+        };
+        /** SyncResult */
+        SyncResult: {
+            /** Opened */
+            opened?: string[];
+            /** Attached */
+            attached?: string[];
+            /** Resumed */
+            resumed?: string[];
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1170,6 +1593,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FarmScreening"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cases_v1_farms__farm_id__cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_cases_v1_farms__farm_id__cases_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_case_v1_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_evidence_v1_cases__case_id__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceSubmission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_case_v1_cases__case_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_case_v1_cases__case_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationCase"];
                 };
             };
             /** @description Validation Error */

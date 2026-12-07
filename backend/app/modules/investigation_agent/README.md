@@ -1,40 +1,82 @@
 # Module 5 — AI Investigation
 
-**Status:** to build. No case API, workflow, database tables or model adapter exists yet. The operations below describe the intended implementation.
+**Status:** workflow working with a placeholder investigator. Cases, evidence requests, pause/resume, findings, history and the HTTP API exist and are tested. The model-backed investigator, knowledge retrieval and durable background jobs remain to build.
 
 ## Why this module exists
 
 A screening flag says “inspect this palm”; it cannot explain the cause or decide what evidence is needed. This module manages the investigation: it gathers context, asks targeted questions, evaluates new evidence and records a supported next action.
 
-For example, a flagged palm may need a clear crown photo and a farmer observation. The case waits for that evidence, then records a finding, asks for more information or recommends specialist inspection. It must not turn an RGB flag into a confirmed diagnosis.
+For example, a flagged palm may need a clear crown photo and a farmer observation. The case waits for that evidence, then records a finding, asks for more information or recommends specialist inspection. It must not turn an RGB flag into a confirmed diagnosis: every finding is stored with `confirmed: false`, hypotheses are labelled unconfirmed and limitations are recorded.
 
-## What to build
+## How it works
 
-1. **Saved cases:** accept the existing flag event and create one case linked to its farm, palm, observation and rule profile. Retrying the same event must reuse the case. Store state, revision and timestamps.
-2. **Context and evidence requests:** read palm details and measurements through public interfaces. Create a saved request specifying which photos or observations would help, and make it available to Module 6 and the UI.
-3. **Pause and resume:** save “awaiting farmer” and stop execution. Matching evidence or a new message starts a bounded job for that same case; duplicate/concurrent updates must be handled safely.
-4. **Findings and follow-up:** save observations, hypotheses, evidence references, limitations and a next action. Support insufficient evidence and specialist referral. Expose case/history reads for the frontend.
-5. **AI and knowledge integration:** first prove the workflow with a fake investigator, then add replaceable model/retrieval adapters and validated, case-scoped tools. Record tool outcomes and keep retries bounded.
+```
+flag ─► opened ─► evaluating ─► awaiting_farmer ──(evidence)──► evaluating ─► recommendation_ready ─► resolved
+                                      │                                   ├─► inconclusive ─────────────► resolved
+                                      └─────────(resolve)──► resolved     └─► specialist_needed ────────► resolved
+```
 
-Proposed flow: **opened → evaluating → awaiting farmer → evaluating → recommendation ready → resolved**. Inconclusive and specialist-needed outcomes must also be possible; agree on final state names with consumers.
+- **One case per flag.** Each `palm.flagged` event is linked to exactly one case; delivering it again returns the same case. A new flag for a palm with an unresolved case (including `specialist_needed`) is attached to that case; once the case is resolved, the next flag opens a new one.
+- **Pause and resume.** "Awaiting farmer" is a saved state, not a running process. Evidence submitted after a restart resumes the same case.
+- **Safe retries.** Evidence carries a sender-chosen `submission_id`; repeating it returns the stored case without a second record, and reusing it on another case is a conflict.
+- **Owed work survives crashes.** New cases and new evidence are saved with `evaluation_pending: true` before the investigator runs; the flag is cleared in the same write as the outcome. If the server dies in between, the next flag delivery, a retried submission or `POST /resume` finishes the evaluation.
+- **Provider failures.** The investigator gets at most 2 attempts per step. After that, evidence is kept, `last_failure` names the error type and the case can be resumed. Invalid investigator output (a request without instructions, a conclusion without a next action) counts as a failure.
+- **Concurrent writers.** A lock per case serialises writers in one process. Every write checks the case `revision`; a writer that loses a race reloads and reapplies its change. An investigator decision is never applied over a case that changed while it ran: the evaluation stays owed and is redone from the newer state.
+- **Isolation.** The investigator receives a deep copy and can only return a decision, which the service validates before applying.
+- **Bounded questioning.** A case makes at most 3 evidence requests, then becomes `inconclusive` with an on-site inspection as the next action.
+- **Missing context does not block.** If palm details or measurements cannot be read, the case still opens and the gap is recorded as a limitation.
+- **Evidence is checked twice.** The contract rejects photos without a media reference, notes-only answers without a note, and capture times without a time zone; the service rejects requests from another case, closed requests, the wrong evidence kind and capture times in the future. Validation also runs for in-process callers such as Module 6.
+- **Automatic delivery.** After each HTTP screening run, saved flags are delivered to this module. A delivery failure is logged and never fails the screening; the next run or `palm sync-cases` delivers them.
+
+`evaluating` appears in the history; the stored state moves straight to the investigator's outcome in one write.
+
+## Code map
+
+- [schemas/records.py](schemas/records.py): case, request, evidence, finding, history and investigator-decision contracts; state transition table.
+- [services/workflow.py](services/workflow.py): `InvestigationService`, the whole workflow.
+- [services/investigator.py](services/investigator.py): the `Investigator` boundary and `FakeInvestigator`, which exercises every branch deterministically and never inspects photo content.
+- [repositories/](repositories/): `SqlCaseRepository` (tables `investigation_cases`, `investigation_case_flags`, `investigation_case_submissions`) and `MemoryCaseRepository` for tests and fakes.
+- [api/routes.py](api/routes.py): HTTP routes.
+- [../../investigation.py](../../investigation.py): composition with modules 1–4: context reader and flag delivery from the screening outbox.
+
+## API
+
+| Route                                | Purpose                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| `GET /v1/farms/{farm_id}/cases`      | Case summaries, newest first                                                   |
+| `POST /v1/farms/{farm_id}/cases/sync` | Deliver the farm's saved flags again and resume owed evaluations; safe to repeat |
+| `GET /v1/cases/{case_id}`            | Full case: context, requests, evidence, findings, history                      |
+| `POST /v1/cases/{case_id}/evidence`  | Submit evidence for an open request (temporary intake until Module 6 owns it) |
+| `POST /v1/cases/{case_id}/resume`    | Finish an evaluation left owed by a failure or crash; safe to repeat          |
+| `POST /v1/cases/{case_id}/resolve`   | Close the case; requires `expected_revision`                                   |
+
+Errors: 404 unknown case or farm, 409 revision or identity conflict, 422 evidence that does not match an open request of the case. CLI: `uv run palm sync-cases [--farm FARM_UUID]`.
+
+Contracts: [investigation case](../../../../contracts/events/investigation-case.schema.json), [evidence submission](../../../../contracts/events/evidence-submission.schema.json), [example case](../../../../contracts/examples/investigation-case.example.json).
 
 ## How it connects
 
 | Source or consumer                   | Shared information and responsibility                                                                                                                                                   |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Module 4 → investigation             | Existing [flag event](../../../../contracts/events/palm-flagged.schema.json), including source observation, rule evidence and experimental provenance. Shared delivery is still needed. |
-| Modules 1–3 → investigation          | Palm identity, current geometry, measurement quality and acquisition context through injected public readers.                                                                           |
-| Investigation → Module 6             | Proposed request/reply/follow-up records linked to case, palm and farm. Module 6 stores message history and delivers notifications.                                                     |
-| Module 6 → investigation             | Proposed evidence/message events identifying the case, request and saved evidence/message. Retrieve media through an evidence reader.                                                   |
-| Investigation → frontend             | Proposed case details, status, outstanding requests and findings. HTTP routes must be agreed and exported when implemented.                                                             |
-| Knowledge collection → investigation | Reviewed source passages with citation metadata for supported guidance.                                                                                                                 |
+| Module 4 → investigation             | Existing [flag event](../../../../contracts/events/palm-flagged.schema.json), delivered from the screening outbox by `sync_flags` after each HTTP screening run, by `palm sync-cases` or by the sync route. |
+| Modules 1–3 → investigation          | Palm identity, geometry, measurement quality and acquisition context through `ServiceContextReader`.                                                                                     |
+| Investigation → Module 6             | `EvidenceRequest` records (ID, accepted kinds, instructions, reason) on each case. Module 6 delivers them and stores media.                                                              |
+| Module 6 → investigation             | `EvidenceSubmission` with `submission_id`, `request_id` and a `media_reference` to the saved photo. Module 6 calls `InvestigationService.submit_evidence` after committing the media.     |
+| Investigation → frontend             | Case summaries and full cases from the routes above.                                                                                                                                    |
+| Knowledge collection → investigation | Reviewed source passages with citation metadata, for the model-backed investigator.                                                                                                     |
 
-This module owns cases, request definitions and conclusions. Module 6 owns submitted media, messages and notifications. Preserve acquisition, capture and submission dates separately; a recent photo cannot establish a historical condition. Agree on whether a later observation opens a new case or continues an existing one.
+This module owns cases, request definitions and conclusions. Module 6 owns submitted media, messages and notifications. Acquisition, capture (`captured_at`) and submission (`submitted_at`) dates are stored separately.
 
-## Where to start and what proves it works
+## What remains
 
-Add schemas, persistence, services and workflow code here as needed; connect them in [main.py](../../main.py). Start with a fixture flag, fake palm/measurement/evidence readers and a fake model returning one photo request. This lets implementation proceed without other new modules or AI credentials.
+1. **Model-backed investigator.** Implement `Investigator.decide(case) -> InvestigatorDecision` with a provider adapter and reviewed knowledge passages. The service already validates output, bounds attempts and requests, and records failures; keep tools case-scoped.
+2. **Background jobs.** The investigator runs inside the request today. Long model calls should move to a durable queue, which can reuse `evaluation_pending` as its work marker. `screen-farm` on the CLI does not deliver flags; run `sync-cases` after it.
+3. **One open case per palm across processes.** In one process this is guaranteed; two server processes delivering different flags for the same palm at the same instant could open two cases. A database constraint would close this if the app ever runs multi-process.
+4. **Frontend.** Case list, case detail with requests and findings, evidence form. See the [investigation UI](../../../../frontend/features/investigations/README.md).
+5. **Agree names.** State and route names above are proposals for Module 6 and frontend contributors to confirm.
 
-The first complete result is: **one flag → one saved case/request → restart → submitted photo → saved finding or next request**. Test duplicate events, wrong-case evidence, missing context and provider failure. Put tests in `backend/tests/`; share example records in `contracts/examples/` with the frontend and Module 6 contributors.
+## Verify
+
+From `backend/`: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_investigation_workflow.py tests/test_investigation_api.py`. The workflow tests use the in-memory repository and cover the main flow, duplicate and concurrent delivery, crash recovery, provider failures, cross-process conflicts and evidence validation. The API test runs a real screening flag through SQL and HTTP, including a restart and a failing delivery.
 
 [Investigation UI](../../../../frontend/features/investigations/README.md) · [Module 6](../farmer_interaction/README.md) · [Setup and checks](../../../../docs/development.md)

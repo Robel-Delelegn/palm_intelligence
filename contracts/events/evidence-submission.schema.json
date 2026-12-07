@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "description": "Evidence handed to a case. `submission_id` is the retry identity chosen by the sender.",
+  "properties": {
+    "submission_id": {
+      "format": "uuid",
+      "title": "Submission Id",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "photo",
+        "observation",
+        "unable_to_provide"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "media_reference": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Media Reference"
+    },
+    "captured_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Captured At"
+    }
+  },
+  "required": [
+    "submission_id",
+    "request_id",
+    "kind"
+  ],
+  "title": "EvidenceSubmission",
+  "type": "object"
+}

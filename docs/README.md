@@ -16,7 +16,7 @@ flowchart LR
     U -. "submission" .-> F
 ```
 
-Modules 1–4 and their farmer views work locally. Dashed connections are the remaining investigation/interaction workflow. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
+Modules 1–4 and their farmer views work locally; Module 5 receives flag events and runs its case workflow with a placeholder investigator. Dashed connections are the remaining investigation/interaction workflow. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
 
 | System             | Why it exists                                            | Result consumed by the next system                                             |
 | ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------ |

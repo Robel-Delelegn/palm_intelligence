@@ -1,0 +1,152 @@
+{
+  "case_id": "ea4968f7-d862-46d9-9167-5c787b5d17b7",
+  "farm_id": "00000000-0000-4000-8000-000000000001",
+  "palm_id": "00000000-0000-4000-8000-000000000002",
+  "state": "recommendation_ready",
+  "revision": 4,
+  "flag_event_ids": [
+    "a02caba9-c7e3-4b31-995f-9a2c3cf7e2bd"
+  ],
+  "observation_id": "670a6e3d-3de8-4fc4-b28a-2b36ce8395f5",
+  "profile_id": "rgb-screening",
+  "profile_version": 1,
+  "experimental": true,
+  "flag_status": "high_priority",
+  "flag_evidence": [
+    {
+      "rule_id": "ndvi-high",
+      "index": "ndvi",
+      "operator": "lt",
+      "threshold": -0.55,
+      "priority": "high_priority",
+      "value": -0.6,
+      "triggered": true
+    }
+  ],
+  "context": {
+    "palm_label": "P-1",
+    "longitude": 53.75,
+    "latitude": 23.1,
+    "crown_radius_m": null,
+    "is_synthetic": false,
+    "source_kind": null,
+    "acquired_at": null,
+    "measurement_stale": null,
+    "quality_status": "usable",
+    "indices": {},
+    "missing": []
+  },
+  "requests": [
+    {
+      "request_id": "cf68f878-2df9-429b-878b-756c9025f42e",
+      "case_id": "ea4968f7-d862-46d9-9167-5c787b5d17b7",
+      "accepted_kinds": [
+        "photo",
+        "observation",
+        "unable_to_provide"
+      ],
+      "instructions": "Take one clear daylight photo of the whole crown of this palm from a few metres away, and add a short note: are fronds yellowing, drying or drooping, is there frass, oozing or holes on the trunk, and when was the palm last irrigated?",
+      "reason": "Screening flagged this palm from imagery. A current photo and field notes are needed before any cause can be suggested.",
+      "status": "fulfilled",
+      "created_at": "2026-12-07T08:00:01Z",
+      "fulfilled_at": "2026-12-07T08:00:02Z"
+    }
+  ],
+  "evidence": [
+    {
+      "submission_id": "14056a96-39d9-4d57-b44c-536383e9cd37",
+      "request_id": "cf68f878-2df9-429b-878b-756c9025f42e",
+      "kind": "photo",
+      "note": "Lower fronds yellow, no holes on trunk.",
+      "media_reference": "evidence/photo-1.jpg",
+      "captured_at": null,
+      "case_id": "ea4968f7-d862-46d9-9167-5c787b5d17b7",
+      "submitted_at": "2026-12-07T08:00:02Z"
+    }
+  ],
+  "findings": [
+    {
+      "observations": [
+        "1 crown photo(s) received.",
+        "Lower fronds yellow, no holes on trunk."
+      ],
+      "hypotheses": [
+        "Possible water or heat stress (unconfirmed).",
+        "Possible pest damage such as red palm weevil (unconfirmed)."
+      ],
+      "evidence_ids": [
+        "14056a96-39d9-4d57-b44c-536383e9cd37"
+      ],
+      "limitations": [
+        "Screening uses an experimental profile; its thresholds are not agronomic.",
+        "The placeholder investigator does not analyse photo content."
+      ],
+      "next_action": "Walk to the palm, check the trunk base and crown for weevil signs, check irrigation, then re-screen after the next imagery update.",
+      "confirmed": false,
+      "created_at": "2026-12-07T08:00:03Z"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-07T08:00:00Z",
+      "kind": "case_opened",
+      "summary": "Opened from a high_priority screening flag.",
+      "from_state": null,
+      "to_state": "opened"
+    },
+    {
+      "at": "2026-12-07T08:00:01Z",
+      "kind": "state_changed",
+      "summary": "Evaluating the case.",
+      "from_state": "opened",
+      "to_state": "evaluating"
+    },
+    {
+      "at": "2026-12-07T08:00:01Z",
+      "kind": "request_created",
+      "summary": "Take one clear daylight photo of the whole crown of this palm from a few metres away, and add a short note: are fronds yellowing, drying or drooping, is there frass, oozing or holes on the trunk, and when was the palm last irrigated?",
+      "from_state": null,
+      "to_state": null
+    },
+    {
+      "at": "2026-12-07T08:00:01Z",
+      "kind": "state_changed",
+      "summary": "Requesting a crown photo and field observation.",
+      "from_state": "evaluating",
+      "to_state": "awaiting_farmer"
+    },
+    {
+      "at": "2026-12-07T08:00:02Z",
+      "kind": "evidence_received",
+      "summary": "Farmer submitted photo.",
+      "from_state": null,
+      "to_state": null
+    },
+    {
+      "at": "2026-12-07T08:00:03Z",
+      "kind": "state_changed",
+      "summary": "Evaluating the case.",
+      "from_state": "awaiting_farmer",
+      "to_state": "evaluating"
+    },
+    {
+      "at": "2026-12-07T08:00:03Z",
+      "kind": "finding_recorded",
+      "summary": "Crown photo received; recording a provisional next action.",
+      "from_state": null,
+      "to_state": null
+    },
+    {
+      "at": "2026-12-07T08:00:03Z",
+      "kind": "state_changed",
+      "summary": "Crown photo received; recording a provisional next action.",
+      "from_state": "evaluating",
+      "to_state": "recommendation_ready"
+    }
+  ],
+  "evaluation_pending": false,
+  "last_failure": null,
+  "resolution_note": null,
+  "created_at": "2026-12-07T08:00:00Z",
+  "updated_at": "2026-12-07T08:00:03Z"
+}

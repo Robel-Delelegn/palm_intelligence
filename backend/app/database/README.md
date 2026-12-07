@@ -1,6 +1,8 @@
 # Database infrastructure
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `connection.py` implements SQLAlchemy engine/base setup and SQLite foreign-key enforcement
+for the local registration slice. `palm init-db` explicitly creates initial tables.
+PostgreSQL/PostGIS and migrations remain planned; table creation does not upgrade existing schemas.
 
 ## Purpose
 

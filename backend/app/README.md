@@ -1,6 +1,7 @@
 # Backend application
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `main.py` assembles the registration API; `cli.py` provides database setup, atomic import,
+contract export and loopback serving. Other modules remain planned.
 
 ## Purpose
 

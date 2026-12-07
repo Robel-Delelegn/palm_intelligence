@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "farm": {
+    "farm_id": "00000000-0000-4000-8000-000000000001",
+    "name": "Synthetic Liwa development farm — not a real surveyed farm",
+    "is_synthetic": true,
+    "boundary": {
+      "type": "Polygon",
+      "coordinates": [[[53.7500, 23.1000], [53.7510, 23.1000], [53.7510, 23.1010], [53.7500, 23.1010], [53.7500, 23.1000]]]
+    }
+  },
+  "palms": [
+    {"palm_id": "00000000-0000-4000-8000-000000000101", "label": "P001", "longitude": 53.7502, "latitude": 23.1002, "crown_radius_m": 3.0, "crown_radius_source": "estimated"},
+    {"palm_id": "00000000-0000-4000-8000-000000000102", "label": "P002", "longitude": 53.7504, "latitude": 23.1002, "crown_radius_m": 2.5, "crown_radius_source": "estimated"},
+    {"palm_id": "00000000-0000-4000-8000-000000000103", "label": "P003", "longitude": 53.7506, "latitude": 23.1002},
+    {"palm_id": "00000000-0000-4000-8000-000000000104", "label": "P004", "longitude": 53.7502, "latitude": 23.1004, "crown_radius_m": 3.0, "crown_radius_source": "estimated"},
+    {"palm_id": "00000000-0000-4000-8000-000000000105", "label": "P005", "longitude": 53.7504, "latitude": 23.1004, "crown_radius_m": 3.5, "crown_radius_source": "estimated"}
+  ]
+}

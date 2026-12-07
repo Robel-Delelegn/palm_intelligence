@@ -1,21 +1,11 @@
-# Frontend API client
+# Typed registration API client
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** implemented.
 
-## Purpose
+`client.ts` calls the same-origin `/api/farms` proxy, supports request cancellation, paginates the farm selector and extracts typed palm records from map GeoJSON. Types come from `types/api.generated.ts`, generated from the committed backend OpenAPI schema.
 
-Provide one typed entry point for backend communication.
+`saveRegistration` creates or updates complete farm registrations. Updates include the expected farm revision; conflict and validation messages are shown without discarding the draft.
 
-## What will be built here
+HTTP failures are surfaced to the workspace; there is no silent fixture fallback. The server-only backend address is configured in `PALM_API_URL`.
 
-- HTTP client, authentication handling and consistent API error mapping.
-- Types generated from the published OpenAPI contract when implemented.
-- Mock transport backed by contract examples.
-
-## First implementation step
-
-Agree on error and response formats with the backend, then implement the first farm/palm calls.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../README.md) for module ownership and the integration plan.
+Next coordinate authentication and structured error contracts with the backend. Add scientific and investigation API operations when their contracts exist. See [frontend setup](../../README.md).

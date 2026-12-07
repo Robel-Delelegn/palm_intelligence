@@ -1,20 +1,9 @@
-# Map integration
+# Geographic presentation helpers
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** implemented for registration data.
 
-## Purpose
+`geometry.ts` calculates farm bounds and area, builds circular GeoJSON crown outlines only for recorded radii, and formats coordinates. Geographic input uses WGS84 longitude/latitude order. The visible area is a computed presentation value, not a survey certification.
 
-Translate geographic and raster-display data into consistent map layers.
+`registration-geometry.ts` parses decimal/DMS locations, constructs square monitoring areas in metres, measures crown radii with haversine distance, and validates centers against polygons and holes. Unit tests verify the supplied coordinate and a 1,000 × 1,000 metre default area.
 
-## What will be built here
-
-- Map setup, farm boundaries, palm markers and layer adapters.
-- Coordinate display and acquisition metadata overlays.
-
-## First implementation step
-
-Render a fixture farm and palms without recalculating scientific results in the browser.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../README.md) for module ownership and the integration plan.
+Map lifecycle and layers live in `features/farms/farm-map.tsx`. No NDVI, health scoring or scientific inference belongs in these helpers. Next add presentation adapters for dated backend observation layers.

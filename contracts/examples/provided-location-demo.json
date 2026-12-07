@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "farm": {
+    "farm_id": "00000000-0000-4000-8000-000000000002",
+    "name": "Farm at provided location \u2014 demo boundary and palms",
+    "is_synthetic": true,
+    "boundary": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            54.107333333,
+            23.077777778
+          ],
+          [
+            54.108333333,
+            23.077777778
+          ],
+          [
+            54.108333333,
+            23.078777778
+          ],
+          [
+            54.107333333,
+            23.078777778
+          ],
+          [
+            54.107333333,
+            23.077777778
+          ]
+        ]
+      ]
+    }
+  },
+  "palms": [
+    {
+      "palm_id": "00000000-0000-4000-8000-000000000201",
+      "label": "P001",
+      "longitude": 54.107533333,
+      "latitude": 23.077977778,
+      "crown_radius_m": 3.0,
+      "crown_radius_source": "estimated"
+    },
+    {
+      "palm_id": "00000000-0000-4000-8000-000000000202",
+      "label": "P002",
+      "longitude": 54.107733333,
+      "latitude": 23.077977778,
+      "crown_radius_m": 2.5,
+      "crown_radius_source": "estimated"
+    },
+    {
+      "palm_id": "00000000-0000-4000-8000-000000000203",
+      "label": "P003",
+      "longitude": 54.107933333,
+      "latitude": 23.077977778
+    },
+    {
+      "palm_id": "00000000-0000-4000-8000-000000000204",
+      "label": "P004",
+      "longitude": 54.107533333,
+      "latitude": 23.078177778,
+      "crown_radius_m": 3.0,
+      "crown_radius_source": "estimated"
+    },
+    {
+      "palm_id": "00000000-0000-4000-8000-000000000205",
+      "label": "P005",
+      "longitude": 54.107733333,
+      "latitude": 23.078177778,
+      "crown_radius_m": 3.5,
+      "crown_radius_source": "estimated"
+    }
+  ]
+}

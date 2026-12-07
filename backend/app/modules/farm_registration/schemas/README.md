@@ -1,6 +1,8 @@
 # Farm and Palm Registration: boundary schemas
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `records.py` defines registration import/record/map contracts and geographic validation.
+Unknown fields are rejected. Crown radius and its source must be supplied together. Schemas export
+into `contracts/`; `FarmRecord.revision` and `RegistrationUpdate.expected_revision` provide optimistic concurrency for edits; coordinate input uses WGS84 longitude/latitude order.
 
 ## Purpose
 

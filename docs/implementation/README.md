@@ -2,7 +2,20 @@
 
 ## Status
 
-This repository currently contains a documented folder scaffold. The work below is planned, not completed. Runtime setup and module implementation will happen incrementally under subsequent instructions.
+The first backend slice is implemented: versioned farm/palm import contracts, a synthetic example,
+local persistence, coordinate validation, an import CLI, create/update/read APIs and tests. The interactive farmer map now loads those records, supports search and palm details, and provides a mobile bottom sheet. See [backend setup](../../backend/README.md) and [frontend setup](../../frontend/README.md).
+Phases below remain the overall roadmap; this completes only part of the foundation.
+
+## Current product boundary
+
+The MVP has one farmer-facing mobile-friendly web application and an automated backend.
+Company operations use import commands and developer tools initially. A company dashboard is deferred.
+Start with photo evidence; video processing and the multi-angle viewer follow the first working investigation loop.
+
+## Next observable milestone
+
+The registration and map milestone is complete: a farmer chooses a monitoring area, marks palms with individual crown radii, saves those records and reopens or edits them. Normal view loads the saved registration and excludes synthetic fixtures. The next scientific milestone is one traceable, explicitly synthetic spectral observation feeding deterministic index calculations and a screening result for a mapped test palm. Define those contracts before wiring the result into the palm panel. Do not invent health status before screening exists.
+Authentication/farm authorization and PostgreSQL/PostGIS remain required before a shared real-user pilot.
 
 ## Phase 1 — Agree on boundaries and a shared example
 
@@ -14,7 +27,7 @@ Exit condition: teammates can build producers and consumers against the same exa
 
 ## Phase 2 — Establish the smallest runnable foundation
 
-Create the Python/FastAPI and Next.js/TypeScript projects, select dependency versions, and add local database and storage adapters. Wire authentication context, settings, migrations and a simple durable job mechanism. Implement Module 1 registration and read operations.
+The Python/FastAPI project, locked dependencies, a local SQLite registration adapter, read operations and Next.js/TypeScript farmer map now exist. Next add storage adapters, authentication context, PostgreSQL/PostGIS, migrations and a simple durable job mechanism. Module 1 now includes farmer registration and palm editing; add further import formats as needed.
 
 Exit condition: a registered farm and palm can be read through the API and shown in a basic frontend view. Document startup and local test commands at this point.
 
@@ -28,7 +41,7 @@ Exit condition: a registered farm and palm can be read through the API and shown
 | Module 4 | Quality gate, configurable rules and explainable results | Fixture index records |
 | Module 5 | Create/pause/resume case and request evidence | Screening fixtures, fake model/tools and curated sample guidance |
 | Module 6 backend | In-app notification, photo upload and message history | Mock requests, local storage and synthetic media |
-| Frontend | Farm map, palm details, request screen and case conversation | Shared example payloads through a mock API adapter |
+| Frontend | Map and palm details implemented; next add screening results, request screen and case conversation | Real registration API; shared examples for future analysis and case contracts |
 
 Each owner adds focused tests and exposes only the public operations needed by consumers. Start with photo evidence; add video frame extraction and the multi-angle viewer after the photo loop works.
 

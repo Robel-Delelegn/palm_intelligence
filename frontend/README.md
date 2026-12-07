@@ -1,25 +1,87 @@
 # Farmer web application
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** farm registration, manual palm marking, editing and the interactive farm map are implemented against the local database.
 
-## Purpose
+## Run locally
 
-Own the responsive farmer experience for Module 6 and the screens used to register farms and palms.
+Requires Node.js 20.9+ and npm. Follow the [backend setup](../backend/README.md), initialize its database, and run the API at `http://127.0.0.1:8000`. Demo imports are optional; the farmer workspace excludes synthetic fixtures.
 
-## What will be built here
+In a second terminal, from the repository root:
 
-- Next.js, React and TypeScript application with mobile-friendly navigation.
-- Feature-owned screens that read backend contracts through a shared API client.
-- A fixture-backed development mode so UI work can proceed before backend endpoints exist.
-- Acquisition dates, inspection priorities, evidence requests and investigation progress visible in plain language.
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-## First implementation step
+Open <http://127.0.0.1:3000>. Both services bind to loopback. If the backend uses another address, copy `.env.example` to `.env.local`, set `PALM_API_URL`, and restart Next.js. This server-only value is never sent to the browser.
 
-Build a farm map, palm detail panel and evidence-request screen against the agreed example payloads.
+For a production build locally, use `npm run build` followed by `npm start` instead of the development server.
 
-## Working agreement
+## Implemented
 
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../README.md) for module ownership and the integration plan.
+- A MapLibre map of the stored farm polygon, individual palm locations and known crown radii.
+- A farm selector, boundary area in hectares, palm count, search and individual records.
+- Palm selection from either the map or directory, coordinate copying, locate, zoom, north reset and fit-to-farm controls.
+- A responsive desktop record panel and mobile bottom sheet with keyboard focus handling.
+- Satellite view by default, a network-independent Field view, label and crown visibility controls, a guide and source attribution.
+- Register a named farm using decimal or DMS coordinates. The supplied location is the initial suggestion.
+- Move a square monitoring area on the map and size it from 0.05–4 km²; the default is 1,000 × 1,000 metres.
+- Mark each palm center and crown edge, or use the keyboard-accessible map-center button and radius control (0.5–20 m).
+- Save and reopen the farm, continue marking, adjust radii and remove markings. Stable UUIDs and P001-style labels persist; manual crown estimates stay marked as estimates.
+- Save an empty farm area and add palms later. Normal view fits the saved boundary and contains only the user's registered records.
+- Loading, empty, unavailable-backend, no-search-results and unavailable-WebGL states. Backend failures never silently substitute demo data.
+- Generated OpenAPI types, a same-origin registration API proxy and HTTP integration checks.
+
+Synthetic examples remain available for automated API checks, but are hidden from the farmer workspace. No random palms are generated for registration. The interface does not invent health scores, acquisition dates or screening results. The overview image is an Esri reference tile, not evidence about an individual palm.
+
+## Basemap and geography
+
+Field view needs no external imagery service; it plots the stored WGS84 geometry over a presentation grid. The grid is decorative: use the map scale for distance. Boundary area and crown outlines are computed with Turf, respecting polygon holes and absent radii.
+
+Satellite view requests Esri World Imagery tiles directly from the browser and shows attribution. This is Esri, not Google Earth. It is a reference basemap with unknown acquisition date, not the multispectral input for scientific analysis. A tile failure returns the view to Field and shows a notice. Choose the imagery provider and confirm its deployment terms before a public release; no purchased satellite data is included here.
+
+## Module boundaries
+
+- `app/`: page composition, global visual system and server-side API proxy.
+- `features/farms/`: loading, farm selection and interactive map layers.
+- `features/palms/`: palm directory and record presentation.
+- `lib/api/`: typed registration API client.
+- `lib/maps/`: geometry and coordinate formatting.
+- `components/`: shared branding and botanical illustrations.
+- `types/`: generated backend contract types.
+- `tests/`: real HTTP integration checks and browser verification notes.
+
+The browser reads `/api/farms`; the Next.js server forwards allowlisted registration reads and writes to the configured backend. No backend database internals or credentials belong in feature components.
+
+## Verify
+
+```bash
+npm run typecheck
+npm run test:unit
+npm run format:check
+npm run build
+```
+
+With the frontend and backend running and both example layouts imported:
+
+```bash
+npm run test:integration
+```
+
+Regenerate types after intentional backend contract changes:
+
+```bash
+npm run generate:types
+```
+
+See [test coverage and browser checks](tests/README.md).
+
+## Next work and limits
+
+Health observations, screening results, evidence requests, notifications and investigation conversations remain planned. Registration is available in the farmer application; ownership and account onboarding are separate future work.
+
+There is no authentication or farm authorization yet. Keep this application bound to localhost until those are implemented. Generated orchard concepts were created during design and then excluded from the interface at the user’s request; only real Esri imagery is displayed. Creation, reload and editing with two manually placed test palms were verified at desktop and phone widths; dense real farms will need marker clustering, label collision handling and performance work before the backend's 10,000-palm import limit is an appropriate UI target. Localization and farmer usability testing also remain open.
 
 ## Subfolders
 

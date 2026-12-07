@@ -1,6 +1,7 @@
 # Farm and Palm Registration: implementation
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `registration.py` provides import, revision-checked updates, farm/palm reads and GeoJSON map operations through
+the `RegistrationRepository` protocol. It performs no satellite analysis or health inference.
 
 ## Purpose
 

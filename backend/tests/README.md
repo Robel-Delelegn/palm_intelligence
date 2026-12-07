@@ -1,6 +1,8 @@
 # Shared backend infrastructure tests
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `test_api.py`, `test_registration_writes.py` and `test_cli.py` cover registration API/commands, persistence across restarts,
+pagination, errors, imports, atomic registration writes, stable IDs and stale-edit rejection. From `backend/`, run `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q`
+to include these, module tests and shared contract tests.
 
 ## Purpose
 

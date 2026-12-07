@@ -1,6 +1,8 @@
 # Local development helpers
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** backend setup/import/serve commands are implemented in `backend/app/cli.py`, exposed as
+`uv run palm` from `backend/`. See [backend setup](../../backend/README.md).
+Wrapper scripts are not needed yet; frontend and worker startup remain planned.
 
 ## Purpose
 

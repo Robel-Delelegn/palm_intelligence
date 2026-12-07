@@ -1,6 +1,18 @@
 # Shared example payloads
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** registration example and JSON Schema implemented; scientific/investigation fixtures remain planned.
+
+## Current example
+
+`synthetic-farm.json` describes a fictional rectangle near Liwa and five fictional palms.
+It is not a surveyed farm, satellite acquisition or agricultural evidence.
+Every import includes `schema_version` and required farm-level `is_synthetic`; output palms inherit
+that flag. Unknown crown dimensions stay null; example radii are labelled estimated.
+Positions use WGS84 longitude first, latitude second.
+
+Import using `uv run palm import-farm ../contracts/examples/synthetic-farm.json` from `backend/`,
+after `uv run palm init-db`. Identical repeats are safe. Changed data with an existing identity
+is rejected, and one bad palm invalidates the whole import. See `farm-import.schema.json` for constraints.
 
 ## Purpose
 
@@ -19,3 +31,9 @@ Create one internally consistent synthetic farm/palm/case chain, then use it in 
 ## Working agreement
 
 Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../README.md) for module ownership and the integration plan.
+
+## User-supplied farm center
+
+`provided-location-demo.json` places a second development layout around the supplied point **23°04′41.8″N, 54°06′28.2″E**: latitude **23.0782777778**, longitude **54.1078333333**. Only that center was supplied by the user. The square boundary, five palm coordinates and crown radii are synthetic and must not be interpreted as a surveyed farm inventory. The frontend selects this layout initially when present and marks the provided center separately. The original synthetic Liwa fixture is preserved.
+
+Import from the repository root with `backend/.venv/bin/palm import-farm contracts/examples/provided-location-demo.json`. Re-importing the same payload is idempotent.

@@ -1,6 +1,16 @@
 # Shared module contracts
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** farm registration contracts are implemented. Other module contracts remain planned.
+
+## Available contracts
+
+- `http/openapi.json`: generated registration create/update/read API definitions.
+- `examples/farm-import.schema.json`: generated version 1.0 import schema.
+- `examples/synthetic-farm.json`: fictional farm with five palms for independent development.
+
+Generate with `uv run palm export-contracts ../contracts` from `backend/`. Contract tests fail
+if committed definitions differ from runtime schemas. Schema changes need coordination with consumers.
+IDs are UUIDs; human-readable labels such as P001 are separate.
 
 ## Purpose
 

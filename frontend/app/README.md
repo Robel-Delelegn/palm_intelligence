@@ -1,21 +1,9 @@
 # Application routes and layouts
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** implemented for the first farmer map.
 
-## Purpose
+`page.tsx` composes `FarmWorkspace`; `layout.tsx` provides metadata, the application icon and self-hosted fonts. `globals.css` owns the responsive visual system, map controls, record panel, mobile sheet and reduced-motion behavior.
 
-Compose frontend features into pages and navigation.
+[API routes](api/README.md) provide a narrow same-origin proxy for registration reads and atomic writes. Page components do not read the database.
 
-## What will be built here
-
-- Application shell, farm routes, palm routes and investigation routes.
-- Shared layouts and loading, empty and error states.
-- Authentication entry points when the backend authentication contract is agreed.
-
-## First implementation step
-
-Define the navigation from farm overview to palm detail to investigation and evidence submission.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../README.md) for module ownership and the integration plan.
+Next add routes for evidence requests and investigations when their contracts exist. Authentication entry points depend on the backend authorization contract. See [setup and checks](../README.md).

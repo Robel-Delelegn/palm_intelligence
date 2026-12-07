@@ -33,6 +33,13 @@ data/processed/*
 !data/processed/README.md
 data/uploads/*
 !data/uploads/README.md
+data/local/*
+!data/local/README.md
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 
 # Large raster and media inputs belong in local/object storage
 *.tif

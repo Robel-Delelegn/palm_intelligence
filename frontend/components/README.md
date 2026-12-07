@@ -1,24 +1,7 @@
 # Shared interface components
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** initial visual components implemented.
 
-## Purpose
+`palm-art.tsx` contains the reusable PALM mark and a botanical crown illustration used by the workspace and palm records. These SVGs are decorative branding, not imagery or an estimate of a selected tree's appearance.
 
-Hold presentation components reused by multiple frontend features.
-
-## What will be built here
-
-- Shared panels, forms, empty states, loading states and layout components.
-- Accessible components with behavior supplied through explicit props.
-
-## First implementation step
-
-Extract a component here only when multiple features need the same behavior; keep domain-specific components in their feature.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../README.md) for module ownership and the integration plan.
-
-## Subfolders
-
-- [ui](ui/README.md)
+Keep domain behavior in `features/`. Extract additional shared components when multiple features need them; use explicit props and accessible controls. The [ui directory](ui/README.md) remains reserved for reusable primitives.

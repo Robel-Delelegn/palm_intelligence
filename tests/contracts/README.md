@@ -1,6 +1,7 @@
 # Contract compatibility checks
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `test_registration_contracts.py` checks exported OpenAPI/JSON Schema against runtime
+definitions and validates the shared synthetic fixture. Run through the backend pytest command.
 
 ## Purpose
 

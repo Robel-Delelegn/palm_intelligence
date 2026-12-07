@@ -1,6 +1,8 @@
 # Farm and Palm Registration: module tests
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `test_registration.py` checks geometry, coordinates, holes, radius provenance, duplicates,
+atomic rollback and repeated imports. Run from `backend/` with
+`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest app/modules/farm_registration/tests -q`.
 
 ## Purpose
 

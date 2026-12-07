@@ -1,6 +1,8 @@
 # HTTP API contracts
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `openapi.json` exports registration create/update/read endpoints and the health check.
+Generate with `uv run palm export-contracts ../contracts` from `backend/`.
+The runtime API serves `/openapi.json` and `/docs`. Authentication remains planned; the API is local-only. Create uses `FarmImport`; updates use `RegistrationUpdate` with an expected revision. Revision conflicts return 409.
 
 ## Purpose
 

@@ -1,0 +1,769 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import area from "@turf/area";
+import {
+  Check,
+  CirclePlus,
+  Crosshair,
+  MapPin,
+  Maximize2,
+  Minus,
+  MousePointer2,
+  Plus,
+  Save,
+  SquareDashed,
+  Trash2,
+  TreePalm,
+  X,
+} from "lucide-react";
+import {
+  saveRegistration,
+  type DraftPalm,
+  type Farm,
+  type Palm,
+  type Registration,
+} from "@/lib/api/client";
+import {
+  coordinates,
+  farmBounds,
+  PROVIDED_FARM_CENTER,
+} from "@/lib/maps/geometry";
+import {
+  distanceMeters,
+  insideBoundary,
+  parseCoordinates,
+  squareBoundary,
+  type Coordinate,
+} from "@/lib/maps/registration-geometry";
+import type { RegistrationMapHandle } from "./registration-map";
+
+const RegistrationMap = dynamic(
+  () => import("./registration-map").then((m) => m.RegistrationMap),
+  { ssr: false },
+);
+
+type Props = {
+  farm?: Farm;
+  palms?: Palm[];
+  onClose: () => void;
+  onSaved: (farm: Farm) => void;
+};
+
+export function FarmRegistration({
+  farm,
+  palms: existingPalms = [],
+  onClose,
+  onSaved,
+}: Props) {
+  const [farmId] = useState(() => farm?.farm_id || crypto.randomUUID());
+  const [name, setName] = useState(farm?.name || "");
+  const [center, setCenter] = useState<Coordinate>(() => {
+    if (!farm) return PROVIDED_FARM_CENTER;
+    const [[w, s], [e, n]] = farmBounds(farm);
+    return [(w + e) / 2, (s + n) / 2];
+  });
+  const [coordinateInput, setCoordinateInput] = useState(
+    () => `${center[1].toFixed(7)}, ${center[0].toFixed(7)}`,
+  );
+  const [areaKm2, setAreaKm2] = useState(farm ? area(farm.boundary) / 1e6 : 1);
+  const [boundary, setBoundary] = useState(
+    farm?.boundary || squareBoundary(center, 1),
+  );
+  const [palms, setPalms] = useState<DraftPalm[]>(() =>
+    existingPalms.map(
+      ({
+        palm_id,
+        label,
+        longitude,
+        latitude,
+        crown_radius_m,
+        crown_radius_source,
+        variety,
+        age_years,
+      }) => ({
+        palm_id,
+        label,
+        longitude,
+        latitude,
+        crown_radius_m,
+        crown_radius_source,
+        variety,
+        age_years,
+      }),
+    ),
+  );
+  const [step, setStep] = useState<"area" | "palms">(farm ? "palms" : "area");
+  const [drawing, setDrawing] = useState(!farm);
+  const [pending, setPending] = useState<{
+    center: Coordinate;
+    radius: number;
+  } | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const map = useRef<RegistrationMapHandle>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const sequence = useRef(
+    Math.max(
+      0,
+      ...existingPalms.map((p) => Number(p.label.replace(/^P/, "")) || 0),
+    ),
+  );
+  const selected = palms.find((p) => p.palm_id === selectedId);
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.current?.showModal();
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      previous?.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, [step]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function close() {
+    if (saving) return;
+    if (dirty || pending) setConfirmClose(true);
+    else onClose();
+  }
+  function changeArea(nextCenter: Coordinate, nextArea: number) {
+    try {
+      const next = squareBoundary(nextCenter, nextArea);
+      if (palms.some((p) => !insideBoundary([p.longitude, p.latitude], next)))
+        throw new Error(
+          "This area would leave a marked palm outside. Keep all palms inside the boundary, or remove those markings first.",
+        );
+      setCenter(nextCenter);
+      setAreaKm2(nextArea);
+      setBoundary(next);
+      setCoordinateInput(
+        `${nextCenter[1].toFixed(7)}, ${nextCenter[0].toFixed(7)}`,
+      );
+      setDirty(true);
+      setError("");
+      return true;
+    } catch (err) {
+      setError((err as Error).message);
+      return false;
+    }
+  }
+  function findLocation() {
+    try {
+      return changeArea(parseCoordinates(coordinateInput), areaKm2);
+    } catch (err) {
+      setError((err as Error).message);
+      return false;
+    }
+  }
+  function nextStep() {
+    if (!name.trim()) {
+      setError("Give your farm a name before continuing.");
+      return;
+    }
+    // Preserve exact saved geometry unless the coordinate field has actually changed.
+    const currentText = `${center[1].toFixed(7)}, ${center[0].toFixed(7)}`;
+    if (coordinateInput !== currentText && !findLocation()) return;
+    setStep("palms");
+    setError("");
+  }
+  function commitPalm(point: Coordinate, radius: number) {
+    if (!insideBoundary(point, boundary)) {
+      setError("Mark the palm inside your chosen farm area.");
+      return;
+    }
+    if (!Number.isFinite(radius) || radius < 0.5 || radius > 20) {
+      setError(
+        "Choose a crown radius between 0.5 and 20 metres. Zoom in to mark the edge accurately.",
+      );
+      return;
+    }
+    if (
+      palms.some((p) => distanceMeters(point, [p.longitude, p.latitude]) < 0.5)
+    ) {
+      setError(
+        "There is already a palm at this center. Select its marker to adjust the radius.",
+      );
+      return;
+    }
+    if (palms.length >= 10000) {
+      setError("A farm can contain up to 10,000 marked palms.");
+      return;
+    }
+    sequence.current += 1;
+    const palm: DraftPalm = {
+      palm_id: crypto.randomUUID(),
+      label: `P${String(sequence.current).padStart(3, "0")}`,
+      longitude: point[0],
+      latitude: point[1],
+      crown_radius_m: Math.round(radius * 10) / 10,
+      crown_radius_source: "estimated",
+    };
+    setPalms((current) => [...current, palm]);
+    setSelectedId(palm.palm_id);
+    setPending(null);
+    setDirty(true);
+    setError("");
+  }
+  function markPoint(point: Coordinate) {
+    if (saving) return;
+    if (step === "area") {
+      changeArea(point, areaKm2);
+      return;
+    }
+    if (!drawing) return;
+    if (pending)
+      commitPalm(pending.center, distanceMeters(pending.center, point));
+    else if (!insideBoundary(point, boundary))
+      setError("Choose a palm inside the outlined farm area.");
+    else {
+      setPending({ center: point, radius: 3 });
+      setSelectedId(null);
+      setError("");
+    }
+  }
+  function changeRadius(radius: number) {
+    if (!Number.isFinite(radius) || radius < 0.5 || radius > 20) return;
+    if (pending) setPending({ ...pending, radius });
+    else if (selected) {
+      setPalms((current) =>
+        current.map((p) =>
+          p.palm_id === selectedId
+            ? { ...p, crown_radius_m: radius, crown_radius_source: "estimated" }
+            : p,
+        ),
+      );
+      setDirty(true);
+    }
+  }
+  function selectPalm(id: string) {
+    setSelectedId(id);
+    setPending(null);
+    setDrawing(false);
+    setError("");
+    const palm = palms.find((p) => p.palm_id === id);
+    if (palm) map.current?.locate([palm.longitude, palm.latitude]);
+  }
+  async function save() {
+    if (!name.trim()) {
+      setError("Give your farm a name.");
+      setStep("area");
+      return;
+    }
+    if (pending) {
+      setError("Finish or cancel the current circle before saving.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    const payload: Registration = {
+      schema_version: "1.0",
+      farm: {
+        farm_id: farmId,
+        name: name.trim(),
+        is_synthetic: false,
+        boundary,
+      },
+      palms,
+    };
+    try {
+      const saved = await saveRegistration(payload, farm?.revision);
+      setDirty(false);
+      onSaved(saved);
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
+  }
+  const currentRadius = pending?.radius ?? selected?.crown_radius_m ?? 3;
+
+  return (
+    <dialog
+      className="registration-dialog"
+      ref={dialog}
+      aria-labelledby="registration-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (confirmClose) setConfirmClose(false);
+        else close();
+      }}
+    >
+      <div className="registration-shell">
+        <header className="registration-header" inert={confirmClose}>
+          <div className="registration-brand">
+            <TreePalm size={24} />
+            <span>
+              PALM <small>FARM REGISTRATION</small>
+            </span>
+          </div>
+          <div
+            className="registration-progress"
+            aria-label="Registration progress"
+          >
+            <button
+              aria-current={step === "area" ? "step" : undefined}
+              onClick={() => {
+                setStep("area");
+                setPending(null);
+              }}
+              disabled={saving}
+            >
+              <span>{step === "palms" ? <Check size={14} /> : "1"}</span> Farm
+              area
+            </button>
+            <i />
+            <button
+              aria-current={step === "palms" ? "step" : undefined}
+              onClick={nextStep}
+              disabled={saving}
+            >
+              <span>2</span> Mark palms
+            </button>
+          </div>
+          <button
+            className="icon-button"
+            aria-label="Close registration"
+            onClick={close}
+            disabled={saving}
+          >
+            <X size={21} />
+          </button>
+        </header>
+        <div className="registration-body" inert={confirmClose}>
+          <aside className="registration-sidebar">
+            <div className="registration-copy">
+              <span className="eyebrow">
+                {farm ? "YOUR FARM RECORDS" : "MAKE THIS LAND YOURS"}
+              </span>
+              <h2 id="registration-title" ref={heading} tabIndex={-1}>
+                {step === "area" ? (
+                  <>
+                    Start with <em>your land.</em>
+                  </>
+                ) : (
+                  <>
+                    Every palm, <em>in its place.</em>
+                  </>
+                )}
+              </h2>
+              <p>
+                {step === "area"
+                  ? "Locate your farm and choose the area you want to monitor."
+                  : "Zoom in, mark each palm’s center, then click the edge of its crown."}
+              </p>
+            </div>
+            <fieldset className="registration-fields" disabled={saving}>
+              {step === "area" ? (
+                <>
+                  <label
+                    className="registration-label"
+                    htmlFor="registration-name"
+                  >
+                    Farm name
+                  </label>
+                  <input
+                    id="registration-name"
+                    value={name}
+                    maxLength={160}
+                    placeholder="e.g. Al Dhafra date farm"
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      setDirty(true);
+                    }}
+                  />
+                  <label
+                    className="registration-label"
+                    htmlFor="registration-coordinates"
+                  >
+                    Farm coordinates
+                  </label>
+                  <input
+                    id="registration-coordinates"
+                    value={coordinateInput}
+                    onChange={(e) => {
+                      setCoordinateInput(e.target.value);
+                      setDirty(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        findLocation();
+                      }
+                    }}
+                    spellCheck={false}
+                  />
+                  <p className="field-hint">
+                    Latitude, longitude · decimal or degrees/minutes/seconds
+                  </p>
+                  <button
+                    className="button registration-find"
+                    onClick={findLocation}
+                  >
+                    <MapPin size={17} /> Find on map
+                  </button>
+                  <div className="area-control">
+                    <label
+                      className="registration-label"
+                      htmlFor="registration-area"
+                    >
+                      Monitoring area <strong>{areaKm2.toFixed(2)} km²</strong>
+                    </label>
+                    <input
+                      id="registration-area"
+                      type="range"
+                      min="0.05"
+                      max="4"
+                      step="0.05"
+                      value={areaKm2}
+                      onChange={(e) =>
+                        changeArea(center, Number(e.target.value))
+                      }
+                    />
+                    <div className="area-presets">
+                      {[0.25, 0.5, 1, 2].map((value) => (
+                        <button
+                          key={value}
+                          aria-pressed={Math.abs(areaKm2 - value) < 0.001}
+                          onClick={() => changeArea(center, value)}
+                        >
+                          {value} km²
+                        </button>
+                      ))}
+                    </div>
+                    <p className="field-hint">
+                      About{" "}
+                      {Math.round(Math.sqrt(areaKm2) * 1000).toLocaleString()} ×{" "}
+                      {Math.round(Math.sqrt(areaKm2) * 1000).toLocaleString()}{" "}
+                      metres. Click the map or drag the center to move the
+                      square.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="registration-tools">
+                    <button
+                      className={drawing ? "active" : ""}
+                      aria-pressed={drawing}
+                      onClick={() => {
+                        setDrawing(true);
+                        setPending(null);
+                        setSelectedId(null);
+                      }}
+                    >
+                      <CirclePlus size={18} /> Mark palms
+                    </button>
+                    <button
+                      className={!drawing ? "active" : ""}
+                      aria-pressed={!drawing}
+                      onClick={() => {
+                        setDrawing(false);
+                        setPending(null);
+                      }}
+                    >
+                      <MousePointer2 size={18} /> Inspect
+                    </button>
+                  </div>
+                  <div className="registration-instruction" role="status">
+                    <span>
+                      {pending ? (
+                        "2"
+                      ) : drawing ? (
+                        "1"
+                      ) : (
+                        <MousePointer2 size={16} />
+                      )}
+                    </span>
+                    <p>
+                      {pending
+                        ? "Center placed. Click the crown’s edge, or set a radius below."
+                        : drawing
+                          ? "Click a palm’s center on the map. Drag to pan; scroll or pinch to zoom."
+                          : "Select a marked palm to adjust its radius or remove it."}
+                    </p>
+                  </div>
+                  {(pending || selected) && (
+                    <div className="radius-card">
+                      <div className="radius-title">
+                        <strong>
+                          {pending ? "New palm" : selected?.label}
+                        </strong>
+                        <span>
+                          {pending ? "Circle in progress" : "Manual marking"}
+                        </span>
+                      </div>
+                      <label htmlFor="palm-radius">
+                        Crown radius{" "}
+                        <strong>{currentRadius.toFixed(1)} m</strong>
+                      </label>
+                      <input
+                        id="palm-radius"
+                        type="range"
+                        min="0.5"
+                        max="20"
+                        step="0.1"
+                        value={currentRadius}
+                        onChange={(e) => changeRadius(Number(e.target.value))}
+                      />
+                      <div className="radius-actions">
+                        <button
+                          aria-label="Decrease crown radius"
+                          onClick={() =>
+                            changeRadius(
+                              Math.max(
+                                0.5,
+                                Math.round((currentRadius - 0.5) * 10) / 10,
+                              ),
+                            )
+                          }
+                        >
+                          <Minus size={16} />
+                        </button>
+                        <span>{(currentRadius * 2).toFixed(1)} m diameter</span>
+                        <button
+                          aria-label="Increase crown radius"
+                          onClick={() =>
+                            changeRadius(
+                              Math.min(
+                                20,
+                                Math.round((currentRadius + 0.5) * 10) / 10,
+                              ),
+                            )
+                          }
+                        >
+                          <Plus size={16} />
+                        </button>
+                      </div>
+                      <p className="field-hint">
+                        Estimated from imagery · not a field measurement
+                      </p>
+                      {pending ? (
+                        <div className="pending-actions">
+                          <button
+                            className="button primary"
+                            onClick={() =>
+                              commitPalm(pending.center, pending.radius)
+                            }
+                          >
+                            <Check size={16} /> Add palm
+                          </button>
+                          <button
+                            className="text-button"
+                            onClick={() => setPending(null)}
+                          >
+                            Cancel circle
+                          </button>
+                        </div>
+                      ) : (
+                        selected && (
+                          <>
+                            <p className="palm-coordinate">
+                              {coordinates(selected)}
+                            </p>
+                            <button
+                              className="remove-palm"
+                              onClick={() => {
+                                setPalms((current) =>
+                                  current.filter(
+                                    (p) => p.palm_id !== selectedId,
+                                  ),
+                                );
+                                setSelectedId(null);
+                                setDirty(true);
+                              }}
+                            >
+                              <Trash2 size={15} /> Remove marking
+                            </button>
+                          </>
+                        )
+                      )}
+                    </div>
+                  )}
+                  <div className="registration-palm-list">
+                    <div className="registration-list-heading">
+                      <strong>Your marked palms</strong>
+                      <span>{palms.length}</span>
+                    </div>
+                    {!palms.length ? (
+                      <div className="registration-empty">
+                        <TreePalm size={28} />
+                        <p>Your first palm starts on the map.</p>
+                        <span>Only trees you mark will appear here.</span>
+                      </div>
+                    ) : (
+                      <div className="registration-records">
+                        {palms.map((p) => (
+                          <button
+                            key={p.palm_id}
+                            className={
+                              selectedId === p.palm_id ? "selected" : ""
+                            }
+                            onClick={() => selectPalm(p.palm_id)}
+                            aria-label={`Review ${p.label}`}
+                          >
+                            <TreePalm size={17} />
+                            <strong>{p.label}</strong>
+                            <span>{p.crown_radius_m?.toFixed(1) ?? "—"} m</span>
+                            {selectedId === p.palm_id && <Check size={14} />}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </fieldset>
+            {error && (
+              <p className="registration-error" role="alert">
+                {error}
+              </p>
+            )}
+            <footer className="registration-sidebar-footer">
+              {step === "area" ? (
+                <button
+                  className="button primary registration-next"
+                  onClick={nextStep}
+                  disabled={saving}
+                >
+                  Continue to palms <TreePalm size={18} />
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="button primary registration-next"
+                    onClick={save}
+                    disabled={saving || !!pending}
+                  >
+                    <Save size={17} />
+                    {saving
+                      ? "Saving your farm…"
+                      : farm
+                        ? "Save changes"
+                        : `Save farm${palms.length ? ` & ${palms.length} ${palms.length === 1 ? "palm" : "palms"}` : ""}`}
+                  </button>
+                  <p>
+                    {palms.length
+                      ? "Coordinates, circles and permanent IDs are saved together."
+                      : "You can save the area now and add palms later."}
+                  </p>
+                </>
+              )}
+            </footer>
+          </aside>
+          <section
+            className="registration-map-panel"
+            inert={saving}
+            aria-label="Choose your farm and palms"
+          >
+            <RegistrationMap
+              ref={map}
+              boundary={boundary}
+              center={center}
+              step={step}
+              palms={palms}
+              selectedId={selectedId}
+              drawing={drawing}
+              pending={pending}
+              onPoint={markPoint}
+              onMove={(point) => {
+                if (pending && drawing && !saving) {
+                  const radius = distanceMeters(pending.center, point);
+                  setPending({
+                    ...pending,
+                    radius: Math.max(0.5, Math.min(20, radius)),
+                  });
+                }
+              }}
+              onSelect={selectPalm}
+              onCenter={(point) => changeArea(point, areaKm2)}
+            />
+            <div className="registration-map-badge">
+              <SquareDashed size={17} />
+              <span>
+                {areaKm2.toFixed(2)} km²{" "}
+                <small>
+                  {step === "area"
+                    ? "Selected monitoring area"
+                    : `${palms.length} ${palms.length === 1 ? "palm" : "palms"} marked`}
+                </small>
+              </span>
+            </div>
+            <div className="registration-map-controls">
+              <button
+                aria-label="Zoom registration map in"
+                onClick={() => map.current?.zoom(1)}
+              >
+                <Plus size={19} />
+              </button>
+              <button
+                aria-label="Zoom registration map out"
+                onClick={() => map.current?.zoom(-1)}
+              >
+                <Minus size={19} />
+              </button>
+              <button
+                aria-label="Fit selected farm area"
+                onClick={() => map.current?.fit()}
+              >
+                <Maximize2 size={18} />
+              </button>
+            </div>
+            <div className="registration-map-bottom">
+              {step === "palms" && drawing && !pending && (
+                <button
+                  onClick={() => {
+                    const point = map.current?.center();
+                    if (point) markPoint(point);
+                  }}
+                >
+                  <Crosshair size={18} /> Mark palm at map center
+                </button>
+              )}
+              <span>Esri satellite imagery · acquisition date unknown</span>
+            </div>
+          </section>
+        </div>
+        {confirmClose && (
+          <div
+            className="registration-discard"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="discard-title"
+          >
+            <div>
+              <h3 id="discard-title">Keep working on your farm?</h3>
+              <p>Your unsaved markings will be discarded if you leave.</p>
+              <button
+                className="button primary"
+                autoFocus
+                onClick={() => setConfirmClose(false)}
+              >
+                Keep editing
+              </button>
+              <button className="button" onClick={onClose}>
+                Discard changes
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </dialog>
+  );
+}

@@ -1,6 +1,40 @@
 # Module 1 — Farm and Palm Registration
 
-**Status:** planned module; this scaffold does not implement its behavior.
+**Status:** local import, farmer registration, manual palm editing and the interactive map are implemented.
+
+## Implemented behavior
+
+- Version 1.0 JSON import for one farm polygon and up to 10,000 palms.
+- UUID farm/palm IDs, labels unique per farm and required synthetic provenance.
+- Geographic validation, including polygon holes; atomic imports and repeat-import protection.
+- Crown radius paired with estimated/measured provenance; absent radius stays unknown.
+- Local persistence, paginated read APIs and map-ready GeoJSON.
+- POST registration and revision-checked PUT editing, saved atomically with permanent IDs.
+- Repeated creates are idempotent; stale updates and IDs belonging to other farms are rejected.
+- Exported OpenAPI and JSON Schema checked against runtime definitions.
+
+Public operations in `RegistrationService`: `import_farm`, `update_registration`, `list_farms`, `get_farm`, `list_palms`, `get_map`.
+Inject a `RegistrationRepository` to replace persistence without changing consumers.
+Output types in `schemas/records.py`: `FarmRecord`, `PalmRecord`, `FarmMap`, `ImportResult`.
+
+Registration timestamps are not satellite acquisition dates. Registration never assigns a health status.
+GeoJSON positions are `[longitude, latitude]` in WGS84 degrees; crown radius is in metres.
+Palms on boundary edges are accepted, and palms inside polygon holes are excluded.
+Validation checks the palm location, not whether its entire crown fits within the boundary.
+Antimeridian-spanning and MultiPolygon boundaries are outside this first UAE-focused slice.
+
+## Run the first slice
+
+See [backend setup](../../../README.md). From `backend/`:
+
+```bash
+uv run palm init-db
+uv run palm import-farm ../contracts/examples/synthetic-farm.json
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest app/modules/farm_registration/tests tests -q
+```
+
+Remaining: login/farm authorization, PostgreSQL/PostGIS and migrations, individual lookup operations, CSV/GeoJSON file imports, richer error reporting, ownership metadata. The farmer map currently saves complete registrations, including adding/removing palms.
+The current importer rejects changed existing records rather than overwriting them.
 
 ## Purpose
 
@@ -44,7 +78,7 @@ Agree on examples in [contracts/examples](../../../../contracts/examples/README.
 
 A user can register a farm, add/import palms, retrieve their coordinates and display them on a map.
 
-Before handoff, document actual startup/test commands, implemented operations and known limitations here. No runnable commands exist yet.
+The local slice now supports registration and map interaction through the farmer application. Authentication and authorized shared deployment remain outside this slice. See the setup and remaining work above.
 
 ## Subfolders
 

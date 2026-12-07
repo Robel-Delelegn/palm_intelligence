@@ -1,21 +1,15 @@
-# Farm registration
+# Farm workspace and registration
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** implemented against the local registration API.
 
-## Purpose
+`farm-workspace.tsx` loads only non-synthetic farms, remembers the selected farm, and coordinates the normal map and directory. With no registrations it presents a setup action instead of sample palms.
 
-Create, edit and select farms and their geographic boundaries.
+`farm-registration.tsx` owns a two-step draft: farm name, decimal/DMS location and a movable square area (default 1 km²), then manual palm circles. Click a center and crown edge, or use the map-center button and radius slider. Palm UUIDs are assigned once per draft marking; labels remain stable. Save creates the complete registration atomically. Edit palms reopens existing records for adding, resizing and removing markings. Cancel guards unsaved changes. Empty farms can be saved and continued later.
 
-## What will be built here
+`registration-map.tsx` owns the editing map, real Esri basemap, area center handle, crown previews and selection events. Geometry calculations live in `lib/maps/registration-geometry.ts`. Frontend state stays independent of MapLibre lifecycle.
 
-- Farm forms and boundary editing.
-- Farm list and ownership-aware selection.
-- Integration boundary: Module 1 farm operations.
+`farm-map.tsx` renders saved boundaries, crowns and palm markers; a ref interface exposes fit, locate, zoom and north reset. Normal view fits the registered area. No tree positions or health statuses are inferred from imagery.
 
-## First implementation step
+Writes use generated contracts and a revision check to reject stale edits. Failed saves retain the draft. Saved records persist in the backend database, not browser storage; a full reload of an unsaved draft discards it after the browser's leave warning.
 
-Implement a farm form and boundary preview using example GeoJSON.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../README.md) for module ownership and the integration plan.
+Next: authentication, dated observation layers, dense-farm marker performance and label collision handling. See [verification](../../tests/README.md).

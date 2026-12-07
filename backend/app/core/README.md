@@ -1,6 +1,7 @@
 # Runtime configuration and shared foundations
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `config.py` implements settings, a `PALM_DATABASE_URL` override and a working-directory-independent
+local database default. Authentication and logging setup remain planned.
 
 ## Purpose
 

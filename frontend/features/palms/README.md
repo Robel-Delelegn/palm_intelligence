@@ -1,22 +1,9 @@
-# Palm registration and detail
+# Palm directory and record
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** implemented, read-only.
 
-## Purpose
+`palm-panel.tsx` displays searchable palm records, crown radius and its provenance, variety, age, coordinates, coordinate copying and map location. Missing fields stay missing. A labelled Esri farm-overview tile provides geographic context. It is not a photograph or scientific observation of the selected palm.
 
-Register palms and show each tree’s permanent record.
+The panel is a sidebar on desktop and a modal bottom sheet on phones, with Escape handling, focus containment and focus restoration. Props provide records, selection and map callbacks, so the feature can be developed independently from map rendering.
 
-## What will be built here
-
-- Manual placement and coordinate import.
-- Palm identity, crown radius and estimated-versus-measured labels.
-- Links to observations and investigations.
-- Integration boundary: Module 1 registration and the read APIs of Modules 2–5.
-
-## First implementation step
-
-Build the palm detail view and manual coordinate entry.
-
-## Working agreement
-
-Keep changes within this responsibility and coordinate contract changes with consumers. Update this README with implemented behavior, setup and verification commands when code is added. See the [project overview](../../../README.md) for module ownership and the integration plan.
+Next add acquisition-linked observations, screening explanations and investigation links once the backend contracts exist. Manual registration and editing are deferred. See [setup and tests](../../README.md).

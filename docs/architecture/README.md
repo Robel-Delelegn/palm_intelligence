@@ -4,6 +4,11 @@
 
 Use a monorepo with a modular Python backend and a feature-organized farmer web application. Each domain module can be developed and tested with substitutes for neighboring modules. The initial runtime shares a database and infrastructure; separate deployment is a future option, not a requirement for independence.
 
+The first backend implementation uses a local SQLite registration adapter behind a repository protocol.
+PostgreSQL/PostGIS remains the shared deployment target; it has not been implemented or verified yet.
+Only local synthetic development is supported until authentication and farm access controls exist.
+The MVP's company operations use import commands and developer tools; a separate company dashboard is deferred.
+
 ## Data flow
 
 ```text

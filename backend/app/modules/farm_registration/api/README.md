@@ -1,6 +1,8 @@
 # Farm and Palm Registration: public API
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `routes.py` implements GET `/v1/farms`, `/v1/farms/{farm_id}`, `/v1/farms/{farm_id}/palms`
+and `/v1/farms/{farm_id}/map`. Lists are paginated. Missing farms return 404; invalid IDs/parameters
+return 422. POST `/v1/farms` creates a non-synthetic registration using the versioned `FarmImport` contract. PUT `/v1/farms/{farm_id}/registration` accepts `{expected_revision, registration}`; stale edits or identity conflicts return 409 without partial writes. Unknown farms return 404. Authentication remains planned; these endpoints are local-only.
 
 ## Purpose
 

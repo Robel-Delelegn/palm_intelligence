@@ -1,6 +1,8 @@
 # Farm and Palm Registration: persistence
 
-**Status:** planned structure; implementation will be added incrementally.
+**Status:** `interface.py` defines the persistence protocol. `sql.py` implements atomic imports and
+reads with module-owned tables, foreign keys and unique IDs/labels. Identical imports are no-ops;
+conflicts roll back. Updates compare the saved farm revision, atomically replace the reviewed registration, preserve existing IDs/timestamps and increment the revision. A compare-and-swap protects concurrent edits. Revision is stored in the JSON farm record; existing records default to revision 1 without a table migration. Local SQLite is tested; PostgreSQL/PostGIS and migrations remain future work.
 
 ## Purpose
 

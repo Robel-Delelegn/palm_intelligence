@@ -1,8 +1,8 @@
-# UI1 — Investigation detail
+# Investigation detail
 
-**Status:** not implemented. Own this task independently of the Module 5 backend by agreeing on fixtures and a replaceable API reader.
+**Status:** not implemented. Build this feature independently of the Module 5 backend by agreeing on fixtures and a replaceable API reader.
 
-[Team task board](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Module 5 / A1](../../../backend/app/modules/investigation_agent/README.md)
+[Contributor guide](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Investigation backend](../../../backend/app/modules/investigation_agent/README.md)
 
 ## First deliverable
 
@@ -10,11 +10,11 @@ A farmer opens a case from a palm, understands why it was opened, sees the outst
 
 ## Implementation checklist
 
-- [ ] Agree with A1 on the case/request response and a shared synthetic example. The API does not exist yet; do not invent separate permanent field names.
+- [ ] Agree with the investigation backend contributor on the case/request response and a shared synthetic example. The API does not exist yet; do not invent separate permanent field names.
 - [ ] Build case identity, current state, screening reason/provenance and a clear next action.
 - [ ] Separate measured observations, farmer reports, hypotheses, missing evidence and supported findings.
 - [ ] Show awaiting-farmer, evaluating, recommendation-ready, inconclusive and specialist-needed states using the final agreed backend enum.
-- [ ] Link an outstanding request to UI2 with explicit case/request/palm IDs; link case history to UI3 when available.
+- [ ] Link an outstanding request to photo submission with explicit case/request/palm IDs; link case history to the conversation view when available.
 - [ ] Handle loading, no case yet, failed reads, removed/stale context and retry without showing a fake case.
 - [ ] Coordinate navigation with the existing palm inspector. A priority flag is not already a case: link only when a case exists, or use an agreed creation operation once implemented.
 

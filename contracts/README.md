@@ -40,4 +40,4 @@ Keep changes within this responsibility and coordinate contract changes with con
 - [examples](examples/README.md)
 - [http](http/README.md)
 
-For the next contracts, coordinate A1 with F1 and UI1/UI2 using the [contributor guide](../docs/contributing/README.md). Add synthetic examples first; keep proposed shapes clearly marked until runtime schemas and routes exist.
+For the next contracts, coordinate the investigation, farmer interaction and frontend contributors using the [contributor guide](../docs/contributing/README.md). Add synthetic examples first; keep proposed shapes clearly marked until runtime schemas and routes exist.

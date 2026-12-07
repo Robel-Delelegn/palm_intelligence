@@ -21,11 +21,11 @@ Sources: [Esri band arithmetic reference](https://doc.esri.com/en/arcgis-pro/lat
 
 Use small NumPy arrays with hand-computed reference results. From `backend/`: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_measurements.py`. Coverage includes aggregate-of-indices behavior, masks, missing bands, zero denominators, RGB mapping and durable lineage. Formula changes must receive a new calculation version and coordinated contract regeneration.
 
-## Contributor tasks
+## Remaining work
 
 [Contributor start guide](../../../../docs/contributing/README.md) · [Backend setup](../../../README.md)
 
-### V1 — Extend numerical reference cases · start here
+### Extend numerical reference cases · suggested starting point
 
 - [ ] Add independent, hand-calculated reference vectors for each existing formula, including mixed valid/invalid pixels and non-default SAVI L.
 - [ ] Check per-index valid counts when a denominator excludes pixels; the displayed median must remain the median of pixel indices.
@@ -34,11 +34,11 @@ Use small NumPy arrays with hand-computed reference results. From `backend/`: `P
 
 **Done when:** reference cases agree with the implementation and an incorrect formula, mask or aggregation order would fail a test. Extend existing coverage rather than duplicating it. Do not change formulas merely to make prototype numbers look healthier.
 
-### V2 — Numerical validation report for an imported acquisition
+### Numerical validation report for an imported acquisition
 
-Create a reproducible comparison of selected stored crown results against a documented independent calculation. Include observation/source IDs, masks, calibration, formula/version and tolerances. Coordinate inputs with I1; use synthetic inputs until a verified acquisition is available. This verifies computation, not agricultural thresholds.
+Create a reproducible comparison of selected stored crown results against a documented independent calculation. Include observation/source IDs, masks, calibration, formula/version and tolerances. Coordinate inputs with the satellite processing contributor; use synthetic inputs until a verified acquisition is available. This verifies computation, not agricultural thresholds.
 
-### V3 — Index map layers · optional after the first case/evidence loop
+### Index map layers · optional after the first case/evidence loop
 
 Agree on an artifact/layer contract before adding map-wide rasters or tiles. Define source extent, CRS, index range, NoData, calculation version and acquisition lineage; coordinate processing/storage with Module 2 and rendering with the frontend. Keep this out of the first investigation PR.
 

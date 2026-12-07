@@ -5,7 +5,7 @@ an atomic JSON importer, registration create/update APIs, read APIs and map-read
 Crown extraction, RGB preview calculations and calibrated GeoTIFF intake are also runnable.
 Versioned experimental palm screening is implemented with quality gates, saved rule evidence and a deduplicated event outbox. Investigations and farmer authentication remain planned.
 
-**Contributors:** start with the [task board](../docs/contributing/README.md) and the [six module guides](app/modules/README.md). Claim a named task before changing shared wiring.
+**Contributors:** start with the [contributor guide](../docs/contributing/README.md) and the [six module guides](app/modules/README.md). Choose any module and let the group know; coordinate changes to shared wiring with whoever is working on it.
 
 ## Setup and run
 

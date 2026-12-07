@@ -1,8 +1,8 @@
-# K1 — Curated agricultural sources
+# Curated agricultural sources
 
-**Status:** source collection and provenance records are not implemented. This is an independent research contribution that supports Module 5/A3.
+**Status:** source collection and provenance records are not implemented. This is an independent research contribution that supports the investigation module’s model and retrieval integration.
 
-[Team task board](../docs/contributing/README.md) · [Investigation guide](../backend/app/modules/investigation_agent/README.md)
+[Contributor guide](../docs/contributing/README.md) · [Investigation guide](../backend/app/modules/investigation_agent/README.md)
 
 ## First deliverable
 
@@ -10,7 +10,7 @@ A small reviewed set of date-palm inspection sources with enough metadata for th
 
 ## Checklist
 
-- [ ] Agree with A3 on a source ID and passage/section reference format before creating an index.
+- [ ] Agree with the investigation contributor on a source ID and passage/section reference format before creating an index.
 - [ ] Record title, publisher/author, publication/update/access dates, canonical URL, relevant pages/sections, geographic/crop scope, usage rights and review status.
 - [ ] Separate supported observations/inspection advice from hypotheses or claims requiring further validation.
 - [ ] Document limitations and conflicting guidance. Preserve distinctions between current field evidence and historical imagery.
@@ -19,9 +19,9 @@ A small reviewed set of date-palm inspection sources with enough metadata for th
 
 ## Ownership and completion
 
-Research/source files live here; retrieval/model code belongs to Module 5. Do not change screening thresholds based only on a retrieved passage: S2 owns their documented evaluation and validation.
+Research/source files live here; retrieval/model code belongs to Module 5. Do not change screening thresholds based only on a retrieved passage: their documented evaluation and validation belongs to the screening module.
 
-Done when another contributor can trace each example answer to a source and section, check its scope/date/rights, and see which questions should remain unanswered. A3 should be able to build a mock retriever from the agreed records without choosing a hosted vector database first. Include source review notes and outstanding uncertainties in the PR.
+Done when another contributor can trace each example answer to a source and section, check its scope/date/rights, and see which questions should remain unanswered. The investigation contributor should be able to build a mock retriever from the agreed records without choosing a hosted vector database first. Include source review notes and outstanding uncertainties in the PR.
 
 - [agricultural_research](agricultural_research/README.md): relevant research and references.
 - [pest_guidance](pest_guidance/README.md): reviewed inspection/pest guidance.

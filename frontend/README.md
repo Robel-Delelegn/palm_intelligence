@@ -2,7 +2,7 @@
 
 **Status:** registration, manual palm editing, the map, persisted measurements and experimental screening are implemented against the local database. Investigation, evidence, conversation and notification features are not implemented.
 
-**Contributors:** choose UI1–UI4 in the [feature task guides](features/README.md), or a backend task from the [team board](../docs/contributing/README.md). Each feature guide explains its first deliverable, mock dependencies and acceptance checks.
+**Contributors:** choose any feature in the [feature guides](features/README.md), or any backend module from the [contributor guide](../docs/contributing/README.md). Each feature guide explains its first deliverable, mock dependencies and acceptance checks.
 
 ## Run locally
 

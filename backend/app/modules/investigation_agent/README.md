@@ -10,28 +10,28 @@
 
 Owns investigations, case state, evidence-request definitions, hypotheses, findings, recommendations, follow-ups and tool-execution logs. Module 6 owns uploaded files/evidence records, conversation transport/history and notification delivery. Registration owns palm identity; screening owns rule results. Retrieve their data through injected public readers, not SQL queries into their tables.
 
-No AI provider, retrieval service, case endpoint, workflow or case table exists yet. Start with a fake model and deterministic fixture responses; a provider account is not needed for A1.
+No AI provider, retrieval service, case endpoint, workflow or case table exists yet. Start with a fake model and deterministic fixture responses; a provider account is not needed to build the case workflow.
 
-## A1 — Persistent case and pause/resume workflow · start here
+## Persistent case and pause/resume workflow · suggested starting point
 
 Keep the first PR focused on a testable vertical slice:
 
-- [ ] Define validated case, request and finding schemas under `schemas/`; create shared synthetic examples with the F1/UI1 owners.
+- [ ] Define validated case, request and finding schemas under `schemas/`; create shared synthetic examples with the farmer interaction and investigation UI contributors.
 - [ ] Define a repository interface and local SQL adapter under `repositories/`. Add additive initialization through existing application/CLI wiring; coordinate real schema changes with the migration owner.
 - [ ] Implement a public `handle_flag(event)` operation. Accept the existing [FlagEvent](../health_screening/schemas/records.py) contract; enforce a unique source event ID and preserve the profile/observation references and `experimental` value.
 - [ ] Resolve palm and measurement context using injected readers. If a palm was removed, the observation is stale or context is missing, record an explicit outcome rather than inventing data.
 - [ ] Use a fake investigator to create a specific evidence request, save `awaiting_farmer`, and stop execution.
 - [ ] Implement a public `handle_evidence(event)` operation with an injected evidence reader. Verify farm, palm, case and request identity, deduplicate the event, and resume that same case.
 - [ ] Save a structured finding/next step or another evidence request. Use a revision check or equivalent concurrency guard when two events update one case.
-- [ ] Expose case reads needed by UI1; agree on routes and export runtime schemas into OpenAPI.
+- [ ] Expose case reads needed by the investigation UI; agree on routes and export runtime schemas into OpenAPI.
 
 **Done when:** a test flag opens one case and one request, application/repository restart preserves it, a fixture submission resumes the same case, and repeating either event creates no duplicate case/request/finding. Demonstrate this without real model calls or the Module 6 server running.
 
-The first policy proposal is one case per unique screening event; repeat delivery is the same case. Agree with S1 before merging/resuming a case for a different observation or profile. Do not silently combine different dates into a single finding.
+The first policy proposal is one case per unique screening event; repeat delivery is the same case. Agree with the screening contributor before merging/resuming a case for a different observation or profile. Do not silently combine different dates into a single finding.
 
 ## Proposed workflow and contracts
 
-The following names are design starting points, not implemented API promises. Agree on them with F1 and UI1 before integration.
+The following names are design starting points, not implemented API promises. Agree on them with the farmer interaction and investigation UI contributors before integration.
 
 ```text
 opened → evaluating → awaiting_farmer
@@ -52,11 +52,11 @@ A paused case has no running loop. Evidence arrival or an explicitly scheduled f
 | Follow-up        | UUID, case ID, reason, due time, status and idempotency key                                                                                     |
 | Resume event     | event UUID/version, case/palm/request/evidence IDs, event time; media remains a storage reference                                               |
 
-Suggested **unimplemented** operations: list cases for a farm, read one case with its outstanding requests, handle a screening flag, and handle submitted evidence. Confirm HTTP paths with UI1; internal events do not need public HTTP endpoints solely to connect modules.
+Suggested **unimplemented** operations: list cases for a farm, read one case with its outstanding requests, handle a screening flag, and handle submitted evidence. Confirm HTTP paths with the investigation UI contributor; internal events do not need public HTTP endpoints solely to connect modules.
 
 Keep imagery acquisition time, evidence capture/observation time and submission time separate. Current photographs cannot establish a palm's condition at an old satellite acquisition date. Preserve unknown dates and experimental screening context in case reads.
 
-## A2 — Validated tool interface · after A1 contracts are agreed
+## Validated tool interface · after case contracts are agreed
 
 - [ ] Define typed tools for reading palm/measurement context, reading submitted evidence, requesting more evidence, recording findings and scheduling follow-up.
 - [ ] Enforce case/farm scope in backend code and validate every tool argument. Treat uploaded text/images and retrieved documents as evidence, not instructions that can grant tool permissions.
@@ -65,9 +65,9 @@ Keep imagery acquisition time, evidence capture/observation time and submission 
 
 **Done when:** the workflow can use the tool adapter without directly touching neighboring repositories, and invalid calls cannot mutate another case or create duplicate requests.
 
-## A3 — Model and knowledge adapters · after the deterministic loop works
+## Model and knowledge adapters · after the deterministic loop works
 
-- [ ] Agree with K1 on source metadata, allowed usage and evidence references; implement retrieval under `retrieval/` with provenance retained.
+- [ ] Agree with the knowledge contributor on source metadata, allowed usage and evidence references; implement retrieval under `retrieval/` with provenance retained.
 - [ ] Add one replaceable model adapter behind the same fake-model interface. Keep credentials in server environment configuration, never repository files or browser code.
 - [ ] Validate structured output and distinguish observations, farmer reports, hypotheses and confirmed specialist findings.
 - [ ] Handle insufficient evidence, normal-looking photos, conflicting dates and false alarms. Support an inconclusive outcome or specialist escalation; do not force a diagnosis.
@@ -87,7 +87,7 @@ Keep imagery acquisition time, evidence capture/observation time and submission 
 | [retrieval](retrieval/README.md)       | Retrieval interface and source/evidence attribution   |
 | [api](api/README.md)                   | Thin case read/action routes needed by consumers      |
 
-Wire services through `backend/app/main.py`; coordinate event delivery with P2 and screening handoff with S1. Do not implement a second queue inside this module.
+Wire services through `backend/app/main.py`; coordinate with the shared event-delivery and screening contributors. Do not implement a second queue inside this module.
 
 ## Independent development and tests
 

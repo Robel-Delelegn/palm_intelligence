@@ -54,11 +54,11 @@ Run `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_measurements.p
 
 Raster handling follows [Rasterio windowed reads](https://rasterio.readthedocs.io/en/stable/topics/windowed-rw.html) and [dataset masks](https://rasterio.readthedocs.io/en/stable/topics/masks.html).
 
-## Contributor tasks
+## Remaining work
 
 [Contributor start guide](../../../../docs/contributing/README.md) · [Backend setup](../../../README.md)
 
-### I1 — Verified acquisition intake and QA fixtures · start here
+### Verified acquisition intake and QA fixtures · suggested starting point
 
 - [ ] Add a tiny synthetic GeoTIFF/manifest case with known band scales, offsets and quality-mask codes; assert the exact included/excluded crown pixels.
 - [ ] Add clear validation failures for unsupported delivered metadata rather than guessing calibration or band order. Extend the existing manifest/import path; do not build a competing importer.
@@ -67,7 +67,7 @@ Raster handling follows [Rasterio windowed reads](https://rasterio.readthedocs.i
 
 **Done when:** the synthetic case is reproducible offline, invalid metadata fails clearly, and the real-data checklist records evidence or names the still-missing delivery inputs. Synthetic fixture correctness does not count as real-data verification.
 
-### I2 — Alignment and extraction quality evaluation
+### Alignment and extraction quality evaluation
 
 - [ ] Build controlled cases for crown-edge pixels, partial raster coverage, NoData and cloud/shadow masks.
 - [ ] Compare known geometric inclusion against extraction output; report coverage and effective native pixels.
@@ -75,7 +75,7 @@ Raster handling follows [Rasterio windowed reads](https://rasterio.readthedocs.i
 
 **Done when:** test masks/coordinates reproduce expected samples and explain withheld values; resampling never creates false claims of additional native-resolution evidence.
 
-### I3 — Background processing adapter · coordinate with P2
+### Background processing adapter · coordinate with the event-delivery contributor
 
 Move long-running raster work behind the agreed durable job interface while preserving saved-run atomicity, artifact cleanup and the previous successful result on failure. Add progress/status only after its contract is agreed with the frontend. Keep the synchronous local path usable until the replacement is tested. This is an integration task, not a second queue implementation.
 
@@ -83,6 +83,6 @@ Move long-running raster work behind the agreed durable job interface while pres
 
 Start with [adapters/geotiff.py](adapters/geotiff.py), [services/extraction.py](services/extraction.py), [schemas/records.py](schemas/records.py) and [repositories/sql.py](repositories/sql.py). [app/analysis.py](../../analysis.py) composes registration, extraction and index calculation; coordinate edits there. [adapters/rgb_map.py](adapters/rgb_map.py) remains the prototype source adapter.
 
-Module 1 supplies saved crown geometry. This module supplies aligned band arrays, a common valid mask and `SpectralObservation` provenance to Module 3. Keep diagnosis/rule thresholds in Module 4. Unit work uses small arrays/rasters and mocked tile requests; purchased imagery is only a prerequisite for the real-data verification part of I1.
+Module 1 supplies saved crown geometry. This module supplies aligned band arrays, a common valid mask and `SpectralObservation` provenance to Module 3. Keep diagnosis/rule thresholds in Module 4. Unit work uses small arrays/rasters and mocked tile requests; purchased imagery is only a prerequisite for real-data acquisition verification.
 
 Add focused cases to `backend/tests/test_measurements.py` or another discovered `backend/tests/test_*.py`. A handoff includes a safe manifest/fixture, expected quality output, actual check commands and any source restrictions. Do not replace the RGB prototype with unexplained fake infrared data.

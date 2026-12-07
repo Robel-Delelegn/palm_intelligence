@@ -4,14 +4,14 @@ The farm map, registration/editor, palm inspector and screening queue are implem
 
 [Contributor guide](../../docs/contributing/README.md) · [Frontend setup/checks](../README.md)
 
-## Pick a frontend task
+## Choose a frontend feature
 
-| Task | Folder                                     | First deliverable                                    | Backend partner |
-| ---- | ------------------------------------------ | ---------------------------------------------------- | --------------- |
-| UI1  | [investigations](investigations/README.md) | Case detail with outstanding request and next action | A1 / Module 5   |
-| UI2  | [evidence](evidence/README.md)             | Photo submission, retry and saved gallery            | F1 / Module 6   |
-| UI3  | [conversation](conversation/README.md)     | Case-scoped history and message submission           | F2 / Module 6   |
-| UI4  | [notifications](notifications/README.md)   | In-app request list with persistent read state       | F3 / Module 6   |
+| Feature                                    | First deliverable                                    | Backend partner           |
+| ------------------------------------------ | ---------------------------------------------------- | ------------------------- |
+| [Investigations](investigations/README.md) | Case detail with outstanding request and next action | Investigation module      |
+| [Evidence](evidence/README.md)             | Photo submission, retry and saved gallery            | Farmer interaction module |
+| [Conversation](conversation/README.md)     | Case-scoped history and message submission           | Farmer interaction module |
+| [Notifications](notifications/README.md)   | In-app request list with persistent read state       | Farmer interaction module |
 
 Agree on the same synthetic records and typed API adapter with the backend partner. Mock adapters are for explicit development/test use; the normal app must not substitute invented cases or successful submissions when the API fails. No case/evidence/message/notification endpoints exist yet.
 

@@ -1,8 +1,8 @@
-# UI3 — Case conversation
+# Case conversation
 
-**Status:** not implemented. Work with the F2 owner on one shared message contract.
+**Status:** not implemented. Work with the farmer interaction contributor on one shared message contract.
 
-[Team task board](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Module 6 / F2](../../../backend/app/modules/farmer_interaction/README.md)
+[Contributor guide](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Farmer interaction backend](../../../backend/app/modules/farmer_interaction/README.md)
 
 ## First deliverable
 
@@ -13,7 +13,7 @@ A persistent conversation for one investigation, with distinguishable farmer mes
 - [ ] Agree on message ordering/pagination, client retry ID, server-assigned sender roles and evidence references.
 - [ ] Build history, a text composer and clear pending/failed/saved send states.
 - [ ] Keep the active farm/palm/case visible. Preserve draft context when navigating; never send a draft to a newly selected case by mistake.
-- [ ] Render evidence requests as actionable links to UI2 and findings as links to UI1.
+- [ ] Render evidence requests as actionable links to photo submission and findings as links to investigation detail.
 - [ ] Reconcile any optimistic message with its server record; retries and reloads must not duplicate it.
 - [ ] Handle an agent that is awaiting evidence, delayed or unavailable. A loading indicator is not an invented assistant response.
 - [ ] Use safe text rendering for user/model content and maintain usable scrolling, focus and a keyboard-accessible composer.

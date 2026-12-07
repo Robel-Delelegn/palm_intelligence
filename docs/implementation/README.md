@@ -4,7 +4,7 @@
 
 Modules 1–4 run locally: farm registration and manual palm mapping, persisted imagery measurements, deterministic indices and experimental screening. The farmer app displays those records and priorities. Investigations, evidence submission, conversation and notifications remain to be built.
 
-Use the [contributor task board](../contributing/README.md) to choose current work; the phases below describe the overall roadmap, including foundations already implemented. Setup: [backend](../../backend/README.md) and [frontend](../../frontend/README.md).
+Use the [contributor guide](../contributing/README.md) to choose current work; the phases below describe the overall roadmap, including foundations already implemented. Setup: [backend](../../backend/README.md) and [frontend](../../frontend/README.md).
 
 ## Current product boundary
 
@@ -33,15 +33,15 @@ Exit condition: a registered farm and palm can be read through the API and shown
 
 ## Phase 3 — Develop independent workstreams
 
-| Workstream       | Implement first                                                                    | Substitute for unfinished dependencies                      |
-| ---------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Module 1         | R1: single-palm lookup through the existing service                                | Synthetic boundaries and coordinates                        |
-| Module 2         | I1: extend acquisition intake validation and QA fixtures                           | Synthetic GeoTIFF and fixture palm records                  |
-| Module 3         | V1: extend independent numerical reference cases                                   | In-memory arrays with known answers                         |
-| Module 4         | S1: investigation event fixture and delivery handoff                               | Existing flag events and fake consumers                     |
-| Module 5         | A1: create/pause/resume a case and request evidence                                | Screening fixtures and fake context/model/evidence adapters |
-| Module 6 backend | F1: photo upload and retrieval; then F2/F3 messages and notifications              | Mock requests, local storage and synthetic media            |
-| Frontend         | UI1/UI2: case detail and photo submission; UI3/UI4: conversation and notifications | Shared case/request/evidence fixtures and mock API adapters |
+| Workstream       | Implement first                                               | Substitute for unfinished dependencies                      |
+| ---------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| Module 1         | single-palm lookup through the existing service               | Synthetic boundaries and coordinates                        |
+| Module 2         | extend acquisition intake validation and QA fixtures          | Synthetic GeoTIFF and fixture palm records                  |
+| Module 3         | extend independent numerical reference cases                  | In-memory arrays with known answers                         |
+| Module 4         | investigation event fixture and delivery handoff              | Existing flag events and fake consumers                     |
+| Module 5         | create/pause/resume a case and request evidence               | Screening fixtures and fake context/model/evidence adapters |
+| Module 6 backend | photo upload and retrieval; then messages and notifications   | Mock requests, local storage and synthetic media            |
+| Frontend         | Case detail, photo submission, conversation and notifications | Shared case/request/evidence fixtures and mock API adapters |
 
 Each owner adds focused tests and exposes only the public operations needed by consumers. Start with photo evidence; add video frame extraction and the multi-angle viewer after the photo loop works.
 

@@ -1,8 +1,8 @@
-# UI4 — In-app farmer notifications
+# In-app farmer notifications
 
-**Status:** not implemented. Work with the F3 owner; email/SMS/push is outside this task.
+**Status:** not implemented. Work with the farmer interaction contributor; email/SMS/push is outside this task.
 
-[Team task board](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Module 6 / F3](../../../backend/app/modules/farmer_interaction/README.md)
+[Contributor guide](../../../docs/contributing/README.md) · [Frontend setup/checks](../../README.md) · [Farmer interaction backend](../../../backend/app/modules/farmer_interaction/README.md)
 
 ## First deliverable
 
@@ -10,9 +10,9 @@ A farmer sees an unread evidence request, opens the correct palm/case/request, a
 
 ## Implementation checklist
 
-- [ ] Agree on the notification record, list/read-state operations, ordering and recipient/farm scope with F3.
+- [ ] Agree on the notification record, list/read-state operations, ordering and recipient/farm scope with the farmer interaction contributor.
 - [ ] Build an in-app list, unread count, timestamp and clear requested action.
-- [ ] Route by explicit identifiers to UI1/UI2. Do not infer the case from whichever palm happens to be selected.
+- [ ] Route by explicit identifiers to investigation detail or photo submission. Do not infer the case from whichever palm happens to be selected.
 - [ ] Persist read/unread changes through the API; reconcile failures without silently losing the item.
 - [ ] Handle no notifications, loading, fetch failure, duplicate delivery and stale destinations.
 - [ ] Coordinate the entry point in the existing navigation; keep it accessible on desktop and mobile.

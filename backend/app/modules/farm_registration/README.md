@@ -12,9 +12,9 @@ Version 1.0 JSON import, UUID identities, farm-unique labels, polygon/hole valid
 
 Existing `RegistrationService` operations are `import_farm`, `update_registration`, `list_farms`, `get_farm`, `list_palms` and `get_map`. API routes include POST `/v1/farms`, PUT `/v1/farms/{farm_id}/registration`, and GET farm/list/palms/map operations. There is no single-palm lookup endpoint yet.
 
-## Pick an unfinished task
+## Remaining work
 
-### R1 — Public single-palm lookup · start here
+### Public single-palm lookup · suggested starting point
 
 - [ ] Add a farm-scoped `get_palm(farm_id, palm_id)` operation to the public service and repository protocol/SQL adapter.
 - [ ] Return the existing `PalmRecord` contract. Distinguish a missing farm/palm without returning a palm from another farm.
@@ -23,7 +23,7 @@ Existing `RegistrationService` operations are `import_farm`, `update_registratio
 
 **Done when:** Module 5 can obtain one authoritative palm through an injected reader without fetching all palms or querying registration tables. Existing map/edit behavior still passes its tests.
 
-### R2 — File import with useful errors · optional after the first case/evidence loop
+### File import with useful errors · optional after the first case/evidence loop
 
 - [ ] Define a small CSV column mapping or GeoJSON import format and add a synthetic example.
 - [ ] Parse into the existing `FarmImport` validation path; report row/feature-specific errors.
@@ -31,7 +31,7 @@ Existing `RegistrationService` operations are `import_farm`, `update_registratio
 
 **Done when:** a valid fixture imports, invalid rows explain what to fix, and a failed import leaves the database unchanged.
 
-### R3 — Farm ownership integration · coordinate with P1
+### Farm ownership integration · coordinate with the access-control contributor
 
 Add membership-aware service/API access using the shared authentication interface once agreed. Test that one farmer cannot read or edit another farmer's farm. Do not independently build a second login system; the current registration schema and local API have no authenticated ownership model.
 

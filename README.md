@@ -4,7 +4,7 @@ PALM Intelligence helps date-palm farmers in Al Dhafra, starting with Seih Al Kh
 
 **Current status:** one local farmer application supports farm registration, manually marked palms, persisted image measurements and experimental screening. Modules 1–4 are implemented locally. AI investigations and the evidence/messages/notifications backend are ready for contributors to build. Authentication and scientifically validated agricultural screening remain unfinished.
 
-**Joining the project? Start with the [contributor task board](docs/contributing/README.md).** Choose a task ID, claim it in the group, and follow its module guide. Every guide distinguishes working features from unfinished tasks and lists starting files, dependencies and completion checks.
+**Joining the project? Start with the [contributor guide](docs/contributing/README.md).** Choose any module, tell the group which one you are working on, and follow its README. Every guide distinguishes working features from unfinished tasks and lists starting files, dependencies and completion checks.
 
 ## Run the application
 
@@ -14,12 +14,12 @@ With that backend running, follow the [frontend setup](frontend/README.md): run 
 
 ## Start here
 
-1. Pick a task from the [contributor board](docs/contributing/README.md) and tell the group its ID.
+1. Choose any module from the [contributor guide](docs/contributing/README.md) and tell the group its name.
 2. Read the linked module guide and the [ownership boundaries](docs/architecture/README.md).
 3. Agree on shared [contracts](contracts/README.md) with the affected contributor; use fixtures/fake adapters to start independently.
 4. Work on a feature branch and submit a focused pull request with checks and an updated module README.
 
-The next milestone is **screening flag → saved investigation → photo request → farmer evidence → finding and next action**. A1, F1, UI1 and UI2 are the main tasks for that loop. See the [implementation roadmap](docs/implementation/README.md) for later work.
+The next milestone is **screening flag → saved investigation → photo request → farmer evidence → finding and next action**. The investigation and farmer interaction modules, together with their frontend views, form that loop. See the [implementation roadmap](docs/implementation/README.md) for later work.
 
 ## Structure
 

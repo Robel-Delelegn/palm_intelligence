@@ -41,28 +41,28 @@ Qualifying results atomically save an outbox event in the same transaction as th
 
 `backend/tests/test_screening.py` covers threshold equality, all operators, priority precedence, quality/source/age gates, profile validation/immutability, restart persistence, repeated requests, changed geometry/membership and atomic rollback on outbox failure. The current deployment is local only; authentication and farm access controls precede a shared deployment.
 
-## Contributor tasks
+## Remaining work
 
 [Contributor start guide](../../../../docs/contributing/README.md) · [Backend setup](../../../README.md)
 
-### S1 — Investigation handoff fixture and delivery contract · start here
+### Investigation handoff fixture and delivery contract · suggested starting point
 
 - [ ] Add a synthetic `palm.flagged` example validated against the existing [event schema](../../../../contracts/events/palm-flagged.schema.json).
-- [ ] Agree with A1 on how the consumer gets authoritative palm/observation context and preserves experimental provenance.
-- [ ] Coordinate with P2 on a public outbox claim/acknowledgement adapter. `events()` currently lists records; it does not track delivery or consume them.
+- [ ] Agree with the investigation contributor on how the consumer gets authoritative palm/observation context and preserves experimental provenance.
+- [ ] Coordinate with the event-delivery contributor on a public outbox claim/acknowledgement adapter. `events()` currently lists records; it does not track delivery or consume them.
 - [ ] Add integration tests for repeated delivery, consumer failure and restart. Coordinate who owns the integration test and delivery changes.
 
 **Done when:** the same flag can be delivered twice and creates only one case; a failed attempt remains retryable. The fixture/contract PR can land before the worker and case implementation, but do not call delivery complete until that integration passes.
 
-### S2 — Validated multispectral screening profiles · requires real evidence
+### Validated multispectral screening profiles · requires real evidence
 
-- [ ] Agree on sensor, calibration, imagery age and date-matched field evidence with I1 and the research contributor.
+- [ ] Agree on sensor, calibration, imagery age and date-matched field evidence with the satellite processing and research contributors.
 - [ ] Record the rationale and evaluation evidence for each cutoff/quality requirement. Keep calibration and evaluation examples separate.
 - [ ] Import a new source-matched profile ID/version and compare its priorities against the evaluation set, including false alarms and missed cases.
 
 **Done when:** a reproducible evaluation supports the stated profile scope. Until then, keep `validation: experimental`. Existing RGB demonstration cutoffs must not be copied into a supposedly validated multispectral profile. The schema permits a validated label; that label alone is not scientific validation.
 
-### S3 — Extend saved-result freshness coverage
+### Extend saved-result freshness coverage
 
 Add application-level tests for a saved multispectral result aging out, replaced observations and rule-version changes. Verify that GET withholds outdated priorities, counts still match current farm membership, and re-screening does not emit duplicate observation/profile flags. Existing tests already cover equality, basic age gates, changed geometry, membership and outbox rollback; extend the gaps.
 

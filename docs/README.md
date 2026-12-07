@@ -1,6 +1,6 @@
 # Project documentation
 
-Start with the [contributor task board](contributing/README.md): it links every module and unfinished frontend feature, provides local setup and explains branch/PR handoff.
+Start with the [contributor guide](contributing/README.md): it links every module and unfinished frontend feature, provides local setup and explains branch/PR handoff.
 
 - [Contributor guide](contributing/README.md): tasks to claim, independent development and checks.
 - [Architecture](architecture/README.md): data flow and record/module ownership.

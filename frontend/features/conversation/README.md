@@ -1,12 +1,24 @@
 # Case conversation
 
-**Status:** to build with [Module 6](../../../backend/app/modules/farmer_interaction/README.md).
+**Status:** to build. Message storage belongs to [Module 6](../../../backend/app/modules/farmer_interaction/README.md); investigator responses originate in Module 5.
 
-- Show ordered messages for the current case with server-assigned sender roles.
-- Add a text composer with pending, failed and saved states.
-- Link requests to photo submission and findings to case detail.
-- Reconcile retries without duplicate messages or sending a draft to another case.
+## Why this feature exists
 
-Start with agreed history/send fixtures. Completion means messages survive reload in the correct case and delayed replies, failed sends and keyboard navigation work. Model execution belongs to Module 5.
+The farmer may need to answer questions, describe recent changes or ask for clarification. A conversation attached to the case keeps those observations alongside the investigation instead of losing them in a separate chat.
+
+## What to build
+
+- Ordered message history and a text composer with pending, failed and saved states.
+- Clear sender identity using server-assigned roles.
+- Evidence-request actions linking to photo submission and finding links to case detail.
+- Safe retries and draft handling when switching between cases.
+
+## How it connects
+
+Open with a case reference from investigation detail. Read and send messages through Module 6; it persists the message and passes relevant work to Module 5. Later replies return through the saved history. Use an agreed refresh/polling approach initially; streaming is not a prerequisite.
+
+Start with shared history/send fixtures. Do not call the model from the browser or invent a reply while the backend is unavailable.
+
+**Completion:** messages survive reload with correct ordering and attribution. Retrying a send creates one message, a case switch cannot misdirect a draft, and delayed replies or failed sends remain understandable.
 
 [Setup and checks](../../../docs/development.md)

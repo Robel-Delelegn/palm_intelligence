@@ -1,19 +1,51 @@
-# Architecture and next steps
+# How the systems connect
 
-One farmer web application connects to one modular FastAPI backend. Modules can be developed independently through public interfaces and fixtures; separate deployments are not required.
+PALM Intelligence has one farmer web app and one modular FastAPI backend. Each module owns a distinct responsibility and can be developed against fixtures; they share application wiring rather than requiring separate servers.
 
-**Flow:** registration → image processing → indices → screening → investigation ↔ farmer evidence.
+## From a farm to an action
 
-Modules 1–4 work locally. The next milestone is a flagged palm becoming a saved case, a photo request, a farmer submission and a supported finding. Modules 5 and 6 and their frontend views complete that loop.
+```mermaid
+flowchart LR
+    R["1. Registration"] --> P["2. Image processing"]
+    P --> V["3. Spectral indices"]
+    V --> S["4. Screening"]
+    S -. "flag event" .-> A["5. Investigation"]
+    A -. "request or finding" .-> F["6. Farmer interaction"]
+    F -. "evidence or message" .-> A
+    F -. "photos, conversation, notifications" .-> U["Farmer app"]
+    U -. "submission" .-> F
+```
 
-## Integration rules
+Modules 1–4 and their farmer views work locally. Dashed connections are the remaining investigation/interaction workflow. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
 
-- Each module owns its records; consumers use public services, not private SQL tables.
-- Module 5 owns cases, requests and conclusions. Module 6 owns submitted media, messages and notification delivery.
-- Agree on [contracts](../contracts/README.md) before integrating. Use fake adapters for unfinished dependencies.
-- Save state and pending events durably; consumers tolerate retries. Waiting investigations stop execution and resume on evidence or a scheduled job.
-- Preserve acquisition, capture and submission dates separately. Keep experimental results and uncertain findings identifiable.
+| System             | Why it exists                                            | Result consumed by the next system                                             |
+| ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Registration       | Establish which farm and palm a record refers to.        | Stable identity, coordinates and crown radius for processing and case context. |
+| Image processing   | Isolate usable pixels for that palm.                     | Aligned bands, valid mask, quality and acquisition provenance.                 |
+| Spectral analysis  | Turn those pixels into reproducible measurements.        | Index summaries linked to the observation.                                     |
+| Screening          | Prioritize palms that warrant inspection.                | Explainable priority and a saved flag event.                                   |
+| Investigation      | Decide what evidence is needed and what it supports.     | Case state, targeted requests, findings and next actions.                      |
+| Farmer interaction | Reliably exchange evidence and messages with the farmer. | Saved submissions that resume cases, plus conversation and notifications.      |
 
-Shared authentication, farm authorization, migrations, storage and durable delivery still need implementation. Add their folders when code exists. Video analysis, automatic palm detection and a separate company dashboard are outside the initial milestone.
+## Example of the workflow to build
 
-[Contributing](contributing/README.md) · [Development commands](development.md) · [Measurement method](measurements.md)
+A farmer marks palm P017. Processing samples its crown, analysis calculates indices, and screening saves a priority with rule evidence. Module 5 then opens a case and requests a crown photo. Module 6 makes the request available in the app, saves the farmer’s upload and delivers an evidence event. Module 5 resumes that case and saves a supported next action or asks for more information. The app shows the result under the same palm.
+
+The first part already works; case creation, evidence exchange and findings remain to be built. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
+
+## Where the integration belongs
+
+- [main.py](../backend/app/main.py) assembles services and HTTP routes. [analysis.py](../backend/app/analysis.py) coordinates Modules 1–3; [screening.py](../backend/app/screening.py) adapts saved observations for Module 4.
+- Internal modules use public service interfaces and injected readers. They do not query each other’s private tables or need HTTP calls merely to run in one backend.
+- The frontend calls its same-origin proxy, which forwards allowed operations to FastAPI. New case/evidence routes need matching proxy support and generated types.
+- [Contracts](../contracts/README.md) define shared records. Agree on example payloads before implementing unfinished producers and consumers.
+
+## Ownership that must remain clear
+
+Module 5 owns cases, evidence-request definitions and conclusions. Module 6 owns submitted media, message history and notification delivery. A successful upload does not itself complete a request; the investigator decides whether the evidence is sufficient.
+
+Save state and pending events together, then deliver after commit. Consumers deduplicate retries, and waiting cases stop execution until evidence or a scheduled follow-up arrives. Preserve acquisition, capture and submission dates separately.
+
+Authentication/farm access, migrations, storage adapters and durable delivery still need shared implementations. Coordinate those boundaries with affected contributors and add folders when code exists. Video processing, automatic palm detection and a separate company dashboard are later scope.
+
+[Module guides](../backend/app/modules/README.md) · [Frontend guides](../frontend/features/README.md) · [Contributing](contributing/README.md) · [Setup and checks](development.md)

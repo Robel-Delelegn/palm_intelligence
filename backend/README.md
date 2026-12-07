@@ -2,6 +2,12 @@
 
 FastAPI with local SQLite persistence. Registration, image processing, index calculation and experimental screening work; investigations and farmer interaction remain to be built.
 
+## How it fits together
+
+Registration supplies palm geometry; image processing and spectral analysis create saved observations; screening turns those observations into priorities. The planned investigation service will consume flag events and exchange evidence/messages through farmer interaction. FastAPI exposes these results and actions to the existing web app.
+
+Each module owns its records and business rules. Application services connect their public interfaces, so contributors can use fakes while a neighboring module is unfinished. See the [system flow](../docs/README.md) for the complete farmer journey.
+
 ## Code map
 
 - [modules](app/modules/README.md): the six domain modules.

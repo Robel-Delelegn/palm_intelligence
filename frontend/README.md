@@ -4,6 +4,12 @@
 
 **To build:** investigation details, photo submission, conversations and notifications. These belong in the existing mobile-friendly app.
 
+## What to build and why
+
+The next UI should let a farmer open a flagged palm’s case, understand a request, send photos or observations and read the resulting guidance. Case detail comes from Module 5; uploads, conversations and notifications use Module 6. This closes the loop between detecting a possible problem and helping the farmer take action.
+
+Feature components call the same-origin API proxy; FastAPI owns persistence, calculations and model execution. Agree on response examples with the backend contributors, then use replaceable mock readers while the real endpoints are developed. Each [feature guide](features/README.md) explains its incoming context, backend connection and user-visible completion criteria.
+
 ## Code map
 
 - [features](features/README.md): farmer workflows and their implementation guides.

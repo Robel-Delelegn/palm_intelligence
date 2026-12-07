@@ -13,6 +13,6 @@ A farmer web app for monitoring date palms in Al Dhafra using imagery, field evi
 | [5. AI investigation](backend/app/modules/investigation_agent/README.md)  | To build | Cases, evidence requests, findings and next actions |
 | [6. Farmer interaction](backend/app/modules/farmer_interaction/README.md) | To build | Photos, conversations and notifications             |
 
-Choose any module, read its README, and tell the group which one you are working on. [Frontend features](frontend/features/README.md) and [agricultural knowledge](knowledge/README.md) also need contributors.
+Each module README explains why it exists, what remains to build, its inputs/outputs and how to verify the connection to neighboring systems. Choose any module and tell the group which one you are working on. [Frontend features](frontend/features/README.md) and [agricultural knowledge](knowledge/README.md) also need contributors.
 
 [Setup and commands](docs/development.md) · [Contributing](docs/contributing/README.md) · [Architecture and next milestone](docs/README.md)

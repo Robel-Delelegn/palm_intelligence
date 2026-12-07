@@ -1,9 +1,23 @@
 # Farms and map
 
-**Status:** working. Registers farm boundaries, saves manually marked palms and displays the stored farm on satellite or Field view.
+**Status:** working. Farmers register a boundary, mark individual palm crowns, save edits and reopen the stored farm.
 
-Start with [farm-workspace.tsx](farm-workspace.tsx), [farm-map.tsx](farm-map.tsx) and [farm-registration.tsx](farm-registration.tsx).
+## Why this feature exists
 
-Remaining work includes dense-farm performance, label collisions, usability testing and account/farm access integration. Preserve saved IDs, individual radii, edit conflicts and reload behavior. Registration rules remain in the backend.
+The map defines which farm and palms the system monitors. It gives the farmer a geographic way to locate a priority and ensures later measurements refer to trees they actually marked.
+
+## What to build next
+
+- Improve marker/label behavior and performance for dense farms.
+- Refine registration and editing through farmer usability tests.
+- Integrate farm access/account selection when backend ownership exists.
+
+## How it connects
+
+The feature sends registration data and revision-checked edits through the [API client](../../lib/api/client.ts) to Module 1. Saved IDs and GeoJSON drive the normal map. The current farm/palm selection connects the map to [palm details](../palms/README.md); Module 4 results drive screening colors and filters. Geometry edits make previous measurements stale.
+
+Start with [farm-workspace.tsx](farm-workspace.tsx), [farm-map.tsx](farm-map.tsx) and [farm-registration.tsx](farm-registration.tsx). Keep geographic validation and persistence in the backend.
+
+**Completion:** saved IDs, coordinates and individual radii survive reload; editing and selection remain usable on desktop, mobile and keyboard. Dense layouts must not obscure the palm the farmer is trying to inspect.
 
 [Setup and checks](../../../docs/development.md)

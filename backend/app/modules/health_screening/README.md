@@ -1,17 +1,32 @@
 # Module 4 — Palm Health Screening
 
-**Status:** working experimental screening. Converts saved measurements into priorities, rule evidence and persisted `palm.flagged` events.
+**Status:** working experimental screening. Saves priorities, rule explanations and `palm.flagged` events. Event delivery and case creation are not implemented.
 
-Quality gates run before rules. Results are `insufficient_data`, `no_anomaly`, `warning` or `high_priority`; a priority is not a diagnosis. Rule profiles are versioned, and outdated results are withheld.
+## Why this module exists
 
-## Remaining work
+A farmer cannot inspect every measurement manually. Screening identifies which palms warrant attention and explains which rule triggered. It supplies an inspection priority, not a confirmed disease diagnosis.
 
-- Connect flag events to Module 5 through durable delivery with retries and acknowledgement. The current `events()` operation only lists stored events.
-- Validate multispectral profiles against appropriately dated field evidence. Current RGB cutoffs are demonstration settings.
-- Extend freshness coverage for aging acquisitions, replaced measurements and profile changes.
+## What to build next
 
-Start with [evaluation.py](services/evaluation.py), [schemas](schemas/records.py), [profiles](profiles/defaults.py) and [persistence](repositories/sql.py). [screening.py](../../screening.py) supplies current farm and measurement context.
+- **Investigation handoff:** connect persisted flag events to Module 5 through shared delivery with retry and acknowledgement. The current `events()` operation only lists events.
+- **Validated multispectral profiles:** evaluate source-specific thresholds against appropriately dated field evidence. Current RGB cutoffs are demonstration settings.
+- **Freshness checks:** extend coverage for aging acquisitions, replaced measurements and profile changes so old priorities cannot silently remain current.
 
-Use fixture inputs and a temporary database. A completed handoff must tolerate repeated events without duplicate cases and retain the experimental flag. Module 5 owns investigations; Module 6 owns notifications.
+## How it connects
+
+| Connection                             | Information exchanged                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Modules 1–3 → screening                | Current palm membership/geometry, saved indices, quality and acquisition provenance, assembled by the application.              |
+| Rule profile → screening               | Source type, quality requirements, thresholds and immutable profile version.                                                    |
+| Screening → farmer interface           | Saved statuses, counts, exact rule evidence and stale flags through GET/POST `/v1/farms/{farm_id}/screening`.                   |
+| Screening → Module 5, planned delivery | `palm.flagged`: event, farm, palm, observation, screening run and profile references, priority, evidence and experimental flag. |
+
+Quality gates run before rules. Results are `insufficient_data`, `no_anomaly`, `warning` or `high_priority`. Saved results are rechecked against current inputs. Qualifying events are stored in the same transaction as the result; their key prevents repeated screening of the same observation/profile from creating duplicate triggers.
+
+## Where to start and what proves it works
+
+Start with [evaluation.py](services/evaluation.py), [schemas](schemas/records.py), [profiles](profiles/defaults.py) and [persistence](repositories/sql.py). [screening.py](../../screening.py) supplies current context. Use fixture inputs and a temporary database.
+
+For the new handoff, delivering the same flag twice must create one case; a failed delivery must remain retryable. Module 5 owns investigations and Module 6 owns notifications, so neither belongs in the rule evaluator.
 
 [Event schema](../../../../contracts/events/palm-flagged.schema.json) · [Existing tests](../../../tests/test_screening.py) · [Setup and commands](../../../../docs/development.md)

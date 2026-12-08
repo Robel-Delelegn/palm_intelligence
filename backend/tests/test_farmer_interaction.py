@@ -43,9 +43,16 @@ from app.modules.farmer_interaction.services.photos import (
     PhotoTooLarge,
     inspect_photo,
 )
-from app.modules.investigation_agent.repositories.interface import MemoryCaseRepository
+from app.modules.investigation_agent.repositories.interface import (
+    CaseConflict,
+    MemoryCaseRepository,
+)
+from app.modules.investigation_agent.schemas.records import EvidenceSubmission
 from app.modules.investigation_agent.services.investigator import FakeInvestigator
-from app.modules.investigation_agent.services.workflow import InvestigationService
+from app.modules.investigation_agent.services.workflow import (
+    MAX_WRITE_ATTEMPTS,
+    InvestigationService,
+)
 from app.screening import ScreeningService
 from tests.test_investigation_workflow import flag
 
@@ -508,3 +515,95 @@ def test_photo_evidence_over_http_across_restart(flagged_app):
         assert len(client.get(f"{farm}/notifications").json()["items"]) == before
         assert client.get(f"/v1/farms/{uuid4()}/notifications").status_code == 404
         assert client.post(f"{farm}/notifications/{uuid4()}/read").status_code == 404
+
+
+# ---- temporary save conflicts in the investigation (review regression) ----
+
+
+class FlakyCases(MemoryCaseRepository):
+    """Lets `allow` case saves through, then makes the next `fail` saves lose the revision
+    race, as concurrent writers in another process would."""
+
+    def __init__(self):
+        super().__init__()
+        self.allow, self.fail = 0, 0
+
+    def arm(self, *, allow=0, fail=MAX_WRITE_ATTEMPTS):
+        self.allow, self.fail = allow, fail
+
+    def update(self, case, **links):
+        if self.allow:
+            self.allow -= 1
+        elif self.fail:
+            self.fail -= 1
+            raise CaseConflict("The case changed. Reload it and try again.")
+        super().update(case, **links)
+
+
+@pytest.fixture
+def flaky(database_url):
+    engine = build_engine(database_url)
+    cases = FlakyCases()
+    investigations = InvestigationService(cases, FakeInvestigator())
+    interaction = InteractionService(
+        SqlInteractionRepository(engine), MemoryMediaStorage(), InvestigationGateway(investigations)
+    )
+    interaction.initialize()
+    case, _ = investigations.open_from_flag(flag())
+    media, _ = interaction.upload_photo(
+        case.farm_id, case.case_id, case.requests[0].request_id, photo()
+    )
+    yield interaction, investigations, cases, case, photo_submission(case, media)
+    engine.dispose()
+
+
+def test_conflict_before_acceptance_stays_pending(flaky):
+    interaction, investigations, cases, case, submission = flaky
+    cases.arm()  # every save attempt of the acceptance loses the race
+    saved = interaction.submit(case.farm_id, case.case_id, submission)
+    assert saved.status == "pending_delivery" and saved.last_delivery_error == "CaseBusy"
+    unchanged = investigations.get(case.case_id)
+    assert unchanged.evidence == [] and unchanged.state == "awaiting_farmer"
+
+    # The conflict has cleared: retrying the same submission finishes the delivery.
+    retried = interaction.submit(case.farm_id, case.case_id, submission)
+    assert retried.status == "delivered" and retried.rejection_reason is None
+    resumed = investigations.get(case.case_id)
+    assert resumed.state == "recommendation_ready"
+    assert [e.submission_id for e in resumed.evidence] == [submission.submission_id]
+
+
+def test_conflict_after_acceptance_is_finished_by_sync(flaky):
+    interaction, investigations, cases, case, submission = flaky
+    cases.arm(allow=1)  # the evidence is saved, the investigator's result is not
+    saved = interaction.submit(case.farm_id, case.case_id, submission)
+    assert saved.status == "pending_delivery"
+    accepted = investigations.get(case.case_id)
+    assert len(accepted.evidence) == 1 and accepted.evaluation_pending
+
+    result = interaction.deliver_pending(case.farm_id)
+    assert result.delivered == [submission.submission_id] and result.rejected == []
+    resumed = investigations.get(case.case_id)
+    assert resumed.state == "recommendation_ready" and not resumed.evaluation_pending
+    assert [e.submission_id for e in resumed.evidence] == [submission.submission_id]
+    assert interaction.submit(case.farm_id, case.case_id, submission).status == "delivered"
+    assert len(investigations.get(case.case_id).evidence) == 1
+
+
+def test_permanent_conflict_is_still_rejected(flaky):
+    interaction, investigations, _, case, submission = flaky
+    # The same submission ID was already used on another case (e.g. by an operator).
+    other, _ = investigations.open_from_flag(flag(farm_id=case.farm_id))
+    investigations.submit_evidence(
+        other.case_id,
+        EvidenceSubmission(
+            submission_id=submission.submission_id,
+            request_id=other.requests[0].request_id,
+            kind="observation",
+            note="Recorded on the other case.",
+        ),
+    )
+    saved = interaction.submit(case.farm_id, case.case_id, submission)
+    assert saved.status == "rejected" and "another case" in saved.rejection_reason
+    assert investigations.get(case.case_id).evidence == []
+    assert interaction.deliver_pending().delivered == []

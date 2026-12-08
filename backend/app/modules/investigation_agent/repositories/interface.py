@@ -11,6 +11,11 @@ class CaseConflict(Exception):
     """The case changed concurrently, or an identity is already linked to another case."""
 
 
+class CaseBusy(CaseConflict):
+    """Temporary: concurrent writes kept a change from being saved after every retry.
+    Nothing about the input is wrong; repeating the same call later is safe."""
+
+
 class CaseRepository(Protocol):
     def initialize(self) -> None: ...
 

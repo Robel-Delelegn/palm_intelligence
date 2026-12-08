@@ -15,7 +15,7 @@ from app.modules.farmer_interaction.services.interaction import (
     DeliveryRejected,
     InteractionService,
 )
-from app.modules.investigation_agent.repositories.interface import CaseConflict
+from app.modules.investigation_agent.repositories.interface import CaseBusy, CaseConflict
 from app.modules.investigation_agent.schemas.records import (
     EvidenceSubmission,
     InvestigationCase,
@@ -46,7 +46,14 @@ class InvestigationGateway:
     def submit_evidence(self, case_id: UUID, submission: EvidenceSubmission) -> None:
         try:
             self.investigations.submit_evidence(case_id, submission)
+        except CaseBusy:
+            # A save conflict that outlasted Module 5's own retries. The evidence is valid
+            # (and may already be stored, with its evaluation still owed), so the delivery
+            # stays pending; a retry or sync finishes it without storing it twice.
+            raise
         except (CaseNotFound, EvidenceRejected, CaseConflict) as exc:
+            # Permanent: unknown case, closed request, or a submission ID reused with
+            # different content or on another case.
             raise DeliveryRejected(str(exc) or type(exc).__name__) from exc
 
 

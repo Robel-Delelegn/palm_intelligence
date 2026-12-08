@@ -22,7 +22,11 @@ from uuid import UUID, uuid4
 from pydantic import ValidationError
 
 from app.modules.health_screening.schemas.records import FlagEvent
-from app.modules.investigation_agent.repositories.interface import CaseConflict, CaseRepository
+from app.modules.investigation_agent.repositories.interface import (
+    CaseBusy,
+    CaseConflict,
+    CaseRepository,
+)
 from app.modules.investigation_agent.schemas.records import (
     TRANSITIONS,
     CaseState,
@@ -152,7 +156,7 @@ class InvestigationService:
                 if done():
                     return self.get(case_id)
                 continue
-        raise CaseConflict("The case is changing too quickly. Reload it and try again.")
+        raise CaseBusy("The case is changing too quickly. Reload it and try again.")
 
     # ---- flag intake ----
 

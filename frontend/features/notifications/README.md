@@ -1,6 +1,6 @@
 # In-app notifications
 
-**Status:** to build with [Module 6](../../../backend/app/modules/farmer_interaction/README.md). This is part of the existing farmer app.
+**Status:** to build with [Module 6](../../../backend/app/modules/farmer_interaction/README.md). This is part of the existing farmer app. The backend provides `GET /v1/farms/{farm_id}/notifications` (`items`, `unread_count`) and `POST …/notifications/{notification_id}/read`. Each item has a `destination` (case, optional request or message). The proxy still needs these routes.
 
 ## Why this feature exists
 

@@ -16,7 +16,7 @@ flowchart LR
     U -. "submission" .-> F
 ```
 
-Modules 1–4 and their farmer views work locally; Module 5 receives flag events and runs its case workflow with a placeholder investigator. Dashed connections are the remaining investigation/interaction workflow. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
+Modules 1–4 and their farmer views work locally. Module 5 receives flag events and runs its case workflow with a placeholder investigator. Module 6 saves photo evidence and delivers it to Module 5, and keeps conversations and notifications. The dashed farmer-app connections still need frontend views. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
 
 | System             | Why it exists                                            | Result consumed by the next system                                             |
 | ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -31,7 +31,7 @@ Modules 1–4 and their farmer views work locally; Module 5 receives flag events
 
 A farmer marks palm P017. Processing samples its crown, analysis calculates indices, and screening saves a priority with rule evidence. Module 5 then opens a case and requests a crown photo. Module 6 makes the request available in the app, saves the farmer’s upload and delivers an evidence event. Module 5 resumes that case and saves a supported next action or asks for more information. The app shows the result under the same palm.
 
-The first part already works; case creation, evidence exchange and findings remain to be built. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
+The backend for this whole flow works: case creation, evidence exchange, findings and notifications. Still missing are the farmer views, a model-backed investigator and Module 5 reading farmer messages. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
 
 ## Where the integration belongs
 
@@ -46,6 +46,6 @@ Module 5 owns cases, evidence-request definitions and conclusions. Module 6 owns
 
 Save state and pending events together, then deliver after commit. Consumers deduplicate retries, and waiting cases stop execution until evidence or a scheduled follow-up arrives. Preserve acquisition, capture and submission dates separately.
 
-Authentication/farm access, migrations, storage adapters and durable delivery still need shared implementations. Coordinate those boundaries with affected contributors and add folders when code exists. Video processing, automatic palm detection and a separate company dashboard are later scope.
+Authentication/farm access, migrations and durable background delivery still need shared implementations. Module 6 has a local file storage adapter behind a replaceable interface. Coordinate those boundaries with affected contributors and add folders when code exists. Video processing, automatic palm detection and a separate company dashboard are later scope.
 
 [Module guides](../backend/app/modules/README.md) · [Frontend guides](../frontend/features/README.md) · [Contributing](contributing/README.md) · [Setup and checks](development.md)

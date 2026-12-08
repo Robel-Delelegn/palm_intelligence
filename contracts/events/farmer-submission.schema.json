@@ -1,0 +1,240 @@
+{
+  "$defs": {
+    "MediaRecord": {
+      "additionalProperties": false,
+      "description": "A validated photo saved for one open request of one case.",
+      "properties": {
+        "media_id": {
+          "format": "uuid",
+          "title": "Media Id",
+          "type": "string"
+        },
+        "farm_id": {
+          "format": "uuid",
+          "title": "Farm Id",
+          "type": "string"
+        },
+        "palm_id": {
+          "format": "uuid",
+          "title": "Palm Id",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "content_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ],
+          "title": "Content Type",
+          "type": "string"
+        },
+        "size_bytes": {
+          "exclusiveMinimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "uploaded_at": {
+          "format": "date-time",
+          "title": "Uploaded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "media_id",
+        "farm_id",
+        "palm_id",
+        "case_id",
+        "request_id",
+        "content_type",
+        "size_bytes",
+        "width",
+        "height",
+        "sha256",
+        "uploaded_at"
+      ],
+      "title": "MediaRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Saved evidence. `delivered` means the investigation accepted it, not that the request\nis satisfied; `rejected` is final and carries the investigation's reason.",
+  "properties": {
+    "submission_id": {
+      "format": "uuid",
+      "title": "Submission Id",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "photo",
+        "observation",
+        "unable_to_provide"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "media_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Media Id"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "captured_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Captured At"
+    },
+    "farm_id": {
+      "format": "uuid",
+      "title": "Farm Id",
+      "type": "string"
+    },
+    "palm_id": {
+      "format": "uuid",
+      "title": "Palm Id",
+      "type": "string"
+    },
+    "case_id": {
+      "format": "uuid",
+      "title": "Case Id",
+      "type": "string"
+    },
+    "media": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MediaRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "status": {
+      "enum": [
+        "pending_delivery",
+        "delivered",
+        "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "submitted_at": {
+      "format": "date-time",
+      "title": "Submitted At",
+      "type": "string"
+    },
+    "delivered_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Delivered At"
+    },
+    "delivery_attempts": {
+      "default": 0,
+      "title": "Delivery Attempts",
+      "type": "integer"
+    },
+    "last_delivery_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Delivery Error"
+    },
+    "rejection_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rejection Reason"
+    }
+  },
+  "required": [
+    "submission_id",
+    "request_id",
+    "kind",
+    "farm_id",
+    "palm_id",
+    "case_id",
+    "status",
+    "submitted_at"
+  ],
+  "title": "SubmissionRecord",
+  "type": "object"
+}

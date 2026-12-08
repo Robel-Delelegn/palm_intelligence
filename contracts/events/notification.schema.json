@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "NotificationDestination": {
+      "additionalProperties": false,
+      "description": "Where the app should take the farmer when the notification is opened.",
+      "properties": {
+        "farm_id": {
+          "format": "uuid",
+          "title": "Farm Id",
+          "type": "string"
+        },
+        "palm_id": {
+          "format": "uuid",
+          "title": "Palm Id",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "message_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Id"
+        }
+      },
+      "required": [
+        "farm_id",
+        "palm_id",
+        "case_id"
+      ],
+      "title": "NotificationDestination",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "notification_id": {
+      "format": "uuid",
+      "title": "Notification Id",
+      "type": "string"
+    },
+    "recipient": {
+      "const": "farmer",
+      "default": "farmer",
+      "title": "Recipient",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "evidence_requested",
+        "finding_recorded",
+        "investigator_reply"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "body": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+    },
+    "destination": {
+      "$ref": "#/$defs/NotificationDestination"
+    },
+    "source_key": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source Key",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "read_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Read At"
+    }
+  },
+  "required": [
+    "notification_id",
+    "kind",
+    "title",
+    "body",
+    "destination",
+    "source_key",
+    "created_at"
+  ],
+  "title": "Notification",
+  "type": "object"
+}

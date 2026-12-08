@@ -48,7 +48,7 @@ flag ─► opened ─► evaluating ─► awaiting_farmer ──(evidence)─�
 | `GET /v1/farms/{farm_id}/cases`      | Case summaries, newest first                                                   |
 | `POST /v1/farms/{farm_id}/cases/sync` | Deliver the farm's saved flags again and resume owed evaluations; safe to repeat |
 | `GET /v1/cases/{case_id}`            | Full case: context, requests, evidence, findings, history                      |
-| `POST /v1/cases/{case_id}/evidence`  | Submit evidence for an open request (temporary intake until Module 6 owns it) |
+| `POST /v1/cases/{case_id}/evidence`  | Direct evidence intake for operators and tests; farmers submit through Module 6 |
 | `POST /v1/cases/{case_id}/resume`    | Finish an evaluation left owed by a failure or crash; safe to repeat          |
 | `POST /v1/cases/{case_id}/resolve`   | Close the case; requires `expected_revision`                                   |
 
@@ -63,7 +63,7 @@ Contracts: [investigation case](../../../../contracts/events/investigation-case.
 | Module 4 → investigation             | Existing [flag event](../../../../contracts/events/palm-flagged.schema.json), delivered from the screening outbox by `sync_flags` after each HTTP screening run, by `palm sync-cases` or by the sync route. |
 | Modules 1–3 → investigation          | Palm identity, geometry, measurement quality and acquisition context through `ServiceContextReader`.                                                                                     |
 | Investigation → Module 6             | `EvidenceRequest` records (ID, accepted kinds, instructions, reason) on each case. Module 6 delivers them and stores media.                                                              |
-| Module 6 → investigation             | `EvidenceSubmission` with `submission_id`, `request_id` and a `media_reference` to the saved photo. Module 6 calls `InvestigationService.submit_evidence` after committing the media.     |
+| Module 6 → investigation             | `EvidenceSubmission` with `submission_id`, `request_id` and `media_reference: "media:<media_id>"`. Module 6 calls `submit_evidence` from its outbox after committing the submission (implemented). Replies go back through `InteractionService.post_reply`. |
 | Investigation → frontend             | Case summaries and full cases from the routes above.                                                                                                                                    |
 | Knowledge collection → investigation | Reviewed source passages with citation metadata, for the model-backed investigator.                                                                                                     |
 

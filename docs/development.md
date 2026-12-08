@@ -72,6 +72,7 @@ uv run palm import-imagery /absolute/path/to/manifest.json
 uv run palm process-farm FARM_UUID --acquisition ACQUISITION_UUID
 uv run palm screen-farm FARM_UUID --profile /absolute/path/to/profile.json
 uv run palm sync-cases --farm FARM_UUID
+uv run palm clean-media
 ```
 
-The import prints the acquisition ID. Use verified calibration metadata and a source-matched profile. See [measurement methodology](measurements.md) and the [manifest template](../contracts/examples/imagery-manifest.template.json).
+`sync-cases` also retries pending farmer evidence and creates notifications. `clean-media` removes stored photos that have no record; run it while the server is stopped. Photos are stored under `PALM_MEDIA_DIRECTORY` (default `data/local/media`). The import prints the acquisition ID. Use verified calibration metadata and a source-matched profile. See [measurement methodology](measurements.md) and the [manifest template](../contracts/examples/imagery-manifest.template.json).

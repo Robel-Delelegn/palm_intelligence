@@ -1,6 +1,6 @@
 # Photo evidence
 
-**Status:** to build with [Module 6](../../../backend/app/modules/farmer_interaction/README.md). Upload/retrieval endpoints are still planned.
+**Status:** to build with [Module 6](../../../backend/app/modules/farmer_interaction/README.md). The backend endpoints exist: upload with `POST /v1/farms/{farm_id}/cases/{case_id}/requests/{request_id}/photos` (raw image body), submit with `POST …/cases/{case_id}/submissions`, list with `GET …/submissions`, and read with `GET /v1/farms/{farm_id}/media/{media_id}`. The proxy still needs these routes, including a binary pass-through.
 
 ## Why this feature exists
 

@@ -4,7 +4,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 
-from app.investigation import sync_flags
 from app.modules.investigation_agent.schemas.records import (
     CaseSummary,
     EvidenceSubmission,
@@ -24,11 +23,10 @@ def list_cases(farm_id: UUID, request: Request):
 
 @router.post("/farms/{farm_id}/cases/sync", response_model=SyncResult)
 def sync_cases(farm_id: UUID, request: Request):
-    """Open or update cases from this farm's saved screening flags. Safe to repeat."""
+    """Open or update cases from this farm's saved screening flags, then retry pending farmer
+    submissions and create notifications. Safe to repeat."""
     request.app.state.registration_service.get_farm(farm_id)
-    return sync_flags(
-        request.app.state.investigation_service, request.app.state.screening_service, farm_id
-    )
+    return request.app.state.sync_cases(farm_id)
 
 
 @router.get("/cases/{case_id}", response_model=InvestigationCase)

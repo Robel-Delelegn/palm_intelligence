@@ -2,7 +2,7 @@
 
 A farmer web app for monitoring date palms in Al Dhafra using imagery, field evidence and AI.
 
-**Modules 1–4 have working prototypes. Module 5 has a working case workflow with a placeholder investigator; Module 6 is the main remaining work.** Current RGB measurements and screening are experimental; validation with real multispectral imagery remains open.
+**Modules 1–4 have working prototypes. Module 5 has a working case workflow with a placeholder investigator. Module 6 has a working backend for photo evidence, conversations and notifications; its farmer views are the main remaining work.** Current RGB measurements and screening are experimental; validation with real multispectral imagery remains open.
 
 | Module                                                                    | Status   | Responsibility                                      |
 | ------------------------------------------------------------------------- | -------- | --------------------------------------------------- |
@@ -11,7 +11,7 @@ A farmer web app for monitoring date palms in Al Dhafra using imagery, field evi
 | [3. Spectral analysis](backend/app/modules/spectral_analysis/README.md)   | Working  | NDVI, NDRE, GNDVI and SAVI measurements             |
 | [4. Screening](backend/app/modules/health_screening/README.md)            | Working  | Inspection priorities and rule evidence             |
 | [5. AI investigation](backend/app/modules/investigation_agent/README.md)  | Workflow | Cases, evidence requests, findings and next actions |
-| [6. Farmer interaction](backend/app/modules/farmer_interaction/README.md) | To build | Photos, conversations and notifications             |
+| [6. Farmer interaction](backend/app/modules/farmer_interaction/README.md) | Backend  | Photos, conversations and notifications             |
 
 Each module README explains why it exists, what remains to build, its inputs/outputs and how to verify the connection to neighboring systems. Choose any module and tell the group which one you are working on. [Frontend features](frontend/features/README.md) and [agricultural knowledge](knowledge/README.md) also need contributors.
 

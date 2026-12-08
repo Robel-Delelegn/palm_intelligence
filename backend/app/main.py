@@ -1,4 +1,5 @@
-"""Application assembly. Registration, palm measurements, screening and investigations."""
+"""Application assembly. Registration, palm measurements, screening, investigations and
+farmer interaction."""
 
 from contextlib import asynccontextmanager
 
@@ -10,11 +11,21 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.analysis import AnalysisBusy, AnalysisService
 from app.core.config import Settings
 from app.database.connection import build_engine
-from app.investigation import build_investigation_service, sync_flags
+from app.interaction import build_interaction_service, sync_farm
+from app.investigation import build_investigation_service
 from app.modules.farm_registration.api.routes import router
 from app.modules.farm_registration.repositories.interface import ImportConflict
 from app.modules.farm_registration.repositories.sql import SqlRegistrationRepository
 from app.modules.farm_registration.services.registration import FarmNotFound, RegistrationService
+from app.modules.farmer_interaction.api.routes import router as interaction_router
+from app.modules.farmer_interaction.services.interaction import (
+    CaseUnavailable,
+    InteractionConflict,
+    InteractionRejected,
+    MediaNotFound,
+    NotificationNotFound,
+)
+from app.modules.farmer_interaction.services.photos import PhotoInvalid, PhotoTooLarge
 from app.modules.health_screening.api.routes import router as screening_router
 from app.modules.investigation_agent.api.routes import router as investigation_router
 from app.modules.investigation_agent.repositories.interface import CaseConflict
@@ -47,11 +58,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.investigation_service = build_investigation_service(
             engine, application.state.registration_service, application.state.analysis_service
         )
-        application.state.deliver_flags = lambda farm_id: sync_flags(
+        application.state.interaction_service = build_interaction_service(
+            engine, application.state.investigation_service, settings.media_root
+        )
+        # Flags → cases, then pending farmer submissions and notifications. Safe to repeat.
+        application.state.sync_cases = lambda farm_id: sync_farm(
             application.state.investigation_service,
             application.state.screening_service,
+            application.state.interaction_service,
             farm_id,
         )
+        application.state.deliver_flags = application.state.sync_cases
         try:
             yield
         finally:
@@ -63,7 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
         description=(
             "Local development API for farm registration, palm measurements, screening "
-            "and investigations. "
+            "investigations and farmer interaction. "
             "Authentication and farm access controls are not implemented yet; loopback use only."
         ),
     )
@@ -71,6 +88,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(analysis_router)
     application.include_router(screening_router)
     application.include_router(investigation_router)
+    application.include_router(interaction_router)
+
+    @application.exception_handler(CaseUnavailable)
+    async def case_unavailable(_request: Request, _exception: CaseUnavailable):
+        return JSONResponse(status_code=404, content={"detail": "Case not found"})
+
+    @application.exception_handler(MediaNotFound)
+    async def media_not_found(_request: Request, _exception: MediaNotFound):
+        return JSONResponse(status_code=404, content={"detail": "Photo not found"})
+
+    @application.exception_handler(NotificationNotFound)
+    async def notification_not_found(_request: Request, _exception: NotificationNotFound):
+        return JSONResponse(status_code=404, content={"detail": "Notification not found"})
+
+    @application.exception_handler(InteractionRejected)
+    async def interaction_rejected(_request: Request, exception: InteractionRejected):
+        return JSONResponse(status_code=422, content={"detail": str(exception)})
+
+    @application.exception_handler(InteractionConflict)
+    async def interaction_conflict(_request: Request, exception: InteractionConflict):
+        return JSONResponse(status_code=409, content={"detail": str(exception)})
+
+    @application.exception_handler(PhotoTooLarge)
+    async def photo_too_large(_request: Request, exception: PhotoTooLarge):
+        return JSONResponse(status_code=413, content={"detail": str(exception)})
+
+    @application.exception_handler(PhotoInvalid)
+    async def photo_invalid(_request: Request, exception: PhotoInvalid):
+        return JSONResponse(status_code=422, content={"detail": str(exception)})
 
     @application.exception_handler(CaseNotFound)
     async def case_not_found(_request: Request, _exception: CaseNotFound):

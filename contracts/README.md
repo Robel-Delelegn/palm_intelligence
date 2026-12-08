@@ -6,23 +6,17 @@ Independent modules must agree on what their records mean. Shared schemas and ex
 
 ## Existing contracts
 
-- [OpenAPI](http/openapi.json): implemented registration, analysis and screening HTTP operations.
+- [OpenAPI](http/openapi.json): implemented registration, analysis, screening, investigation and farmer-interaction HTTP operations.
 - [Farm fixture](examples/synthetic-farm.json), [location fixture](examples/provided-location-demo.json) and [import schema](examples/farm-import.schema.json): shared registration examples.
 - [Imagery manifest](examples/imagery-manifest.template.json) and [schema](examples/imagery-import.schema.json): acquisition metadata for Module 2; template values require verified delivery information.
 - [Screening schema](examples/screening-profile.schema.json) and [RGB profile](examples/rgb-screening-profile.json): Module 4 rules; the RGB thresholds are experimental.
 - [Flag event](events/palm-flagged.schema.json): Module 4’s saved handoff record, with source observation, profile, evidence and experimental provenance.
+- [Investigation case](events/investigation-case.schema.json), [example](examples/investigation-case.example.json) and [evidence submission](events/evidence-submission.schema.json): Module 5’s case, its requests and findings, and the evidence it accepts.
+- [Farmer submission](events/farmer-submission.schema.json), [conversation message](events/conversation-message.schema.json) and [notification](events/notification.schema.json): Module 6’s saved evidence (with media metadata and delivery status), case messages and in-app notifications.
 
-## What to add next and who uses it
+## What to add next
 
-These are proposed records, not existing endpoints. Agree on their fields and examples with both sides before integration.
-
-| Contract                            | Producer → consumer                                   | Information to agree                                                                                                |
-| ----------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Case and finding                    | Module 5 → investigation UI                           | Case/farm/palm identity, source flag/observation, status, requests, evidence references and next action.            |
-| Evidence request                    | Module 5 → Module 6 and evidence UI                   | Request/case identity, instructions, requested evidence and request state.                                          |
-| Saved evidence and submission event | Module 6 → Module 5 and evidence UI                   | Submission/event identity, case/request/palm references, media access, capture/submission times and retry behavior. |
-| Conversation message                | Module 6 ↔ conversation UI; Module 5 supplies replies | Case identity, server-assigned sender, ordering, content/evidence references and retry identity.                    |
-| Notification                        | Module 6 → notification UI                            | Recipient, source event, destination, kind and read state.                                                          |
+The case, evidence, message and notification contracts above have runtime producers and tests. Their field and route names are still proposals that frontend contributors should confirm while building the views. Add small example payloads for the Module 6 records when the first view consumes them.
 
 Create small synthetic examples so each side can test independently. Distinguish unknown dates and insufficient data from valid values, and preserve experimental provenance across boundaries.
 

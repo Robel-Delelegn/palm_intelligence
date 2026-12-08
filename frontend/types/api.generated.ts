@@ -154,7 +154,8 @@ export interface paths {
         put?: never;
         /**
          * Sync Cases
-         * @description Open or update cases from this farm's saved screening flags. Safe to repeat.
+         * @description Open or update cases from this farm's saved screening flags, then retry pending farmer
+         *     submissions and create notifications. Safe to repeat.
          */
         post: operations["sync_cases_v1_farms__farm_id__cases_sync_post"];
         delete?: never;
@@ -231,6 +232,124 @@ export interface paths {
         put?: never;
         /** Resolve Case */
         post: operations["resolve_case_v1_cases__case_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/cases/{case_id}/requests/{request_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Photo
+         * @description Save a photo for an open request. Re-sending the same bytes returns the saved
+         *     record (200). The photo becomes evidence only once it is submitted.
+         */
+        post: operations["upload_photo_v1_farms__farm_id__cases__case_id__requests__request_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Photo */
+        get: operations["read_photo_v1_farms__farm_id__media__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/cases/{case_id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Submissions */
+        get: operations["list_submissions_v1_farms__farm_id__cases__case_id__submissions_get"];
+        put?: never;
+        /**
+         * Submit Evidence
+         * @description Save evidence and hand it to the investigation. Retrying with the same
+         *     `submission_id` and content returns the saved record without a duplicate.
+         */
+        post: operations["submit_evidence_v1_farms__farm_id__cases__case_id__submissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/cases/{case_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Messages */
+        get: operations["list_messages_v1_farms__farm_id__cases__case_id__messages_get"];
+        put?: never;
+        /**
+         * Post Message
+         * @description Save a farmer message. Retrying with the same `message_id` and body is safe.
+         */
+        post: operations["post_message_v1_farms__farm_id__cases__case_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notifications */
+        get: operations["list_notifications_v1_farms__farm_id__notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/{farm_id}/notifications/{notification_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Notification Read
+         * @description Idempotent: the first read time is kept.
+         */
+        post: operations["mark_notification_read_v1_farms__farm_id__notifications__notification_id__read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -822,6 +941,170 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * MediaRecord
+         * @description A validated photo saved for one open request of one case.
+         */
+        MediaRecord: {
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            /** Size Bytes */
+            size_bytes: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** Message */
+        Message: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /** Sequence */
+            sequence: number;
+            /**
+             * Sender Role
+             * @enum {string}
+             */
+            sender_role: "farmer" | "investigator";
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MessageCreate
+         * @description A farmer message. `message_id` is chosen by the app and reused on retry.
+         */
+        MessageCreate: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Body */
+            body: string;
+        };
+        /** Notification */
+        Notification: {
+            /**
+             * Notification Id
+             * Format: uuid
+             */
+            notification_id: string;
+            /**
+             * Recipient
+             * @default farmer
+             * @constant
+             */
+            recipient: "farmer";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence_requested" | "finding_recorded" | "investigator_reply";
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            destination: components["schemas"]["NotificationDestination"];
+            /** Source Key */
+            source_key: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read At */
+            read_at?: string | null;
+        };
+        /**
+         * NotificationDestination
+         * @description Where the app should take the farmer when the notification is opened.
+         */
+        NotificationDestination: {
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            /** Request Id */
+            request_id?: string | null;
+            /** Message Id */
+            message_id?: string | null;
+        };
+        /** NotificationList */
+        NotificationList: {
+            /** Items */
+            items: components["schemas"]["Notification"][];
+            /** Unread Count */
+            unread_count: number;
+        };
         /** ObservationQuality */
         ObservationQuality: {
             /**
@@ -1242,6 +1525,98 @@ export interface components {
             maximum: number;
             /** Count */
             count: number;
+        };
+        /**
+         * SubmissionCreate
+         * @description What the farmer app sends. `submission_id` is chosen by the app and reused on retry.
+         */
+        SubmissionCreate: {
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "photo" | "observation" | "unable_to_provide";
+            /** Media Id */
+            media_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Captured At */
+            captured_at?: string | null;
+        };
+        /**
+         * SubmissionRecord
+         * @description Saved evidence. `delivered` means the investigation accepted it, not that the request
+         *     is satisfied; `rejected` is final and carries the investigation's reason.
+         */
+        SubmissionRecord: {
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "photo" | "observation" | "unable_to_provide";
+            /** Media Id */
+            media_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Captured At */
+            captured_at?: string | null;
+            /**
+             * Farm Id
+             * Format: uuid
+             */
+            farm_id: string;
+            /**
+             * Palm Id
+             * Format: uuid
+             */
+            palm_id: string;
+            /**
+             * Case Id
+             * Format: uuid
+             */
+            case_id: string;
+            media?: components["schemas"]["MediaRecord"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_delivery" | "delivered" | "rejected";
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Delivered At */
+            delivered_at?: string | null;
+            /**
+             * Delivery Attempts
+             * @default 0
+             */
+            delivery_attempts: number;
+            /** Last Delivery Error */
+            last_delivery_error?: string | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
         };
         /** SyncResult */
         SyncResult: {
@@ -1830,6 +2205,292 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvestigationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_photo_v1_farms__farm_id__cases__case_id__requests__request_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                case_id: string;
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Same photo already saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRecord"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo_v1_farms__farm_id__media__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_submissions_v1_farms__farm_id__cases__case_id__submissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_evidence_v1_farms__farm_id__cases__case_id__submissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_v1_farms__farm_id__cases__case_id__messages_get: {
+        parameters: {
+            query?: {
+                /** @description Only messages after this sequence */
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                farm_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_message_v1_farms__farm_id__cases__case_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notifications_v1_farms__farm_id__notifications_get: {
+        parameters: {
+            query?: {
+                unread_only?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                farm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_notification_read_v1_farms__farm_id__notifications__notification_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"];
                 };
             };
             /** @description Validation Error */

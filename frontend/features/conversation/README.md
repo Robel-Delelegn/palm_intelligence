@@ -1,6 +1,6 @@
 # Case conversation
 
-**Status:** to build. Message storage belongs to [Module 6](../../../backend/app/modules/farmer_interaction/README.md); investigator responses originate in Module 5.
+**Status:** to build. Message storage belongs to [Module 6](../../../backend/app/modules/farmer_interaction/README.md), which already provides `GET`/`POST /v1/farms/{farm_id}/cases/{case_id}/messages` (server-assigned `sequence` and `sender_role`, retry by `message_id`). Investigator replies originate in Module 5. The proxy still needs these routes.
 
 ## Why this feature exists
 

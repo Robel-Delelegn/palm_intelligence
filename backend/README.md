@@ -1,6 +1,6 @@
 # Backend
 
-FastAPI with local SQLite persistence. Registration, image processing, index calculation, experimental screening and the investigation case workflow work; the model-backed investigator and farmer interaction remain to be built.
+FastAPI with local SQLite persistence. Registration, image processing, index calculation, experimental screening and the investigation case workflow, OpenAI photo investigation and farmer interaction are implemented. OpenAI review requires a key in `backend/.env`; missing keys or provider failures leave evidence pending for retry.
 
 ## How it fits together
 

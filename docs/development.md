@@ -11,7 +11,7 @@ uv run palm init-db
 uv run palm serve
 ```
 
-API documentation: <http://127.0.0.1:8000/docs>. The backend reads environment variables; `.env.example` is a reference, not an automatically loaded file. `init-db` creates missing tables; it does not migrate existing schemas.
+API documentation: <http://127.0.0.1:8000/docs>. The backend automatically reads `backend/.env`; existing shell variables take precedence. Copy `backend/.env.example` there and set `OPENAI_API_KEY` for photo investigation. The key stays on the server and `.env` is ignored by Git. `PALM_INVESTIGATOR=openai` is the default; `OPENAI_MODEL` defaults to `gpt-4.1-mini` and can be changed to another vision/structured-output model. Restart the backend after changing these values. Without a key, evidence is saved and review stays pending; there is no automatic fake answer. Use `PALM_INVESTIGATOR=fake` explicitly for offline tests. `init-db` creates missing tables; it does not migrate existing schemas.
 
 ## Frontend
 
@@ -76,3 +76,22 @@ uv run palm clean-media
 ```
 
 `sync-cases` also retries pending farmer evidence and creates notifications. `clean-media` removes stored photos that have no record; run it while the server is stopped. Photos are stored under `PALM_MEDIA_DIRECTORY` (default `data/local/media`). The import prints the acquisition ID. Use verified calibration metadata and a source-matched profile. See [measurement methodology](measurements.md) and the [manifest template](../contracts/examples/imagery-manifest.template.json).
+
+## Care frontend integration checks
+
+These checks mutate cases, so use an isolated database. From the repository root, seed a **new** temporary directory (the script refuses an existing one):
+
+```sh
+PYTHONPATH=backend backend/.venv/bin/python frontend/tests/seed-care.py /tmp/palm-care-test
+```
+
+Start a backend on port 8001 with `PALM_INVESTIGATOR=fake`, `PALM_DATABASE_URL=sqlite:////tmp/palm-care-test/palm.db`, `PALM_IMAGERY_DIRECTORY=/tmp/palm-care-test/analysis` and `PALM_MEDIA_DIRECTORY=/tmp/palm-care-test/media`. Start the frontend on port 3001 with `PALM_API_URL=http://127.0.0.1:8001`. Then, from the repository root:
+
+```sh
+PALM_TEST_URL=http://127.0.0.1:3001 PALM_CARE_FIXTURE=/tmp/palm-care-test/fixture.json npm run test:care --prefix frontend
+PALM_TEST_URL=http://127.0.0.1:3001 npm run test:integration --prefix frontend
+```
+
+Seed a fresh directory for another mutating test run. The care checks exercise the real Next.js proxy and backend: route/origin restrictions, cross-farm isolation, invalid and oversized photos, binary round-trip, evidence/message deduplication, findings, revision conflicts, resolution and notification read state. The test farm is clearly named and exists only in the temporary database.
+
+In the browser, verify desktop and mobile case navigation, photo selection, notes, unavailable evidence, saved history after reload, retry after stopping/restarting the test backend, notification navigation, dialog keyboard behavior and the link back to the palm map. The application URL remembers the current farm and case. Unsent file selections need re-selection after reload; notes and pending retry payloads remain in session storage.

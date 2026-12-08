@@ -28,7 +28,7 @@ def flagged_app(service, database_url, farm_document, tmp_path, monkeypatch):
     build_investigation_service(engine, None, None).initialize()
     rgb = np.broadcast_to(np.array([51, 102, 204], dtype=np.uint8), (256, 256, 3))
     monkeypatch.setattr(rgb_map, "fetch_tile", lambda *args: rgb)
-    settings = Settings(database_url, tmp_path / "analysis")
+    settings = Settings(database_url, tmp_path / "analysis", investigator_provider="fake")
     with TestClient(create_app(settings)) as client:
         farm = f"/v1/farms/{registration.farm.farm_id}"
         assert client.post(f"{farm}/analysis", json={}).status_code == 200

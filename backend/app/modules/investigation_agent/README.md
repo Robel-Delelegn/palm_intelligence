@@ -1,6 +1,6 @@
 # Module 5 — AI Investigation
 
-**Status:** workflow working with a placeholder investigator. Cases, evidence requests, pause/resume, findings, history and the HTTP API exist and are tested. The model-backed investigator, knowledge retrieval and durable background jobs remain to build.
+**Status:** case workflow and OpenAI vision adapter implemented. The adapter reads actual saved photos, notes and the current flag snapshot, then returns a validated request, recommendation or escalation. A backend API key is required; live model quality still needs evaluation with real farm photos. Knowledge retrieval and durable background jobs remain to build.
 
 ## Why this module exists
 
@@ -36,6 +36,7 @@ flag ─► opened ─► evaluating ─► awaiting_farmer ──(evidence)─�
 
 - [schemas/records.py](schemas/records.py): case, request, evidence, finding, history and investigator-decision contracts; state transition table.
 - [services/workflow.py](services/workflow.py): `InvestigationService`, the whole workflow.
+- [services/openai_investigator.py](services/openai_investigator.py): OpenAI Responses API, image inputs, strict decision schema and safe provider failures. The application composition verifies photo ownership through Module 6; photo copies sent to OpenAI have metadata removed and are capped at 2048 pixels per side. Responses use `store: false`.
 - [services/investigator.py](services/investigator.py): the `Investigator` boundary and `FakeInvestigator`, which exercises every branch deterministically and never inspects photo content.
 - [repositories/](repositories/): `SqlCaseRepository` (tables `investigation_cases`, `investigation_case_flags`, `investigation_case_submissions`) and `MemoryCaseRepository` for tests and fakes.
 - [api/routes.py](api/routes.py): HTTP routes.
@@ -43,14 +44,14 @@ flag ─► opened ─► evaluating ─► awaiting_farmer ──(evidence)─�
 
 ## API
 
-| Route                                | Purpose                                                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `GET /v1/farms/{farm_id}/cases`      | Case summaries, newest first                                                   |
+| Route                                 | Purpose                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /v1/farms/{farm_id}/cases`       | Case summaries, newest first                                                     |
 | `POST /v1/farms/{farm_id}/cases/sync` | Deliver the farm's saved flags again and resume owed evaluations; safe to repeat |
-| `GET /v1/cases/{case_id}`            | Full case: context, requests, evidence, findings, history                      |
-| `POST /v1/cases/{case_id}/evidence`  | Direct evidence intake for operators and tests; farmers submit through Module 6 |
-| `POST /v1/cases/{case_id}/resume`    | Finish an evaluation left owed by a failure or crash; safe to repeat          |
-| `POST /v1/cases/{case_id}/resolve`   | Close the case; requires `expected_revision`                                   |
+| `GET /v1/cases/{case_id}`             | Full case: context, requests, evidence, findings, history                        |
+| `POST /v1/cases/{case_id}/evidence`   | Direct evidence intake for operators and tests; farmers submit through Module 6  |
+| `POST /v1/cases/{case_id}/resume`     | Finish an evaluation left owed by a failure or crash; safe to repeat             |
+| `POST /v1/cases/{case_id}/resolve`    | Close the case; requires `expected_revision`                                     |
 
 Errors: 404 unknown case or farm, 409 revision or identity conflict, 422 evidence that does not match an open request of the case. CLI: `uv run palm sync-cases [--farm FARM_UUID]`.
 
@@ -58,27 +59,32 @@ Contracts: [investigation case](../../../../contracts/events/investigation-case.
 
 ## How it connects
 
-| Source or consumer                   | Shared information and responsibility                                                                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Module 4 → investigation             | Existing [flag event](../../../../contracts/events/palm-flagged.schema.json), delivered from the screening outbox by `sync_flags` after each HTTP screening run, by `palm sync-cases` or by the sync route. |
-| Modules 1–3 → investigation          | Palm identity, geometry, measurement quality and acquisition context through `ServiceContextReader`.                                                                                     |
-| Investigation → Module 6             | `EvidenceRequest` records (ID, accepted kinds, instructions, reason) on each case. Module 6 delivers them and stores media.                                                              |
+| Source or consumer                   | Shared information and responsibility                                                                                                                                                                                                                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Module 4 → investigation             | Existing [flag event](../../../../contracts/events/palm-flagged.schema.json), delivered from the screening outbox by `sync_flags` after each HTTP screening run, by `palm sync-cases` or by the sync route.                                                 |
+| Modules 1–3 → investigation          | Palm identity, geometry, measurement quality and acquisition context through `ServiceContextReader`.                                                                                                                                                        |
+| Investigation → Module 6             | `EvidenceRequest` records (ID, accepted kinds, instructions, reason) on each case. Module 6 delivers them and stores media.                                                                                                                                 |
 | Module 6 → investigation             | `EvidenceSubmission` with `submission_id`, `request_id` and `media_reference: "media:<media_id>"`. Module 6 calls `submit_evidence` from its outbox after committing the submission (implemented). Replies go back through `InteractionService.post_reply`. |
-| Investigation → frontend             | Case summaries and full cases from the routes above.                                                                                                                                    |
-| Knowledge collection → investigation | Reviewed source passages with citation metadata, for the model-backed investigator.                                                                                                     |
+| Investigation → frontend             | Case summaries and full cases from the routes above.                                                                                                                                                                                                        |
+| Knowledge collection → investigation | Reviewed source passages with citation metadata, for the model-backed investigator.                                                                                                                                                                         |
 
 This module owns cases, request definitions and conclusions. Module 6 owns submitted media, messages and notifications. Acquisition, capture (`captured_at`) and submission (`submitted_at`) dates are stored separately.
 
 ## What remains
 
-1. **Model-backed investigator.** Implement `Investigator.decide(case) -> InvestigatorDecision` with a provider adapter and reviewed knowledge passages. The service already validates output, bounds attempts and requests, and records failures; keep tools case-scoped.
+1. **Grounding and model evaluation.** Add reviewed agronomic knowledge passages and evaluate model findings on labelled palm photos. The OpenAI adapter is implemented; it must keep RGB substitutes distinct from infrared data and retain unconfirmed findings. No retrieval or automatic conversation replies are wired yet.
 2. **Background jobs.** The investigator runs inside the request today. Long model calls should move to a durable queue, which can reuse `evaluation_pending` as its work marker. `screen-farm` on the CLI does not deliver flags; run `sync-cases` after it.
 3. **One open case per palm across processes.** In one process this is guaranteed; two server processes delivering different flags for the same palm at the same instant could open two cases. A database constraint would close this if the app ever runs multi-process.
-4. **Frontend.** The case list and case detail are built ([investigation UI](../../../../frontend/features/investigations/README.md)). The evidence form that answers requests is still to build.
-5. **Agree names.** State and route names above are proposals for Module 6 and frontend contributors to confirm.
+   The [investigation UI](../../../../frontend/features/investigations/README.md) now connects the case list, requests, findings, evidence, timeline and resolution to the existing API. Coordinate contract changes with Module 6 and frontend contributors.
 
 ## Verify
 
 From `backend/`: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_investigation_workflow.py tests/test_investigation_api.py`. The workflow tests use the in-memory repository and cover the main flow, duplicate and concurrent delivery, crash recovery, provider failures, cross-process conflicts and evidence validation. The API test runs a real screening flag through SQL and HTTP, including a restart and a failing delivery.
 
 [Investigation UI](../../../../frontend/features/investigations/README.md) · [Module 6](../farmer_interaction/README.md) · [Setup and checks](../../../../docs/development.md)
+
+## Farmer advice
+
+The default model is `gpt-6-luna`, with reasoning effort set to `none` for quick, low-cost replies. Change `OPENAI_MODEL` in `backend/.env` when migrating, then restart the backend. Other models use their own default reasoning settings.
+
+The investigator reads earlier questions and answers before choosing one useful follow-up or a practical recommendation. Written answers are enough when they support the next action; photos are requested only when useful. Advice uses everyday English, keeps possible causes separate from reported facts, and does not treat map colour measurements as a diagnosis. Exact repeated questions are rejected, and the existing three-request limit prevents endless questioning.

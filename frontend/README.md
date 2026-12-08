@@ -1,16 +1,14 @@
 # Farmer web application
 
-**Working:** farm registration, manual palm marking, interactive map, saved measurements and experimental screening.
+**Working:** farm registration, manual palm marking, interactive map, saved measurements, experimental screening, investigation cases, field evidence, conversation and notifications. These share one responsive farmer app.
 
-**Working:** investigation list and case detail at `/farms/{farm_id}/cases`.
+## How it connects
 
-**To build:** photo submission, conversations and notifications. These belong in the existing mobile-friendly app.
+Palm care turns screening flags into a farmer workflow: open a case, answer its request, read findings and record resolution. Module 5 owns investigations; Module 6 stores photos, submissions, messages and notifications. The frontend uses generated types and same-origin proxies. FastAPI owns persistence and investigation decisions.
 
-## What to build and why
+`lib/api/care.ts` and `app/api/care/[...path]/route.ts` connect both modules. The original farm proxy still serves registration, measurements and screening. Case IDs in the URL reopen the saved record; per-case drafts and retry payloads use session storage. Confirmed records stay in the backend.
 
-The next UI should let a farmer open a flagged palm’s case, understand a request, send photos or observations and read the resulting guidance. Case detail comes from Module 5; uploads, conversations and notifications use Module 6. This closes the loop between detecting a possible problem and helping the farmer take action.
-
-Feature components call the same-origin API proxy; FastAPI owns persistence, calculations and model execution. Agree on response examples with the backend contributors, then use replaceable mock readers while the real endpoints are developed. Each [feature guide](features/README.md) explains its incoming context, backend connection and user-visible completion criteria.
+With a backend OpenAI key configured, the investigator analyzes submitted photos and case context. The evidence form supports camera capture and file upload. Farmer messages are stored, but automatic investigator replies require the backend message consumer. Each [feature guide](features/README.md) describes its boundaries and remaining work.
 
 ## Code map
 

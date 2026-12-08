@@ -236,7 +236,7 @@ class SyncResult(Contract):
     unchanged: int = 0
 
 
-# ---- Investigator boundary (fake now, model adapter later) ----
+# ---- Investigator boundary (validated before persistence) ----
 
 
 class RequestSpec(Contract):

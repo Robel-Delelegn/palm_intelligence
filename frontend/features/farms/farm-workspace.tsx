@@ -4,9 +4,9 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
+  HeartPulse,
   Check,
   ChevronDown,
-  ClipboardList,
   Compass,
   FlaskConical,
   HelpCircle,
@@ -27,6 +27,9 @@ import {
   X,
 } from "lucide-react";
 import { PalmMark } from "@/components/palm-art";
+import { CareWorkspace } from "@/features/investigations/care-workspace";
+import { useCare } from "@/features/investigations/use-care";
+import { NotificationCenter } from "@/features/notifications/notification-center";
 import { PalmPanel } from "@/features/palms/palm-panel";
 import {
   getFarmMap,
@@ -46,7 +49,6 @@ import {
 import { FarmRegistration } from "./farm-registration";
 import type { MapHandle, MapView } from "./farm-map";
 import { useScreening } from "@/features/screening/use-screening";
-import { useCases } from "@/features/investigations/use-cases";
 import {
   priorityLabel,
   type PriorityFilter,
@@ -67,14 +69,10 @@ const FarmMap = dynamic(
 
 type LoadState = "loading" | "ready" | "empty" | "error";
 
-/** `/?farm=<id>&palm=<id>` reopens a farm and palm, e.g. from an investigation. Read once. */
-function linkedContext() {
-  if (typeof window === "undefined") return { farm: "", palm: "" };
-  const params = new URLSearchParams(window.location.search);
-  return { farm: params.get("farm") || "", palm: params.get("palm") || "" };
-}
-
 export function FarmWorkspace() {
+  const [section, setSection] = useState<"map" | "care">("map");
+  const [caseNavigation, setCaseNavigation] = useState({ section: "overview" });
+  const [selectedCase, setSelectedCase] = useState<string | null>(null);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [farmId, setFarmId] = useState("");
   const [data, setData] = useState<FarmMapData | null>(null);
@@ -90,15 +88,59 @@ export function FarmWorkspace() {
   const [notice, setNotice] = useState("");
   const [registration, setRegistration] = useState<"new" | "edit" | null>(null);
   const map = useRef<MapHandle>(null);
-  const linked = useRef<{ farm: string; palm: string } | null>(null);
+  const linkedPalm = useRef<{ farm: string; palm: string } | null>(null);
   const help = useRef<HTMLDialogElement>(null);
   const layers = useRef<HTMLDivElement>(null);
   const farm = farms.find((item) => item.farm_id === farmId) || null;
   const palms = useMemo(() => (data ? getPalms(data) : []), [data]);
   const selected = palms.find((palm) => palm.palm_id === selectedId) || null;
   const screening = useScreening(farmId, farm?.revision || 0);
-  // Screening runs deliver flags to investigations, so reload cases after each run.
-  const cases = useCases(farmId, screening.data?.run_id || "");
+  const care = useCare(farmId, screening.data?.run_id);
+  const previousCareFarm = useRef("");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("view") === "care") setSection("care");
+    setSelectedCase(params.get("case"));
+    linkedPalm.current = {
+      farm: params.get("farm") || "",
+      palm: params.get("palm") || "",
+    };
+  }, []);
+  useEffect(() => {
+    if (!farmId) return;
+    if (previousCareFarm.current && previousCareFarm.current !== farmId)
+      setSelectedCase(null);
+    previousCareFarm.current = farmId;
+  }, [farmId]);
+  useEffect(() => {
+    if (!farmId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("farm", farmId);
+    if (section === "care") url.searchParams.set("view", "care");
+    else url.searchParams.delete("view");
+    if (section === "care" && selectedCase)
+      url.searchParams.set("case", selectedCase);
+    else url.searchParams.delete("case");
+    window.history.replaceState(null, "", url);
+  }, [farmId, section, selectedCase]);
+  function openCase(id: string, panel = "overview") {
+    setCaseNavigation({ section: panel });
+    setSelectedCase(id);
+    setSection("care");
+    setMobilePanel(false);
+  }
+  function openPalmCare(palmId: string) {
+    setCaseNavigation({ section: "overview" });
+    const cases = care.cases.filter((item) => item.palm_id === palmId);
+    setSelectedCase(
+      cases.find((item) => item.state !== "resolved")?.case_id ||
+        cases[0]?.case_id ||
+        null,
+    );
+    setSection("care");
+    setMobilePanel(false);
+  }
+
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all");
   const visiblePalmIds = useMemo(
     () =>
@@ -122,7 +164,6 @@ export function FarmWorkspace() {
     const controller = new AbortController();
     setStatus("loading");
     setData(null);
-    linked.current ??= linkedContext();
     listFarms(controller.signal)
       .then((result) => {
         const registered = result.filter((item) => !item.is_synthetic);
@@ -135,14 +176,15 @@ export function FarmWorkspace() {
           setFarmId((current) => {
             let remembered = "";
             try {
-              remembered = localStorage.getItem("palm.active-farm") || "";
+              remembered =
+                new URLSearchParams(window.location.search).get("farm") ||
+                localStorage.getItem("palm.active-farm") ||
+                "";
             } catch {
               /* Storage can be disabled. */
             }
-            const requested = linked.current?.farm;
             return (
               registered.find((item) => item.farm_id === current) ||
-              registered.find((item) => item.farm_id === requested) ||
               registered.find((item) => item.farm_id === remembered) ||
               registered[0]
             ).farm_id;
@@ -172,16 +214,16 @@ export function FarmWorkspace() {
       .then((result) => {
         setData(result);
         setStatus("ready");
-        const link = linked.current;
+        const link = linkedPalm.current;
         if (link?.farm === farmId) {
-          linked.current = { farm: "", palm: "" };
-          if (getPalms(result).some((item) => item.palm_id === link.palm)) {
+          linkedPalm.current = null;
+          if (getPalms(result).some((palm) => palm.palm_id === link.palm)) {
             setSelectedId(link.palm);
             setMobilePanel(true);
           }
-          // The farm is remembered from here on; a clean address bar keeps a later
-          // reload from overriding the farmer's next choice.
-          window.history.replaceState(null, "", window.location.pathname);
+          const url = new URL(window.location.href);
+          url.searchParams.delete("palm");
+          window.history.replaceState(null, "", url);
         }
       })
       .catch((error) => {
@@ -233,6 +275,7 @@ export function FarmWorkspace() {
   }, []);
 
   function openDirectory() {
+    setSection("map");
     setSelectedId(null);
     setMobilePanel(true);
     document
@@ -251,8 +294,9 @@ export function FarmWorkspace() {
         </a>
         <div className="rail-main">
           <button
-            className="rail-button active"
+            className={`rail-button ${section === "map" ? "active" : ""}`}
             onClick={() => {
+              setSection("map");
               map.current?.fit();
               setMobilePanel(false);
             }}
@@ -270,21 +314,18 @@ export function FarmWorkspace() {
             <TreePalm size={22} />
             <span>Palms</span>
           </button>
-          {farmId && (
-            <a
-              className="rail-button"
-              href={`/farms/${farmId}/cases`}
-              aria-label={`Investigations${cases.openCount ? `, ${cases.openCount} open` : ""}`}
-            >
-              <ClipboardList size={22} />
-              <span>Cases</span>
-              {cases.openCount > 0 && (
-                <i className="rail-count" aria-hidden="true">
-                  {cases.openCount}
-                </i>
-              )}
-            </a>
-          )}
+          <button
+            className={`rail-button ${section === "care" ? "active" : ""}`}
+            onClick={() => {
+              setSection("care");
+              setMobilePanel(false);
+            }}
+            disabled={!farmId}
+            aria-label="Palm care"
+          >
+            <HeartPulse size={22} />
+            <span>Care</span>
+          </button>
         </div>
         <div className="rail-bottom">
           <button
@@ -308,9 +349,10 @@ export function FarmWorkspace() {
           <div className="topbar-breadcrumb">
             <span>Workspace</span>
             <span className="breadcrumb-slash">/</span>
-            <strong>Farm explorer</strong>
+            <strong>{section === "map" ? "Farm explorer" : "Palm care"}</strong>
           </div>
           <div className="topbar-actions">
+            <NotificationCenter farmId={farmId} care={care} onOpen={openCase} />
             {farm?.is_synthetic && (
               <button className="demo-pill" onClick={() => setHelpOpen(true)}>
                 <FlaskConical size={14} /> Demo layout
@@ -328,9 +370,21 @@ export function FarmWorkspace() {
         <main id="farm-workspace" className="workspace">
           <section className="workspace-heading">
             <div>
-              <span className="eyebrow">A CLOSER CONNECTION TO YOUR LAND</span>
+              <span className="eyebrow">
+                {section === "map"
+                  ? "A CLOSER CONNECTION TO YOUR LAND"
+                  : "OBSERVE. UNDERSTAND. CARE."}
+              </span>
               <h1>
-                Your farm, <em>in focus.</em>
+                {section === "map" ? (
+                  <>
+                    Your farm, <em>in focus.</em>
+                  </>
+                ) : (
+                  <>
+                    A little closer. <em>A little clearer.</em>
+                  </>
+                )}
               </h1>
             </div>
             <div className="workspace-heading-actions">
@@ -363,17 +417,6 @@ export function FarmWorkspace() {
                   <Pencil size={16} /> Edit palms
                 </button>
               )}
-              {farm && cases.cases.length > 0 && (
-                <a
-                  className="button compact-button cases-heading-link"
-                  href={`/farms/${farm.farm_id}/cases`}
-                >
-                  <ClipboardList size={16} /> Cases
-                  {cases.openCount > 0 && (
-                    <span className="button-count">{cases.openCount}</span>
-                  )}
-                </a>
-              )}
               <button
                 className="button primary compact-button"
                 onClick={() => setRegistration("new")}
@@ -390,7 +433,55 @@ export function FarmWorkspace() {
               </button>
             </div>
           </section>
-          {status === "ready" && farm && data ? (
+          <div
+            className="workspace-switch"
+            role="group"
+            aria-label="Workspace view"
+          >
+            <button
+              aria-pressed={section === "map"}
+              onClick={() => setSection("map")}
+            >
+              <MapIcon size={16} />
+              Farm explorer
+            </button>
+            <button
+              aria-pressed={section === "care"}
+              disabled={!farmId}
+              onClick={() => {
+                setSection("care");
+                setMobilePanel(false);
+              }}
+            >
+              <HeartPulse size={16} />
+              Palm care
+              {care.cases.filter((c) => c.open_request_count > 0).length >
+                0 && (
+                <b>
+                  {care.cases.filter((c) => c.open_request_count > 0).length}
+                </b>
+              )}
+            </button>
+          </div>
+          {status === "ready" && farm && data && section === "care" ? (
+            <CareWorkspace
+              key={farmId}
+              farmId={farmId}
+              care={care}
+              selectedCase={selectedCase}
+              navigation={caseNavigation}
+              onSelect={(id) => {
+                setCaseNavigation({ section: "overview" });
+                setSelectedCase(id);
+              }}
+              onExplore={() => setSection("map")}
+              onMap={(id) => {
+                setSection("map");
+                setSelectedId(id);
+                setMobilePanel(true);
+              }}
+            />
+          ) : status === "ready" && farm && data ? (
             <section className="map-workspace" aria-label="Farm exploration">
               <div className={`map-card view-${view}`}>
                 <div className="map-stage">
@@ -629,10 +720,10 @@ export function FarmWorkspace() {
                 onCloseMobile={() => setMobilePanel(false)}
                 farmName={farmTitle(farm)}
                 screening={screening}
-                farmId={farm.farm_id}
-                caseFor={(palmId) => cases.byPalm[palmId]}
                 priorityFilter={priorityFilter}
                 onPriorityFilter={changePriority}
+                onOpenCare={openPalmCare}
+                careCases={care.cases}
               />
             </section>
           ) : (

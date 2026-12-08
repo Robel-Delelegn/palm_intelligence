@@ -9,14 +9,15 @@ flowchart LR
     R["1. Registration"] --> P["2. Image processing"]
     P --> V["3. Spectral indices"]
     V --> S["4. Screening"]
-    S -. "flag event" .-> A["5. Investigation"]
-    A -. "request or finding" .-> F["6. Farmer interaction"]
-    F -. "evidence or message" .-> A
-    F -. "photos, conversation, notifications" .-> U["Farmer app"]
-    U -. "submission" .-> F
+    S -- "flag event" --> A["5. Investigation"]
+    A -- "request or finding" --> F["6. Farmer interaction"]
+    F -- "evidence" --> A
+    F -. "messages: consumer pending" .-> A
+    F -- "photos, conversation, notifications" --> U["Farmer app"]
+    U -- "submission" --> F
 ```
 
-Modules 1–4 and their farmer views work locally. Module 5 receives flag events and runs its case workflow with a placeholder investigator. Module 6 saves photo evidence and delivers it to Module 5, and keeps conversations and notifications. The dashed farmer-app connections still need frontend views. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
+Modules 1–4 and their farmer views work locally. Module 5 receives flag events and runs its case workflow with a placeholder investigator. Module 6 saves photo evidence and delivers it to Module 5, and keeps conversations and notifications. The farmer app now includes the investigation, evidence, conversation and notification views. The farmer app already uses registration, analysis and screening APIs; the diagram highlights the processing and investigation chain.
 
 | System             | Why it exists                                            | Result consumed by the next system                                             |
 | ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -27,17 +28,17 @@ Modules 1–4 and their farmer views work locally. Module 5 receives flag events
 | Investigation      | Decide what evidence is needed and what it supports.     | Case state, targeted requests, findings and next actions.                      |
 | Farmer interaction | Reliably exchange evidence and messages with the farmer. | Saved submissions that resume cases, plus conversation and notifications.      |
 
-## Example of the workflow to build
+## The connected workflow
 
 A farmer marks palm P017. Processing samples its crown, analysis calculates indices, and screening saves a priority with rule evidence. Module 5 then opens a case and requests a crown photo. Module 6 makes the request available in the app, saves the farmer’s upload and delivers an evidence event. Module 5 resumes that case and saves a supported next action or asks for more information. The app shows the result under the same palm.
 
-The backend for this whole flow works: case creation, evidence exchange, findings and notifications. Farmers can already open and follow investigations in the app. Still missing are the views for answering requests, conversations and notifications, a model-backed investigator, and Module 5 reading farmer messages. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
+The backend for this whole flow works: case creation, evidence exchange, findings and notifications. Still missing are a model-backed investigator and Module 5 reading farmer messages. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
 
 ## Where the integration belongs
 
 - [main.py](../backend/app/main.py) assembles services and HTTP routes. [analysis.py](../backend/app/analysis.py) coordinates Modules 1–3; [screening.py](../backend/app/screening.py) adapts saved observations for Module 4.
 - Internal modules use public service interfaces and injected readers. They do not query each other’s private tables or need HTTP calls merely to run in one backend.
-- The frontend calls its same-origin proxy, which forwards allowed operations to FastAPI. New case/evidence routes need matching proxy support and generated types.
+- The frontend calls its same-origin proxy, which forwards allowed operations to FastAPI. The farm-scoped care proxy also verifies ownership before exposing Module 5 global case routes; generated types cover both modules.
 - [Contracts](../contracts/README.md) define shared records. Agree on example payloads before implementing unfinished producers and consumers.
 
 ## Ownership that must remain clear

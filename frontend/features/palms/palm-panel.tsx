@@ -11,11 +11,12 @@ import {
   Copy,
   Crosshair,
   Info,
+  HeartPulse,
   Search,
   X,
 } from "lucide-react";
-import type { CaseSummary, Palm } from "@/lib/api/client";
-import { PalmCaseLink } from "@/features/investigations/palm-case-link";
+import { stateLabel, type CaseSummary } from "@/lib/api/care";
+import type { Palm } from "@/lib/api/client";
 import {
   ScreeningOverview,
   PriorityIcon,
@@ -26,6 +27,8 @@ import {
 import type { ScreeningState } from "@/features/screening/use-screening";
 
 interface Props {
+  onOpenCare: (palmId: string) => void;
+  careCases: CaseSummary[];
   palms: Palm[];
   selected: Palm | null;
   onSelect: (id: string | null) => void;
@@ -34,13 +37,13 @@ interface Props {
   onCloseMobile: () => void;
   farmName: string;
   screening: ScreeningState;
-  farmId: string;
-  caseFor: (palmId: string) => CaseSummary | undefined;
   priorityFilter: PriorityFilter;
   onPriorityFilter: (filter: PriorityFilter) => void;
 }
 
 export function PalmPanel({
+  onOpenCare,
+  careCases,
   palms,
   selected,
   onSelect,
@@ -49,8 +52,6 @@ export function PalmPanel({
   onCloseMobile,
   farmName,
   screening,
-  farmId,
-  caseFor,
   priorityFilter,
   onPriorityFilter,
 }: Props) {
@@ -253,8 +254,6 @@ export function PalmPanel({
             </p>
           </header>
 
-          <PalmCaseLink farmId={farmId} summary={caseFor(selected.palm_id)} />
-
           <div
             className="inspector-tabs"
             role="tablist"
@@ -301,6 +300,28 @@ export function PalmPanel({
             ))}
           </div>
 
+          <button
+            className="palm-care-link"
+            onClick={() => onOpenCare(selected.palm_id)}
+          >
+            <span>
+              <HeartPulse size={18} />
+              <strong>Palm care</strong>
+            </span>
+            <small>
+              {(() => {
+                const cases = careCases.filter(
+                  (item) => item.palm_id === selected.palm_id,
+                );
+                const current =
+                  cases.find((item) => item.state !== "resolved") || cases[0];
+                return current
+                  ? stateLabel[current.state]
+                  : "View investigations";
+              })()}
+            </small>
+            <ArrowUpRight size={17} />
+          </button>
           <PalmMeasurements
             palm={selected}
             view={view}

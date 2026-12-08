@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
-import { CaseList } from "@/features/investigations/case-list";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Investigations — PALM" };
-
-export default async function CasesPage(props: {
+export default async function Page({
+  params,
+}: {
   params: Promise<{ farmId: string }>;
 }) {
-  const { farmId } = await props.params;
-  return <CaseList farmId={farmId} />;
+  const { farmId } = await params;
+  redirect(`/?${new URLSearchParams({ farm: farmId, view: "care" })}`);
 }

@@ -115,3 +115,139 @@ export async function calculateFarmPreview(id: string): Promise<FarmAnalysis> {
     );
   return result;
 }
+
+// ---- investigations (Module 5) and saved evidence (Module 6) ----
+
+type Schemas = components["schemas"];
+export type CaseSummary = Schemas["CaseSummary"];
+export type EvidenceRequest = Schemas["EvidenceRequest"];
+export type EvidenceRecord = Schemas["EvidenceRecord"];
+export type Finding = Required<
+  Pick<Schemas["Finding"], "observations" | "hypotheses" | "limitations">
+> &
+  Schemas["Finding"];
+export type CaseHistoryEntry = Schemas["HistoryEntry"];
+export type PalmContext = Schemas["PalmContext"] &
+  Required<Pick<Schemas["PalmContext"], "indices" | "missing">>;
+export type FlagSnapshot = Omit<Schemas["FlagSnapshot"], "context"> & {
+  context: PalmContext;
+  rule_evidence: Record<string, unknown>[];
+};
+export type SavedEvidence = Schemas["SubmissionRecord"];
+/** A case with the backend's defaults filled in, so views never meet missing lists. */
+export type InvestigationCase = Omit<
+  Schemas["InvestigationCase"],
+  "flags" | "requests" | "evidence" | "findings" | "history"
+> & {
+  flags: FlagSnapshot[];
+  requests: EvidenceRequest[];
+  evidence: EvidenceRecord[];
+  findings: Finding[];
+  history: CaseHistoryEntry[];
+};
+export type CaseState = InvestigationCase["state"];
+
+export function normalizeCase(
+  raw: Schemas["InvestigationCase"],
+): InvestigationCase {
+  return {
+    ...raw,
+    flags: raw.flags.map((flag) => ({
+      ...flag,
+      rule_evidence: flag.rule_evidence ?? [],
+      context: {
+        ...flag.context,
+        indices: flag.context?.indices ?? {},
+        missing: flag.context?.missing ?? [],
+      } as PalmContext,
+    })),
+    requests: raw.requests ?? [],
+    evidence: raw.evidence ?? [],
+    findings: (raw.findings ?? []).map((finding) => ({
+      ...finding,
+      observations: finding.observations ?? [],
+      hypotheses: finding.hypotheses ?? [],
+      limitations: finding.limitations ?? [],
+    })),
+    history: raw.history ?? [],
+  };
+}
+
+async function readCaseData<T>(path: string, signal?: AbortSignal) {
+  const response = await fetch(`/api/farms${path}`, {
+    signal,
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const error = new Error(
+      response.status === 404
+        ? "This investigation could not be found for this farm."
+        : "We couldn’t load the investigation. Check your connection and try again.",
+    );
+    error.name = response.status === 404 ? "NotFound" : "LoadError";
+    throw error;
+  }
+  return response.json() as Promise<T>;
+}
+
+export const listCases = (farmId: string, signal?: AbortSignal) =>
+  readCaseData<CaseSummary[]>(`/${farmId}/cases`, signal);
+
+export const getCase = (farmId: string, caseId: string, signal?: AbortSignal) =>
+  readCaseData<Schemas["InvestigationCase"]>(
+    `/${farmId}/cases/${caseId}`,
+    signal,
+  ).then(normalizeCase);
+
+export const listSavedEvidence = (
+  farmId: string,
+  caseId: string,
+  signal?: AbortSignal,
+) =>
+  readCaseData<SavedEvidence[]>(
+    `/${farmId}/cases/${caseId}/submissions`,
+    signal,
+  );
+
+export const mediaUrl = (farmId: string, mediaId: string) =>
+  `/api/farms/${farmId}/media/${mediaId}`;
+
+async function caseAction(
+  farmId: string,
+  caseId: string,
+  action: "resolve" | "resume",
+  body: object,
+): Promise<InvestigationCase> {
+  const response = await fetch(
+    `/api/farms/${farmId}/cases/${caseId}/${action}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  const result = await response.json().catch(() => null);
+  if (!response.ok)
+    throw new Error(
+      response.status === 409
+        ? "This case changed while you were viewing it. It has been reloaded; please check it and try again."
+        : typeof result?.detail === "string"
+          ? result.detail
+          : "The case couldn’t be updated. Please try again.",
+    );
+  return normalizeCase(result);
+}
+
+export const resolveCase = (
+  farmId: string,
+  caseId: string,
+  expectedRevision: number,
+  note?: string,
+) =>
+  caseAction(farmId, caseId, "resolve", {
+    expected_revision: expectedRevision,
+    ...(note?.trim() ? { note: note.trim() } : {}),
+  });
+
+export const resumeCase = (farmId: string, caseId: string) =>
+  caseAction(farmId, caseId, "resume", {});

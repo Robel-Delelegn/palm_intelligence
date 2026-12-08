@@ -2,30 +2,78 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-// Fixed upstream + allowlisted read routes. The browser never receives backend credentials.
+// Fixed upstream + allowlisted routes. The browser never receives backend credentials.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isId = (value?: string) => !!value && UUID.test(value);
+const upstream = () =>
+  (process.env.PALM_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+const noStore = { "Cache-Control": "no-store" };
+const notFound = (detail = "Not found") =>
+  NextResponse.json({ detail }, { status: 404 });
+
+type Read = {
+  path: string;
+  missing: string;
+  // Case records live at /v1/cases/{id}; only answer under the farm that owns them.
+  ownedBy?: string;
+  binary?: boolean;
+};
+
+function readRoute(path: string[]): Read | null {
+  const [farm, section, id, child] = path;
+  if (path.length === 0)
+    return { path: "/v1/farms", missing: "Farm not found" };
+  if (!isId(farm)) return null;
+  const farmPath = `/v1/farms/${farm}`;
+  if (path.length === 1) return { path: farmPath, missing: "Farm not found" };
+  if (
+    path.length === 2 &&
+    ["map", "palms", "analysis", "screening"].includes(section)
+  )
+    return { path: `${farmPath}/${section}`, missing: "Farm not found" };
+  if (path.length === 2 && section === "cases")
+    return { path: `${farmPath}/cases`, missing: "Farm not found" };
+  if (section === "cases" && isId(id)) {
+    if (path.length === 3)
+      return {
+        path: `/v1/cases/${id}`,
+        missing: "Case not found",
+        ownedBy: farm,
+      };
+    if (path.length === 4 && child === "submissions")
+      return {
+        path: `${farmPath}/cases/${id}/submissions`,
+        missing: "Case not found",
+      };
+  }
+  if (path.length === 3 && section === "media" && isId(id))
+    return {
+      path: `${farmPath}/media/${id}`,
+      missing: "Photo not found",
+      binary: true,
+    };
+  return null;
+}
+
+async function caseBelongsToFarm(caseId: string, farmId: string) {
+  const result = await fetch(`${upstream()}/v1/cases/${caseId}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!result.ok) return result.status === 404 ? false : null;
+  const record = await result.json();
+  return record.farm_id === farmId;
+}
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ path?: string[] }> },
 ) {
   const { path = [] } = await context.params;
-  const valid =
-    path.length === 0 ||
-    (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      path[0],
-    ) &&
-      (path.length === 1 ||
-        (path.length === 2 &&
-          ["map", "palms", "analysis", "screening"].includes(path[1]))));
-  if (!valid)
-    return NextResponse.json({ detail: "Not found" }, { status: 404 });
+  const route = readRoute(path);
+  if (!route) return notFound();
 
-  const base = (process.env.PALM_API_URL || "http://127.0.0.1:8000").replace(
-    /\/$/,
-    "",
-  );
-  const url = new URL(
-    `${base}/v1/farms${path.length ? `/${path.join("/")}` : ""}`,
-  );
+  const url = new URL(`${upstream()}${route.path}`);
   for (const key of ["limit", "offset"]) {
     const value = request.nextUrl.searchParams.get(key);
     if (value !== null) url.searchParams.set(key, value);
@@ -33,22 +81,35 @@ export async function GET(
   try {
     const result = await fetch(url, {
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(route.binary ? 20000 : 8000),
     });
     if (!result.ok) {
       return NextResponse.json(
         {
           detail:
             result.status === 404
-              ? "Farm not found"
+              ? route.missing
               : "Farm records could not be loaded",
         },
         { status: result.status },
       );
     }
-    return NextResponse.json(await result.json(), {
-      headers: { "Cache-Control": "no-store" },
-    });
+    if (route.binary) {
+      const type = result.headers.get("content-type") || "";
+      if (!/^image\/(jpeg|png|webp)$/.test(type))
+        return notFound(route.missing);
+      return new NextResponse(await result.arrayBuffer(), {
+        headers: {
+          "Content-Type": type,
+          "Cache-Control": "private, max-age=31536000, immutable",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+    const body = await result.json();
+    if (route.ownedBy && body.farm_id !== route.ownedBy)
+      return notFound(route.missing);
+    return NextResponse.json(body, { headers: noStore });
   } catch {
     return NextResponse.json(
       { detail: "The farm service is temporarily unavailable" },
@@ -57,27 +118,36 @@ export async function GET(
   }
 }
 
+type Write = { path: string; slow?: boolean; ownedCase?: string };
+
+function writeRoute(method: string, path: string[]): Write | null {
+  const [farm, section, id, action] = path;
+  if (method === "PUT")
+    return path.length === 2 && isId(farm) && section === "registration"
+      ? { path: `/v1/farms/${farm}/registration` }
+      : null;
+  if (path.length === 0) return { path: "/v1/farms" };
+  if (!isId(farm)) return null;
+  if (path.length === 2 && ["analysis", "screening"].includes(section))
+    return { path: `/v1/farms/${farm}/${section}`, slow: true };
+  // Resolving or resuming may run the investigator, so allow the slow timeout.
+  if (
+    path.length === 4 &&
+    section === "cases" &&
+    isId(id) &&
+    ["resolve", "resume"].includes(action)
+  )
+    return { path: `/v1/cases/${id}/${action}`, slow: true, ownedCase: id };
+  return null;
+}
+
 async function writeFarmData(
   request: NextRequest,
   context: { params: Promise<{ path?: string[] }> },
 ) {
   const { path = [] } = await context.params;
-  const analysis =
-    path.length === 2 &&
-    ["analysis", "screening"].includes(path[1]) &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      path[0],
-    );
-  const valid =
-    request.method === "POST"
-      ? path.length === 0 || analysis
-      : path.length === 2 &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          path[0],
-        ) &&
-        path[1] === "registration";
-  if (!valid)
-    return NextResponse.json({ detail: "Not found" }, { status: 404 });
+  const route = writeRoute(request.method, path);
+  if (!route) return notFound();
   // This local API is same-origin only; don't accept browser writes from another site.
   const origin = request.headers.get("origin");
   let crossOrigin = false;
@@ -109,31 +179,31 @@ async function writeFarmData(
   } catch {
     return NextResponse.json({ detail: "Invalid JSON" }, { status: 400 });
   }
-  const base = (process.env.PALM_API_URL || "http://127.0.0.1:8000").replace(
-    /\/$/,
-    "",
-  );
   try {
-    const result = await fetch(
-      `${base}/v1/farms${path.length ? `/${path.join("/")}` : ""}`,
-      {
-        method: request.method,
-        headers: { "Content-Type": "application/json" },
-        body,
-        cache: "no-store",
-        signal: AbortSignal.timeout(analysis ? 180000 : 15000),
-      },
-    );
+    if (route.ownedCase) {
+      const owned = await caseBelongsToFarm(route.ownedCase, path[0]);
+      if (owned === false) return notFound("Case not found");
+      if (owned === null) throw new Error("Case lookup failed");
+    }
+    const result = await fetch(`${upstream()}${route.path}`, {
+      method: request.method,
+      headers: { "Content-Type": "application/json" },
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(route.slow ? 180000 : 15000),
+    });
     return NextResponse.json(await result.json(), {
       status: result.status,
-      headers: { "Cache-Control": "no-store" },
+      headers: noStore,
     });
   } catch {
     return NextResponse.json(
       {
-        detail: analysis
-          ? "The analysis connection timed out. Reload the palm to check for saved results before retrying."
-          : "The farm service is unavailable. Keep your markings and try saving again.",
+        detail: route.ownedCase
+          ? "The case service is unavailable. Reload the case to see whether your change was saved."
+          : route.slow
+            ? "The analysis connection timed out. Reload the palm to check for saved results before retrying."
+            : "The farm service is unavailable. Keep your markings and try saving again.",
       },
       { status: 503 },
     );

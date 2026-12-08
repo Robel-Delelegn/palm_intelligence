@@ -2,7 +2,9 @@
 
 **Working:** farm registration, manual palm marking, interactive map, saved measurements and experimental screening.
 
-**To build:** investigation details, photo submission, conversations and notifications. These belong in the existing mobile-friendly app.
+**Working:** investigation list and case detail at `/farms/{farm_id}/cases`.
+
+**To build:** photo submission, conversations and notifications. These belong in the existing mobile-friendly app.
 
 ## What to build and why
 

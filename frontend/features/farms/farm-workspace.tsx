@@ -6,6 +6,7 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ClipboardList,
   Compass,
   FlaskConical,
   HelpCircle,
@@ -45,6 +46,7 @@ import {
 import { FarmRegistration } from "./farm-registration";
 import type { MapHandle, MapView } from "./farm-map";
 import { useScreening } from "@/features/screening/use-screening";
+import { useCases } from "@/features/investigations/use-cases";
 import {
   priorityLabel,
   type PriorityFilter,
@@ -65,6 +67,13 @@ const FarmMap = dynamic(
 
 type LoadState = "loading" | "ready" | "empty" | "error";
 
+/** `/?farm=<id>&palm=<id>` reopens a farm and palm, e.g. from an investigation. Read once. */
+function linkedContext() {
+  if (typeof window === "undefined") return { farm: "", palm: "" };
+  const params = new URLSearchParams(window.location.search);
+  return { farm: params.get("farm") || "", palm: params.get("palm") || "" };
+}
+
 export function FarmWorkspace() {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [farmId, setFarmId] = useState("");
@@ -81,12 +90,15 @@ export function FarmWorkspace() {
   const [notice, setNotice] = useState("");
   const [registration, setRegistration] = useState<"new" | "edit" | null>(null);
   const map = useRef<MapHandle>(null);
+  const linked = useRef<{ farm: string; palm: string } | null>(null);
   const help = useRef<HTMLDialogElement>(null);
   const layers = useRef<HTMLDivElement>(null);
   const farm = farms.find((item) => item.farm_id === farmId) || null;
   const palms = useMemo(() => (data ? getPalms(data) : []), [data]);
   const selected = palms.find((palm) => palm.palm_id === selectedId) || null;
   const screening = useScreening(farmId, farm?.revision || 0);
+  // Screening runs deliver flags to investigations, so reload cases after each run.
+  const cases = useCases(farmId, screening.data?.run_id || "");
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all");
   const visiblePalmIds = useMemo(
     () =>
@@ -110,6 +122,7 @@ export function FarmWorkspace() {
     const controller = new AbortController();
     setStatus("loading");
     setData(null);
+    linked.current ??= linkedContext();
     listFarms(controller.signal)
       .then((result) => {
         const registered = result.filter((item) => !item.is_synthetic);
@@ -126,8 +139,10 @@ export function FarmWorkspace() {
             } catch {
               /* Storage can be disabled. */
             }
+            const requested = linked.current?.farm;
             return (
               registered.find((item) => item.farm_id === current) ||
+              registered.find((item) => item.farm_id === requested) ||
               registered.find((item) => item.farm_id === remembered) ||
               registered[0]
             ).farm_id;
@@ -157,6 +172,17 @@ export function FarmWorkspace() {
       .then((result) => {
         setData(result);
         setStatus("ready");
+        const link = linked.current;
+        if (link?.farm === farmId) {
+          linked.current = { farm: "", palm: "" };
+          if (getPalms(result).some((item) => item.palm_id === link.palm)) {
+            setSelectedId(link.palm);
+            setMobilePanel(true);
+          }
+          // The farm is remembered from here on; a clean address bar keeps a later
+          // reload from overriding the farmer's next choice.
+          window.history.replaceState(null, "", window.location.pathname);
+        }
       })
       .catch((error) => {
         if (error.name !== "AbortError") setStatus("error");
@@ -244,6 +270,21 @@ export function FarmWorkspace() {
             <TreePalm size={22} />
             <span>Palms</span>
           </button>
+          {farmId && (
+            <a
+              className="rail-button"
+              href={`/farms/${farmId}/cases`}
+              aria-label={`Investigations${cases.openCount ? `, ${cases.openCount} open` : ""}`}
+            >
+              <ClipboardList size={22} />
+              <span>Cases</span>
+              {cases.openCount > 0 && (
+                <i className="rail-count" aria-hidden="true">
+                  {cases.openCount}
+                </i>
+              )}
+            </a>
+          )}
         </div>
         <div className="rail-bottom">
           <button
@@ -321,6 +362,17 @@ export function FarmWorkspace() {
                 >
                   <Pencil size={16} /> Edit palms
                 </button>
+              )}
+              {farm && cases.cases.length > 0 && (
+                <a
+                  className="button compact-button cases-heading-link"
+                  href={`/farms/${farm.farm_id}/cases`}
+                >
+                  <ClipboardList size={16} /> Cases
+                  {cases.openCount > 0 && (
+                    <span className="button-count">{cases.openCount}</span>
+                  )}
+                </a>
               )}
               <button
                 className="button primary compact-button"
@@ -577,6 +629,8 @@ export function FarmWorkspace() {
                 onCloseMobile={() => setMobilePanel(false)}
                 farmName={farmTitle(farm)}
                 screening={screening}
+                farmId={farm.farm_id}
+                caseFor={(palmId) => cases.byPalm[palmId]}
                 priorityFilter={priorityFilter}
                 onPriorityFilter={changePriority}
               />

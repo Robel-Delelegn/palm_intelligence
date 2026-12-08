@@ -8,8 +8,8 @@ A map marker alone does not explain a palm’s condition or why it was flagged. 
 
 ## What to build next
 
-- Connect saved cases and outstanding requests once Module 5 exposes them.
-- Add navigation to investigation detail and photo submission without losing the selected farm/palm.
+- Done: the selected palm shows its investigation and links to it, and `/?farm=…&palm=…` reopens a palm from a case.
+- Add navigation to photo submission without losing the selected farm/palm.
 - Preserve clear loading, missing-data and stale-measurement states as new sections are added.
 
 ## How it connects

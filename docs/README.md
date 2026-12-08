@@ -31,7 +31,7 @@ Modules 1–4 and their farmer views work locally. Module 5 receives flag events
 
 A farmer marks palm P017. Processing samples its crown, analysis calculates indices, and screening saves a priority with rule evidence. Module 5 then opens a case and requests a crown photo. Module 6 makes the request available in the app, saves the farmer’s upload and delivers an evidence event. Module 5 resumes that case and saves a supported next action or asks for more information. The app shows the result under the same palm.
 
-The backend for this whole flow works: case creation, evidence exchange, findings and notifications. Still missing are the farmer views, a model-backed investigator and Module 5 reading farmer messages. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
+The backend for this whole flow works: case creation, evidence exchange, findings and notifications. Farmers can already open and follow investigations in the app. Still missing are the views for answering requests, conversations and notifications, a model-backed investigator, and Module 5 reading farmer messages. The current RGB rules demonstrate this software flow and do not validate a disease diagnosis.
 
 ## Where the integration belongs
 

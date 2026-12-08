@@ -168,3 +168,69 @@ test("screening reads and safe validation use the same-origin proxy", async () =
   assert.equal((await post({}, "https://unrelated.example")).status, 403);
   assert.deepEqual(await (await fetch(path)).json(), before);
 });
+
+test("investigation routes are farm-scoped and writes keep the same guards", async () => {
+  const cases = await fetch(`${base}/api/farms/${farmId}/cases`);
+  assert.equal(cases.status, 200);
+  assert.ok(Array.isArray(await cases.json()));
+  assert.equal(cases.headers.get("cache-control"), "no-store");
+
+  const missing = "10000000-0000-4000-8000-000000000009";
+  assert.equal(
+    (await fetch(`${base}/api/farms/${farmId}/cases/${missing}`)).status,
+    404,
+  );
+  assert.equal(
+    (await fetch(`${base}/api/farms/${farmId}/cases/${missing}/submissions`))
+      .status,
+    404,
+  );
+  assert.equal(
+    (await fetch(`${base}/api/farms/${farmId}/media/${missing}`)).status,
+    404,
+  );
+  assert.equal(
+    (await fetch(`${base}/api/farms/${farmId}/cases/not-an-id`)).status,
+    404,
+  );
+  const write = (action, origin = new URL(base).origin) =>
+    fetch(`${base}/api/farms/${farmId}/cases/${missing}/${action}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ expected_revision: 1 }),
+    });
+  assert.equal((await write("resolve")).status, 404);
+  assert.equal((await write("resume")).status, 404);
+  assert.equal((await write("delete")).status, 404);
+  assert.equal(
+    (await write("resolve", "https://unrelated.example")).status,
+    403,
+  );
+});
+
+test("a case is only served under the farm that owns it", async (t) => {
+  const farms = await (await fetch(`${base}/api/farms`)).json();
+  let owned = null;
+  for (const farm of farms) {
+    const list = await (
+      await fetch(`${base}/api/farms/${farm.farm_id}/cases`)
+    ).json();
+    if (list.length) {
+      owned = { farm: farm.farm_id, case: list[0].case_id };
+      break;
+    }
+  }
+  if (!owned) return t.skip("no investigation cases in this database");
+  const own = await fetch(
+    `${base}/api/farms/${owned.farm}/cases/${owned.case}`,
+  );
+  assert.equal(own.status, 200);
+  assert.equal((await own.json()).farm_id, owned.farm);
+  const other = farms.find((farm) => farm.farm_id !== owned.farm);
+  if (other)
+    assert.equal(
+      (await fetch(`${base}/api/farms/${other.farm_id}/cases/${owned.case}`))
+        .status,
+      404,
+    );
+});

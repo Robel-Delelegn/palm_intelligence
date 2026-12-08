@@ -14,7 +14,8 @@ import {
   Search,
   X,
 } from "lucide-react";
-import type { Palm } from "@/lib/api/client";
+import type { CaseSummary, Palm } from "@/lib/api/client";
+import { PalmCaseLink } from "@/features/investigations/palm-case-link";
 import {
   ScreeningOverview,
   PriorityIcon,
@@ -33,6 +34,8 @@ interface Props {
   onCloseMobile: () => void;
   farmName: string;
   screening: ScreeningState;
+  farmId: string;
+  caseFor: (palmId: string) => CaseSummary | undefined;
   priorityFilter: PriorityFilter;
   onPriorityFilter: (filter: PriorityFilter) => void;
 }
@@ -46,6 +49,8 @@ export function PalmPanel({
   onCloseMobile,
   farmName,
   screening,
+  farmId,
+  caseFor,
   priorityFilter,
   onPriorityFilter,
 }: Props) {
@@ -247,6 +252,8 @@ export function PalmPanel({
                 : `${selected.crown_radius_m.toFixed(1)} m crown radius`}
             </p>
           </header>
+
+          <PalmCaseLink farmId={farmId} summary={caseFor(selected.palm_id)} />
 
           <div
             className="inspector-tabs"

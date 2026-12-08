@@ -74,7 +74,7 @@ This module owns cases, request definitions and conclusions. Module 6 owns submi
 1. **Model-backed investigator.** Implement `Investigator.decide(case) -> InvestigatorDecision` with a provider adapter and reviewed knowledge passages. The service already validates output, bounds attempts and requests, and records failures; keep tools case-scoped.
 2. **Background jobs.** The investigator runs inside the request today. Long model calls should move to a durable queue, which can reuse `evaluation_pending` as its work marker. `screen-farm` on the CLI does not deliver flags; run `sync-cases` after it.
 3. **One open case per palm across processes.** In one process this is guaranteed; two server processes delivering different flags for the same palm at the same instant could open two cases. A database constraint would close this if the app ever runs multi-process.
-4. **Frontend.** Case list, case detail with requests and findings, evidence form. See the [investigation UI](../../../../frontend/features/investigations/README.md).
+4. **Frontend.** The case list and case detail are built ([investigation UI](../../../../frontend/features/investigations/README.md)). The evidence form that answers requests is still to build.
 5. **Agree names.** State and route names above are proposals for Module 6 and frontend contributors to confirm.
 
 ## Verify

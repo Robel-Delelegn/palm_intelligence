@@ -1,0 +1,677 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Camera,
+  Check,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  History,
+  MapPin,
+  RefreshCw,
+  Sprout,
+  X,
+} from "lucide-react";
+import {
+  carePost,
+  careRequest,
+  dateLabel,
+  getMessages,
+  mediaUrl,
+  stateLabel,
+  type Case,
+  type Message,
+  type Submission,
+} from "@/lib/api/care";
+import { EvidenceForm } from "@/features/evidence/evidence-form";
+import { CaseConversation } from "@/features/conversation/case-conversation";
+
+export function CaseDetail({
+  farmId,
+  caseId,
+  navigation,
+  onBack,
+  onMap,
+  onChanged,
+}: {
+  farmId: string;
+  caseId: string;
+  navigation: { section: string };
+  onBack: () => void;
+  onMap: (palmId: string) => void;
+  onChanged: () => void;
+}) {
+  const [record, setRecord] = useState<Case | null>(null);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [tab, setTab] = useState(navigation.section);
+  useEffect(() => {
+    setTab(navigation.section);
+  }, [navigation]);
+  const [busy, setBusy] = useState("");
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const [resolution, setResolution] = useState("");
+  const [resolveRevision, setResolveRevision] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (record) {
+      heading.current?.focus({ preventScroll: true });
+      if (window.matchMedia("(max-width: 760px)").matches)
+        heading.current
+          ?.closest(".case-detail")
+          ?.scrollIntoView({ block: "start" });
+    }
+  }, [record?.case_id]);
+  const refresh = useCallback(() => {
+    setRevision((v) => v + 1);
+    onChanged();
+  }, [onChanged]);
+  useEffect(() => {
+    const controller = new AbortController();
+    let fetching = false;
+    async function load() {
+      if (fetching || controller.signal.aborted) return;
+      fetching = true;
+      try {
+        const options = { signal: controller.signal };
+        const [detail, evidence, conversation] = await Promise.all([
+          careRequest<Case>(farmId, `cases/${caseId}`, options),
+          careRequest<Submission[]>(
+            farmId,
+            `cases/${caseId}/submissions`,
+            options,
+          ),
+          getMessages(farmId, caseId, controller.signal),
+        ]);
+        if (!controller.signal.aborted) {
+          setRecord(detail);
+          setSubmissions(evidence);
+          setMessages(conversation);
+          setError("");
+        }
+      } catch (e) {
+        if (!controller.signal.aborted)
+          setError(
+            e instanceof Error ? e.message : "Could not load this case.",
+          );
+      } finally {
+        fetching = false;
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 15000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [farmId, caseId, revision]);
+  useEffect(() => {
+    if (resolveOpen) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [resolveOpen]);
+  async function action(path: string, value: unknown = {}) {
+    if (busy) return;
+    setBusy(path);
+    setActionError("");
+    try {
+      await carePost(farmId, path, value);
+      if (alive.current) {
+        setResolveOpen(false);
+        refresh();
+      }
+    } catch (e) {
+      if (alive.current) {
+        setActionError(
+          e instanceof Error ? e.message : "Could not complete this action.",
+        );
+        refresh();
+      }
+    } finally {
+      if (alive.current) setBusy("");
+    }
+  }
+  if (!record)
+    return (
+      <div className="case-detail care-empty" aria-live="polite">
+        <button className="care-back" onClick={onBack}>
+          <ArrowLeft size={16} />
+          All cases
+        </button>
+        {loading ? (
+          <>
+            <span className="loading-ring" />
+            <h3>Opening the palm’s story.</h3>
+          </>
+        ) : (
+          <>
+            <h3>This case couldn’t be opened.</h3>
+            <p className="care-error" role="alert">
+              {error}
+            </p>
+            <button className="button" onClick={refresh}>
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    );
+  const flag = record.flags.at(-1);
+  const context = flag?.context;
+  const openRequests = (record.requests || []).filter(
+    (item) => item.status === "open",
+  );
+  const findings = [...(record.findings || [])].reverse();
+  const closed = record.state === "resolved";
+  const latestFinding = findings.find(
+    (item) => item.flag_event_id === flag?.event_id,
+  );
+  return (
+    <article className="case-detail">
+      <div className="case-detail-top">
+        <button className="care-back" onClick={onBack}>
+          <ArrowLeft size={16} />
+          All cases
+        </button>
+        <button
+          className="care-text-button"
+          onClick={() => onMap(record.palm_id)}
+        >
+          <MapPin size={15} />
+          Locate palm
+          <ArrowUpRight size={14} />
+        </button>
+      </div>
+      <header className="case-header">
+        <div>
+          <span className="eyebrow">PALM CARE RECORD</span>
+          <h2 ref={heading} tabIndex={-1}>
+            Palm <em>{context?.palm_label || "record"}</em>
+          </h2>
+          <p>
+            Opened {dateLabel(record.created_at)} <span>·</span>{" "}
+            {record.flags.length} screening{" "}
+            {record.flags.length === 1 ? "flag" : "flags"}
+          </p>
+        </div>
+        <span className={`care-status ${record.state}`}>
+          <i />
+          {stateLabel[record.state]}
+        </span>
+      </header>
+      <div className="case-journey" aria-label="Investigation progress">
+        {["Flag detected", "Field evidence", "Findings", "Resolved"].map(
+          (label, i) => {
+            const stage = closed ? 3 : findings.length ? 2 : 1;
+            return (
+              <div key={label} className={i <= stage ? "reached" : ""}>
+                <span>
+                  {i < stage ? (
+                    <Check size={12} />
+                  ) : (
+                    String(i + 1).padStart(2, "0")
+                  )}
+                </span>
+                <small>{label}</small>
+              </div>
+            );
+          },
+        )}
+      </div>
+      <div className="case-tabs" role="group" aria-label="Case sections">
+        {[
+          ["overview", "Overview"],
+          ["evidence", `Evidence · ${submissions.length}`],
+          ["conversation", `Conversation · ${messages.length}`],
+          ["history", "Timeline"],
+        ].map(([id, label]) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {(error || actionError) && (
+        <p className="care-error" role="alert">
+          {error || actionError}
+          <button onClick={refresh}>Refresh case</button>
+        </p>
+      )}
+      {record.evaluation_pending && (
+        <div className="care-pending">
+          <Clock3 size={20} />
+          <div>
+            <strong>Evidence saved. Review is pending.</strong>
+            <p>
+              {record.last_failure === "OpenAIKeyMissing"
+                ? "AI review is waiting for the server’s OpenAI API key. Your evidence is saved."
+                : record.last_failure
+                  ? "The last review could not finish. You can safely try again."
+                  : "The investigation will continue when its review completes."}
+            </p>
+          </div>
+          <button
+            className="button"
+            disabled={!!busy}
+            onClick={() => void action(`cases/${caseId}/resume`)}
+          >
+            {busy ? "Retrying…" : "Retry review"}
+          </button>
+        </div>
+      )}
+      {tab === "overview" && (
+        <div className="case-content">
+          {closed && (
+            <section className="case-resolution">
+              <CheckCircle2 size={28} />
+              <div>
+                <span className="eyebrow">CASE COMPLETE</span>
+                <h3>Care, followed through.</h3>
+                <p>
+                  {record.resolution_note ||
+                    "This investigation has been marked as handled."}
+                </p>
+                <small>The record stays available for future reference.</small>
+              </div>
+            </section>
+          )}
+          {!closed &&
+            openRequests.map((request) => (
+              <section className="case-request" key={request.request_id}>
+                <div className="request-heading">
+                  <span className="request-icon">
+                    <Camera size={21} />
+                  </span>
+                  <div>
+                    <span className="eyebrow">YOUR NEXT STEP</span>
+                    <h3>Let’s take a closer look.</h3>
+                  </div>
+                  <span className="care-small-tag">Action needed</span>
+                </div>
+                <p className="request-instructions">{request.instructions}</p>
+                <p className="care-muted">{request.reason}</p>
+                <EvidenceForm
+                  farmId={farmId}
+                  caseId={caseId}
+                  request={request}
+                  onSaved={refresh}
+                />
+              </section>
+            ))}
+          {!closed &&
+            !openRequests.length &&
+            !latestFinding &&
+            !record.evaluation_pending && (
+              <section className="case-request">
+                <Sprout size={26} />
+                <h3>{stateLabel[record.state]}</h3>
+                <p>The case is saved. Refresh to check for its next step.</p>
+                <button className="button" onClick={refresh}>
+                  <RefreshCw size={15} />
+                  Refresh
+                </button>
+              </section>
+            )}
+          {latestFinding && (
+            <section className="case-next-step">
+              <span className="eyebrow">RECOMMENDED NEXT STEP</span>
+              <h3>{latestFinding.next_action}</h3>
+              <p>Based on the evidence recorded for the current flag.</p>
+            </section>
+          )}
+          {findings.length > 0 && (
+            <section className="case-findings">
+              <div className="care-section-title">
+                <span>
+                  <FileText size={18} />
+                  Investigation findings
+                </span>
+                <small>{findings.length} recorded</small>
+              </div>
+              {findings.map((finding, index) => (
+                <article
+                  className="finding-record"
+                  key={`${finding.flag_event_id}-${finding.created_at}-${index}`}
+                >
+                  <div className="finding-meta">
+                    <time>{dateLabel(finding.created_at)}</time>
+                    <span>
+                      {finding.flag_event_id === flag?.event_id
+                        ? "Current flag"
+                        : "Earlier flag"}
+                    </span>
+                    <b>Unconfirmed</b>
+                  </div>
+                  {(finding.observations || []).length > 0 && (
+                    <>
+                      <h4>What was recorded</h4>
+                      <ul>
+                        {finding.observations?.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {(finding.hypotheses || []).length > 0 && (
+                    <>
+                      <h4>Possible explanations</h4>
+                      <ul>
+                        {finding.hypotheses?.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <p className="finding-action">
+                    <ArrowUpRight size={17} />
+                    {finding.next_action}
+                  </p>
+                  {!!finding.limitations?.length && (
+                    <details className="care-disclosure">
+                      <summary>What this finding can and can’t tell us</summary>
+                      <ul>
+                        {finding.limitations.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </article>
+              ))}
+            </section>
+          )}
+          {flag && (
+            <section className="case-snapshot">
+              <div className="care-section-title">
+                <span>At the time of the flag</span>
+                <small>{dateLabel(flag.flagged_at)}</small>
+              </div>
+              <p className="care-muted">
+                {flag.status.replaceAll("_", " ")} ·{" "}
+                {context?.source_kind?.replaceAll("_", " ") ||
+                  "Source not recorded"}
+                {context?.measurement_stale
+                  ? " · Measurements need updating"
+                  : ""}
+              </p>
+              <div className="case-indices">
+                {Object.entries(context?.indices || {}).map(([name, value]) => (
+                  <div key={name}>
+                    <span>{name.toUpperCase()}</span>
+                    <strong>
+                      {typeof value === "number" ? value.toFixed(3) : "—"}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+              {!!flag.rule_evidence?.some((rule) => rule.triggered) && (
+                <div className="case-rule-reasons">
+                  <strong>Why it was flagged</strong>
+                  <ul>
+                    {flag.rule_evidence
+                      .filter((rule) => rule.triggered)
+                      .map((rule, index) => (
+                        <li key={index}>
+                          {String(rule.index || "Index").toUpperCase()}{" "}
+                          {typeof rule.value === "number"
+                            ? rule.value.toFixed(3)
+                            : "—"}{" "}
+                          crossed the{" "}
+                          {String(rule.priority || "screening").replaceAll(
+                            "_",
+                            " ",
+                          )}{" "}
+                          threshold (
+                          {typeof rule.threshold === "number"
+                            ? rule.threshold.toFixed(3)
+                            : "—"}
+                          ).
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              )}
+              <p className="care-muted">
+                These measurements belong to this flag and stay unchanged when
+                the farm is processed again.
+              </p>
+            </section>
+          )}
+          {!closed && (
+            <div className="case-close-row">
+              <div>
+                <strong>Has this been handled?</strong>
+                <p>Close the case and keep its complete record.</p>
+              </div>
+              <button
+                className="button"
+                disabled={
+                  !!busy ||
+                  record.evaluation_pending ||
+                  record.state === "evaluating"
+                }
+                onClick={() => {
+                  setResolveRevision(record.revision);
+                  setActionError("");
+                  setResolveOpen(true);
+                }}
+              >
+                <CheckCircle2 size={16} />
+                Resolve case
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {tab === "evidence" && (
+        <section className="case-evidence">
+          <div className="care-section-title">
+            <span>
+              <Camera size={18} />
+              Field evidence
+            </span>
+            <small>Saved with this palm</small>
+          </div>
+          {submissions.length === 0 ? (
+            <div className="care-empty small">
+              <Camera size={30} />
+              <h3>The field story starts here.</h3>
+              <p>
+                Answer the request in Overview to add a photo or observation.
+              </p>
+              <button className="button" onClick={() => setTab("overview")}>
+                View request
+              </button>
+            </div>
+          ) : (
+            submissions.map((item) => (
+              <article key={item.submission_id} className="evidence-record">
+                {item.media_id && (
+                  <a
+                    href={mediaUrl(farmId, item.media_id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Open original evidence photo"
+                  >
+                    <img
+                      src={mediaUrl(farmId, item.media_id)}
+                      alt={`Palm evidence submitted ${dateLabel(item.submitted_at)}`}
+                      loading="lazy"
+                    />
+                  </a>
+                )}
+                <div>
+                  <div className="finding-meta">
+                    <strong>
+                      {item.kind === "photo"
+                        ? "Field photo"
+                        : item.kind === "observation"
+                          ? "Field observation"
+                          : "Unable to provide"}
+                    </strong>
+                    <span className={`delivery-${item.status}`}>
+                      {item.status === "delivered"
+                        ? "Delivered"
+                        : item.status === "pending_delivery"
+                          ? "Saved · delivery pending"
+                          : "Not accepted"}
+                    </span>
+                  </div>
+                  <p>{item.note || "Photo submitted without a note."}</p>
+                  <time>{dateLabel(item.submitted_at)}</time>
+                  {item.status !== "delivered" && (
+                    <p className="care-muted">
+                      {item.status === "rejected"
+                        ? item.rejection_reason
+                        : "Your response is saved. Retry delivery when the service is available."}
+                    </p>
+                  )}
+                  {item.status === "pending_delivery" && (
+                    <button
+                      className="button"
+                      disabled={!!busy}
+                      onClick={() =>
+                        void action(`cases/${caseId}/submissions`, {
+                          submission_id: item.submission_id,
+                          request_id: item.request_id,
+                          kind: item.kind,
+                          media_id: item.media_id,
+                          note: item.note,
+                          captured_at: item.captured_at,
+                        })
+                      }
+                    >
+                      <RefreshCw size={14} />
+                      Retry delivery
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))
+          )}
+        </section>
+      )}
+      {tab === "conversation" && (
+        <CaseConversation
+          farmId={farmId}
+          caseId={caseId}
+          messages={messages}
+          closed={closed}
+          onSaved={refresh}
+        />
+      )}
+      {tab === "history" && (
+        <section className="case-timeline">
+          <div className="care-section-title">
+            <span>
+              <History size={18} />
+              The full story
+            </span>
+            <small>Newest first</small>
+          </div>
+          {[...(record.history || [])].reverse().map((item, index) => (
+            <article key={`${item.at}-${index}`}>
+              <span className="timeline-dot" />
+              <div>
+                <time>{dateLabel(item.at)}</time>
+                <h4>{item.kind.replaceAll("_", " ")}</h4>
+                <p>{item.summary}</p>
+              </div>
+            </article>
+          ))}
+          <details className="care-disclosure">
+            <summary>Screening flag snapshots · {record.flags.length}</summary>
+            {[...record.flags].reverse().map((item) => (
+              <div className="flag-history" key={item.event_id}>
+                <strong>
+                  {dateLabel(item.flagged_at)} ·{" "}
+                  {item.status.replaceAll("_", " ")}
+                </strong>
+                <p>
+                  {Object.entries(item.context?.indices || {})
+                    .map(
+                      ([name, value]) =>
+                        `${name.toUpperCase()} ${typeof value === "number" ? value.toFixed(3) : "—"}`,
+                    )
+                    .join(" · ") || "Measurements unavailable"}
+                </p>
+                <small>
+                  {item.profile_id} · version {item.profile_version}
+                </small>
+              </div>
+            ))}
+          </details>
+        </section>
+      )}
+      <dialog
+        className="care-resolve-dialog"
+        ref={dialog}
+        onCancel={() => setResolveOpen(false)}
+        onClose={() => setResolveOpen(false)}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void action(`cases/${caseId}/resolve`, {
+              expected_revision: resolveRevision,
+              note: resolution.trim() || null,
+            });
+          }}
+        >
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Cancel resolution"
+            disabled={!!busy}
+            onClick={() => setResolveOpen(false)}
+          >
+            <X size={20} />
+          </button>
+          <CheckCircle2 size={32} />
+          <h2>Close the loop.</h2>
+          <p>
+            Mark Palm {context?.palm_label || "record"}’s case as handled. Its
+            findings and evidence will stay in the record. Open evidence
+            requests will close.
+          </p>
+          <label className="care-field">
+            What was done? <small>(optional)</small>
+            <textarea
+              rows={4}
+              maxLength={2000}
+              value={resolution}
+              onChange={(e) => setResolution(e.target.value)}
+              placeholder="Record the action taken in the field…"
+              disabled={!!busy}
+            />
+          </label>
+          {actionError && (
+            <p className="care-error" role="alert">
+              {actionError} Close this dialog and review the updated case before
+              retrying.
+            </p>
+          )}
+          <button className="button primary" disabled={!!busy || !!actionError}>
+            {busy ? "Saving…" : "Mark as resolved"}
+          </button>
+        </form>
+      </dialog>
+    </article>
+  );
+}

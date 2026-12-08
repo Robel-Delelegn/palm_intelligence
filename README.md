@@ -2,7 +2,7 @@
 
 A farmer web app for monitoring date palms in Al Dhafra using imagery, field evidence and AI.
 
-**Modules 1–4 have working prototypes. Module 5 has a working case workflow with a placeholder investigator. Module 6 has a working backend for photo evidence, conversations and notifications; its farmer views are the main remaining work.** Current RGB measurements and screening are experimental; validation with real multispectral imagery remains open.
+**Modules 1–4 have working prototypes. Module 5 has a working case workflow and an OpenAI vision adapter (requires a server API key). Modules 5 and 6 now have integrated farmer views for cases, photo evidence, conversations and notifications. Automatic conversation replies and reviewed knowledge retrieval remain to build.** Current RGB measurements and screening are experimental; validation with real multispectral imagery remains open.
 
 | Module                                                                    | Status   | Responsibility                                      |
 | ------------------------------------------------------------------------- | -------- | --------------------------------------------------- |

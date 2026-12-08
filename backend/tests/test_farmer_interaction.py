@@ -409,7 +409,7 @@ def flagged_app(service, database_url, farm_document, tmp_path, monkeypatch):
     registration.farm.is_synthetic = False
     service.import_farm(registration)
     engine = build_engine(database_url)
-    settings = Settings(database_url, tmp_path / "analysis")
+    settings = Settings(database_url, tmp_path / "analysis", investigator_provider="fake")
     AnalysisService(engine, service, settings.imagery_directory).initialize()
     ScreeningService(engine, service, None).initialize()
     build_investigation_service(engine, None, None).initialize()

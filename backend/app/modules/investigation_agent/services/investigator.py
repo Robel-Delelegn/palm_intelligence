@@ -1,6 +1,7 @@
-"""Investigator boundary. The workflow only depends on `Investigator`; a model-backed adapter
-(Claude or another provider, plus knowledge retrieval) can replace `FakeInvestigator` later
-without changing case persistence or routes."""
+"""Investigator boundary and explicit offline test double.
+
+The application uses OpenAIInvestigator; FakeInvestigator is for tests/offline demos only.
+"""
 
 from typing import Protocol
 

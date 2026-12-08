@@ -1,6 +1,6 @@
 # Module 6 — Farmer Interaction
 
-**Status:** backend working. Photo evidence, delivery to the investigation, case conversations and in-app notifications are implemented and tested. The frontend views, the frontend proxy routes and Module 5 reading farmer messages remain to build.
+**Status:** backend working. Photo evidence, delivery to the investigation, case conversations and in-app notifications are implemented and tested. The frontend views and care proxy are connected. Module 5 reading farmer messages remains to build.
 
 ## Why this module exists
 
@@ -72,11 +72,10 @@ Contracts: [submission](../../../../contracts/events/farmer-submission.schema.js
 
 ## What remains
 
-1. **Frontend.** Build the [evidence](../../../../frontend/features/evidence/README.md), [conversation](../../../../frontend/features/conversation/README.md) and [notification](../../../../frontend/features/notifications/README.md) views. The same-origin proxy (`frontend/app/api/farms/[[...path]]/route.ts`) still allowlists only registration, analysis and screening. It needs the new routes, including a binary pass-through for photo upload and download.
-2. **Module 5 reading messages.** Wire a `message_consumer` when the model-backed investigator can use farmer messages. Waiting `message.posted` events are then delivered.
-3. **Authentication and farm access.** Routes trust the farm in the path. Add the shared actor/farm check once it exists, and turn `recipient` into a user.
-4. **Durable background delivery.** Delivery runs inside the request, and pending events are retried at sync points. A shared job runner could drain `interaction_outbox` instead.
-5. **Later channels.** Video, voice, and email/SMS/push notifications. Consider whether to strip photo EXIF location before sharing photos beyond the farm, because it may also be useful evidence.
+1. **Module 5 reading messages.** Wire a `message_consumer` when the model-backed investigator can use farmer messages. Waiting `message.posted` events are then delivered.
+2. **Authentication and farm access.** Routes trust the farm in the path. Add the shared actor/farm check once it exists, and turn `recipient` into a user.
+3. **Durable background delivery.** Delivery runs inside the request, and pending events are retried at sync points. A shared job runner could drain `interaction_outbox` instead.
+4. **Later channels.** Video, voice, and email/SMS/push notifications. Consider whether to strip photo EXIF location before sharing photos beyond the farm, because it may also be useful evidence.
 
 ## Verify
 

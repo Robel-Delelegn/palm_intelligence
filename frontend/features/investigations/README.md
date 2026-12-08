@@ -1,24 +1,20 @@
-# Investigation detail
+# Investigation workspace — Module 5
 
-**Status:** to build. Its backend is [Module 5](../../../backend/app/modules/investigation_agent/README.md); the case endpoints exist (`GET /v1/farms/{farm_id}/cases`, `GET /v1/cases/{case_id}`, evidence, resume and resolve). See the [example case](../../../contracts/examples/investigation-case.example.json).
+**Working:** the Palm care workspace is part of the existing farmer app. Open it from the navigation, a palm record or a notification. Cases are real backend records; an empty queue never substitutes sample cases.
 
-## Why this feature exists
+## Purpose and connection
 
-A flagged palm needs an understandable next step. This view explains the investigation’s current state, what is known and what the farmer should do next.
+Screening identifies a palm that needs attention. Module 5 owns its case, requests, findings and resolution. This interface turns those records into a clear next step and delegates responses to [evidence](../evidence/README.md), messages to [conversation](../conversation/README.md) and updates to [notifications](../notifications/README.md).
 
-## What to build
+- `care-workspace.tsx`: searchable active, needs-input and resolved queues.
+- `case-detail.tsx`: flag measurements and reasons, requests, unconfirmed findings, evidence, timeline and resolution with revision checks.
+- `use-care.ts`: refreshes farm cases and notifications every 20 seconds while visible. Case detail refreshes every 15 seconds. Farm/case changes cancel obsolete reads.
+- `../../lib/api/care.ts`: generated backend types, request handling and message pagination.
 
-- A case view with farm/palm identity, screening reason, status, findings and outstanding requests.
-- A clear action for each photo/observation request, plus links to conversation and saved evidence.
-- Waiting, evaluating, recommendation-ready, inconclusive and specialist-needed presentations based on the agreed backend states.
-- Loading, no-case, stale-context and failed-read states, with retry and predictable back navigation.
+The same-origin `/api/care/{farm}/…` proxy forwards allowlisted operations. Module 5's global case routes are checked against the selected farm before forwarding. Case URLs preserve farm and case selection across reload. Measurements remain tied to their original flag; findings identify whether they concern the current or an earlier flag.
 
-## How it connects
+## Remaining work
 
-Open from [palm details](../palms/README.md), the screening queue or a notification using an explicit case reference. Read case/request/finding records from Module 5. An evidence action passes farm, palm, case and request IDs to the [photo flow](../evidence/README.md); conversation links carry that same case context.
+Replace the backend placeholder investigator with a model and grounded agricultural knowledge. The frontend renders server conclusions and limitations; it does not infer diagnoses or pretend to inspect photos. Authentication and farm authorization remain a shared backend responsibility before public deployment.
 
-Agree on a shared case fixture and replaceable reader with the backend contributor before building components. Keep hypotheses distinct from supported findings; the UI does not run the investigator.
-
-**Completion:** the correct saved case reopens after reload, every request reaches its own evidence flow, and all supported states work on desktop, mobile and keyboard. Fixture-based UI work can start before the backend; persistence is verified at integration.
-
-[Setup and checks](../../../docs/development.md)
+Verify case reopening, every state, revision conflicts, failed reads and keyboard/mobile navigation. [Setup and checks](../../../docs/development.md)

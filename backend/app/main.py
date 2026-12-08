@@ -12,7 +12,7 @@ from app.analysis import AnalysisBusy, AnalysisService
 from app.core.config import Settings
 from app.database.connection import build_engine
 from app.interaction import build_interaction_service, sync_farm
-from app.investigation import build_investigation_service
+from app.investigation import build_investigation_service, configure_investigator
 from app.modules.farm_registration.api.routes import router
 from app.modules.farm_registration.repositories.interface import ImportConflict
 from app.modules.farm_registration.repositories.sql import SqlRegistrationRepository
@@ -60,6 +60,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         application.state.interaction_service = build_interaction_service(
             engine, application.state.investigation_service, settings.media_root
+        )
+        configure_investigator(
+            application.state.investigation_service,
+            application.state.interaction_service,
+            settings,
         )
         # Flags → cases, then pending farmer submissions and notifications. Safe to repeat.
         application.state.sync_cases = lambda farm_id: sync_farm(

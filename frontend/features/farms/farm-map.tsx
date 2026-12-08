@@ -19,7 +19,9 @@ import {
   PROVIDED_FARM_ID,
   PROVIDED_FARM_CENTER,
 } from "@/lib/maps/geometry";
-import { MapPinOff, RefreshCw } from "lucide-react";
+import { CompatibilityFarmMap } from "./compatibility-farm-map";
+
+let webglUnavailable = false;
 
 export type MapView = "field" | "satellite";
 export interface MapHandle {
@@ -29,7 +31,7 @@ export interface MapHandle {
   north: () => void;
 }
 
-interface Props {
+export interface FarmMapProps {
   farm: Farm;
   palms: Palm[];
   selectedId: string | null;
@@ -42,7 +44,7 @@ interface Props {
   visiblePalmIds: Set<string>;
 }
 
-export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
+export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
   {
     farm,
     palms,
@@ -59,6 +61,7 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
 ) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  const compatibleMap = useRef<MapHandle>(null);
   const markers = useRef(
     new Map<string, { marker: Marker; element: HTMLButtonElement }>(),
   );
@@ -72,7 +75,7 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
     visiblePalmIds,
   });
   const [mapFailed, setMapFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+
   callbacks.current = { onSelect, onSatelliteError };
   state.current = {
     selectedId,
@@ -125,6 +128,10 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
   });
 
   const fit = () => {
+    if (compatibleMap.current) {
+      compatibleMap.current.fit();
+      return;
+    }
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -138,6 +145,10 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
   useImperativeHandle(ref, () => ({
     fit,
     locate(palm) {
+      if (compatibleMap.current) {
+        compatibleMap.current.locate(palm);
+        return;
+      }
       const reduce = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
@@ -148,15 +159,27 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
       });
     },
     zoom(delta) {
+      if (compatibleMap.current) {
+        compatibleMap.current.zoom(delta);
+        return;
+      }
       map.current?.zoomTo(map.current.getZoom() + delta, { duration: 250 });
     },
     north() {
+      if (compatibleMap.current) {
+        compatibleMap.current.north();
+        return;
+      }
       map.current?.resetNorth({ duration: 350 });
     },
   }));
 
   useEffect(() => {
     if (!container.current) return;
+    if (webglUnavailable) {
+      setMapFailed(true);
+      return;
+    }
     let instance: MapLibreMap;
     const syncView = () => {
       const current = state.current;
@@ -290,7 +313,13 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
         touchPitch: false,
         canvasContextAttributes: { antialias: true },
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && /WebGL|webgl/i.test(error.message))
+        webglUnavailable = true;
+      console.warn(
+        "Using the compatible farm map after renderer startup failed:",
+        error,
+      );
       setMapFailed(true);
       return;
     }
@@ -379,7 +408,7 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
       instance.remove();
       map.current = null;
     };
-  }, [farm, palms, attempt]);
+  }, [farm, palms]);
 
   useEffect(() => {
     markers.current.forEach(({ element }, id) => {
@@ -416,6 +445,23 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
     if (map.current) syncScreening(map.current);
   }, [screening, visiblePalmIds]);
 
+  if (mapFailed)
+    return (
+      <CompatibilityFarmMap
+        ref={compatibleMap}
+        farm={farm}
+        palms={palms}
+        selectedId={selectedId}
+        onSelect={onSelect}
+        view={view}
+        showCrowns={showCrowns}
+        showLabels={showLabels}
+        onSatelliteError={onSatelliteError}
+        screening={screening}
+        visiblePalmIds={visiblePalmIds}
+      />
+    );
+
   return (
     <div className={`map-canvas-wrap ${view}-active`}>
       <div
@@ -424,23 +470,6 @@ export const FarmMap = forwardRef<MapHandle, Props>(function FarmMap(
         role="region"
         aria-label="Interactive farm map. Use arrow keys to pan, plus or minus to zoom, or select a palm from the directory."
       />
-      {mapFailed && (
-        <div className="map-failure" role="status">
-          <MapPinOff size={30} />
-          <h3>The map couldn’t start</h3>
-          <p>
-            Your palm records are still available in the directory. Try a
-            browser with WebGL enabled.
-          </p>
-          <button
-            className="button secondary"
-            onClick={() => setAttempt((value) => value + 1)}
-          >
-            <RefreshCw size={16} />
-            Try map again
-          </button>
-        </div>
-      )}
     </div>
   );
 });

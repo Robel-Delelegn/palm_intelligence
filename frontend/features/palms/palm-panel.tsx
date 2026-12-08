@@ -11,9 +11,11 @@ import {
   Copy,
   Crosshair,
   Info,
+  HeartPulse,
   Search,
   X,
 } from "lucide-react";
+import { stateLabel, type CaseSummary } from "@/lib/api/care";
 import type { Palm } from "@/lib/api/client";
 import {
   ScreeningOverview,
@@ -25,6 +27,8 @@ import {
 import type { ScreeningState } from "@/features/screening/use-screening";
 
 interface Props {
+  onOpenCare: (palmId: string) => void;
+  careCases: CaseSummary[];
   palms: Palm[];
   selected: Palm | null;
   onSelect: (id: string | null) => void;
@@ -38,6 +42,8 @@ interface Props {
 }
 
 export function PalmPanel({
+  onOpenCare,
+  careCases,
   palms,
   selected,
   onSelect,
@@ -294,6 +300,28 @@ export function PalmPanel({
             ))}
           </div>
 
+          <button
+            className="palm-care-link"
+            onClick={() => onOpenCare(selected.palm_id)}
+          >
+            <span>
+              <HeartPulse size={18} />
+              <strong>Palm care</strong>
+            </span>
+            <small>
+              {(() => {
+                const cases = careCases.filter(
+                  (item) => item.palm_id === selected.palm_id,
+                );
+                const current =
+                  cases.find((item) => item.state !== "resolved") || cases[0];
+                return current
+                  ? stateLabel[current.state]
+                  : "View investigations";
+              })()}
+            </small>
+            <ArrowUpRight size={17} />
+          </button>
           <PalmMeasurements
             palm={selected}
             view={view}

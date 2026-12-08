@@ -1,24 +1,15 @@
-# Case conversation
+# Case conversation — Module 6
 
-**Status:** to build. Message storage belongs to [Module 6](../../../backend/app/modules/farmer_interaction/README.md), which already provides `GET`/`POST /v1/farms/{farm_id}/cases/{case_id}/messages` (server-assigned `sequence` and `sender_role`, retry by `message_id`). Investigator replies originate in Module 5. The proxy still needs these routes.
+**Working:** ordered case messages, a draft composer, safe retries and saved history. Resolved cases are read-only.
 
-## Why this feature exists
+## Purpose and connection
 
-The farmer may need to answer questions, describe recent changes or ask for clarification. A conversation attached to the case keeps those observations alongside the investigation instead of losing them in a separate chat.
+`case-conversation.tsx` keeps the farmer's notes and questions attached to the correct palm investigation. The case supplies its farm/case reference and saved messages. The typed client reads all history pages in server sequence order and posts through `/api/care/{farm}/cases/{case}/messages`.
 
-## What to build
+The backend assigns sender roles. Message IDs and exact payloads are reused after an uncertain send so retrying cannot create a duplicate. Drafts are scoped to each farm/case in session storage; switching cases cannot send a note to the wrong palm. Confirmed messages persist in the backend and are refreshed with case detail.
 
-- Ordered message history and a text composer with pending, failed and saved states.
-- Clear sender identity using server-assigned roles.
-- Evidence-request actions linking to photo submission and finding links to case detail.
-- Safe retries and draft handling when switching between cases.
+## Remaining work
 
-## How it connects
+Module 5's `message_consumer` is still unwired. Messages are saved for review; there is no automatic model reply yet. When that consumer is connected, investigator replies will appear through the same history and notifications. Evidence requests must be answered through their response form, not by leaving a conversation message.
 
-Open with a case reference from investigation detail. Read and send messages through Module 6; it persists the message and passes relevant work to Module 5. Later replies return through the saved history. Use an agreed refresh/polling approach initially; streaming is not a prerequisite.
-
-Start with shared history/send fixtures. Do not call the model from the browser or invent a reply while the backend is unavailable.
-
-**Completion:** messages survive reload with correct ordering and attribution. Retrying a send creates one message, a case switch cannot misdirect a draft, and delayed replies or failed sends remain understandable.
-
-[Setup and checks](../../../docs/development.md)
+Verify drafts across case switches, failed sends and retries, server ordering, reload persistence and resolved-case behavior. [Setup and checks](../../../docs/development.md)

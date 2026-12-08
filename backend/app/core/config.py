@@ -1,8 +1,10 @@
 """Local runtime settings; importing this module does not open a database."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -14,6 +16,9 @@ class Settings:
     # Farmer photo evidence. None keeps media next to the imagery directory, so test and
     # temporary settings never write into the shared local data folder.
     media_directory: Path | None = None
+    investigator_provider: str = "openai"
+    openai_api_key: str = field(default="", repr=False)
+    openai_model: str = "gpt-6-luna"
 
     @property
     def media_root(self) -> Path:
@@ -21,8 +26,12 @@ class Settings:
 
     @classmethod
     def from_environment(cls) -> "Settings":
+        load_dotenv(PROJECT_ROOT / "backend" / ".env", override=False)
         database_path = PROJECT_ROOT / "data" / "local" / "palm.db"
         return cls(
+            investigator_provider=os.environ.get("PALM_INVESTIGATOR", "openai"),
+            openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip(),
+            openai_model=os.environ.get("OPENAI_MODEL", "gpt-6-luna"),
             database_url=os.environ.get("PALM_DATABASE_URL", f"sqlite:///{database_path}"),
             imagery_directory=Path(
                 os.environ.get(

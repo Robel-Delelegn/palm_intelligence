@@ -1,23 +1,15 @@
-# In-app notifications
+# In-app notifications — Module 6
 
-**Status:** to build with [Module 6](../../../backend/app/modules/farmer_interaction/README.md). This is part of the existing farmer app. The backend provides `GET /v1/farms/{farm_id}/notifications` (`items`, `unread_count`) and `POST …/notifications/{notification_id}/read`. Each item has a `destination` (case, optional request or message). The proxy still needs these routes.
+**Working:** the header bell shows the unread count and opens a keyboard-accessible notification dialog. Recent and unread views show up to 200 records, timestamps and persistent read state.
 
-## Why this feature exists
+## Purpose and connection
 
-A farmer should be able to find new evidence requests and investigation updates without opening every palm. Notifications direct attention to an action and keep track of what has been read.
+Farmers should not have to inspect every palm to discover a request or finding. Module 6 stores updates from the investigation workflow. `notification-center.tsx` reads those records through the shared care state and marks an update read before opening its saved case destination (or the conversation for a reply). A failure leaves the update available to retry.
 
-## What to build
+The unread view queries the backend separately so older unread updates remain accessible beyond the recent list. Changing farms closes the dialog and discards obsolete requests. The farm's cases and notification count refresh every 20 seconds while the page is visible and when the window regains focus.
 
-- An in-app list with unread count, timestamps and a clear requested action.
-- Navigation to the relevant case or photo request using explicit record IDs.
-- Persistent read state, plus loading, empty, failed-update and unavailable-destination states.
+## Remaining work
 
-## How it connects
+Email, SMS and device push are separate delivery channels. User-specific recipients need the shared authentication layer. For very large histories, add backend pagination beyond the current 200-record limit.
 
-Module 5 produces requests, replies and follow-ups; Module 6 turns them into stored notification records. The UI lists those records and updates read state through Module 6. Clicking an item opens [investigation detail](../investigations/README.md) or [photo submission](../evidence/README.md) for its saved destination, regardless of the currently selected palm.
-
-Use an agreed fixture adapter until the backend exists. Email, SMS and device push are later integrations.
-
-**Completion:** a request appears once, opens the correct destination and retains read state after reload. A failed update can be retried without losing the item.
-
-[Setup and checks](../../../docs/development.md)
+Verify request/finding updates, read state after reload, wrong/unavailable destinations, keyboard focus and mobile layout. [Setup and checks](../../../docs/development.md)

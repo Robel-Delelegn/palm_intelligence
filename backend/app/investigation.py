@@ -6,10 +6,37 @@ services into the `ContextReader` it expects and delivers saved screening flags 
 
 from uuid import UUID
 
+from app.core.config import Settings
 from app.modules.investigation_agent.repositories.sql import SqlCaseRepository
 from app.modules.investigation_agent.schemas.records import PalmContext, SyncResult
 from app.modules.investigation_agent.services.investigator import FakeInvestigator, Investigator
+from app.modules.investigation_agent.services.openai_investigator import OpenAIInvestigator
 from app.modules.investigation_agent.services.workflow import InvestigationService
+
+
+def configure_investigator(investigations, interaction, settings: Settings) -> None:
+    """Wire provider and cross-module photo access at the application boundary."""
+    if settings.investigator_provider == "fake":
+        investigations.investigator = FakeInvestigator()
+        return
+    if settings.investigator_provider != "openai":
+        raise ValueError("PALM_INVESTIGATOR must be openai or fake.")
+
+    def read_photo(case, evidence):
+        from app.modules.farmer_interaction.schemas.records import media_reference
+
+        reference = evidence.media_reference or ""
+        media_id = UUID(reference.rsplit(":", 1)[-1])
+        if reference != media_reference(media_id):
+            raise ValueError("Unrecognized photo reference")
+        record, data = interaction.read_photo(case.farm_id, media_id)
+        if record.case_id != case.case_id or record.request_id != evidence.request_id:
+            raise ValueError("Photo does not belong to this case and evidence request")
+        return data
+
+    investigations.investigator = OpenAIInvestigator(
+        settings.openai_api_key, settings.openai_model, read_photo
+    )
 
 
 class ServiceContextReader:

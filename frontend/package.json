@@ -10,7 +10,7 @@
     "generate:types": "openapi-typescript ../contracts/http/openapi.json -o types/api.generated.ts",
     "test:integration": "node --test tests/api.test.mjs",
     "format:check": "prettier --check app components features lib types tests package.json tsconfig.json next.config.ts",
-    "test:unit": "node --test tests/registration-geometry.test.mjs"
+    "test:unit": "node --test tests/registration-geometry.test.mjs tests/sent-evidence.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.0",

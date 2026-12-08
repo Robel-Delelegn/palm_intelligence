@@ -25,6 +25,7 @@ import {
   type InvestigationCase,
   type SavedEvidence,
 } from "@/lib/api/client";
+import { sentEvidence, type SentItem } from "./sent-evidence";
 import { priorityLabel } from "@/features/screening/screening-ui";
 import { CaseLoadState, CaseShell } from "./case-shell";
 import {
@@ -34,6 +35,11 @@ import {
   evidenceKindLabel,
   presentCase,
 } from "./case-ui";
+
+type Saved =
+  | { status: "loading" }
+  | { status: "ready"; items: SavedEvidence[] }
+  | { status: "error" };
 
 type Load =
   | { status: "loading" }
@@ -48,23 +54,31 @@ export function CaseDetail({
   caseId: string;
 }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [saved, setSaved] = useState<SavedEvidence[]>([]);
+  const [saved, setSaved] = useState<Saved>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState<"" | "resolve" | "resume">("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
+  const [savedReload, setSavedReload] = useState(0);
   const refresh = useCallback(() => setReload((value) => value + 1), []);
+
+  // Module 6 keeps every submission, including ones not yet (or never) accepted by the
+  // case, so a failure here must be visible rather than look like "nothing sent".
+  useEffect(() => {
+    const controller = new AbortController();
+    setSaved({ status: "loading" });
+    listSavedEvidence(farmId, caseId, controller.signal)
+      .then((items) => setSaved({ status: "ready", items }))
+      .catch(() => {
+        if (!controller.signal.aborted) setSaved({ status: "error" });
+      });
+    return () => controller.abort();
+  }, [farmId, caseId, reload, savedReload]);
 
   useEffect(() => {
     const controller = new AbortController();
     getCase(farmId, caseId, controller.signal)
-      .then((record) => {
-        setLoad({ status: "ready", record });
-        // Saved photos are optional detail; the case still renders without them.
-        listSavedEvidence(farmId, caseId, controller.signal)
-          .then(setSaved)
-          .catch(() => setSaved([]));
-      })
+      .then((record) => setLoad({ status: "ready", record }))
       .catch((reason: Error) => {
         if (controller.signal.aborted) return;
         setLoad({
@@ -128,10 +142,9 @@ export function CaseDetail({
   const presentation = presentCase(record);
   const openRequests = record.requests.filter((r) => r.status === "open");
   const findings = [...record.findings].reverse();
-  const mediaById = new Map(
-    saved.flatMap((item) =>
-      item.media ? [[item.submission_id, item.media]] : [],
-    ),
+  const sent = sentEvidence(
+    record.evidence,
+    saved.status === "ready" ? saved.items : [],
   );
 
   return (
@@ -253,55 +266,40 @@ export function CaseDetail({
             <h2 id="evidence-title">
               <Camera size={18} /> What you’ve sent
             </h2>
-            {record.evidence.length ? (
+            {saved.status === "error" && (
+              <div className="case-evidence-error" role="alert">
+                <p>
+                  We couldn’t load your saved photos and answers, so some may be
+                  missing below. Nothing you sent has been lost.
+                </p>
+                <button
+                  className="button compact-button"
+                  onClick={() => setSavedReload((value) => value + 1)}
+                >
+                  <RotateCcw size={15} /> Try again
+                </button>
+              </div>
+            )}
+            {sent.length ? (
               <ul className="case-evidence">
-                {[...record.evidence].reverse().map((item) => {
-                  const media = mediaById.get(item.submission_id);
-                  return (
-                    <li key={item.submission_id}>
-                      {media ? (
-                        <a
-                          href={mediaUrl(farmId, media.media_id)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="case-photo"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- proxied private media */}
-                          <img
-                            src={mediaUrl(farmId, media.media_id)}
-                            alt={`Photo sent for palm ${label || ""}`.trim()}
-                            width={media.width}
-                            height={media.height}
-                            loading="lazy"
-                          />
-                        </a>
-                      ) : (
-                        <span className="case-evidence-icon" aria-hidden="true">
-                          {item.kind === "photo" ? (
-                            <Camera size={18} />
-                          ) : (
-                            <FileText size={18} />
-                          )}
-                        </span>
-                      )}
-                      <div>
-                        <strong>{evidenceKindLabel[item.kind]}</strong>
-                        {item.note && <p>{item.note}</p>}
-                        <span>
-                          Sent {caseDateTime(item.submitted_at)}
-                          {item.captured_at &&
-                            ` · taken ${caseDateTime(item.captured_at)}`}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
+                {sent.map((item) => (
+                  <SentEvidenceItem
+                    key={item.submissionId}
+                    item={item}
+                    farmId={farmId}
+                    palmLabel={label}
+                  />
+                ))}
               </ul>
-            ) : (
+            ) : saved.status === "loading" ? (
+              <p className="case-muted" role="status">
+                Loading what you’ve sent…
+              </p>
+            ) : saved.status === "ready" ? (
               <p className="case-muted">
                 Nothing has been sent for this case yet.
               </p>
-            )}
+            ) : null}
           </section>
         </div>
 
@@ -348,6 +346,76 @@ const flagLabel = (status: string) =>
   status in priorityLabel
     ? priorityLabel[status as keyof typeof priorityLabel]
     : status.replace(/_/g, " ");
+
+const sentStatusLabel = {
+  received: "Received",
+  sending: "Saved · not passed on yet",
+  rejected: "Not used",
+};
+
+function SentEvidenceItem({
+  item,
+  farmId,
+  palmLabel,
+}: {
+  item: SentItem;
+  farmId: string;
+  palmLabel?: string | null;
+}) {
+  return (
+    <li className={`sent-${item.status}`}>
+      {item.media ? (
+        <a
+          href={mediaUrl(farmId, item.media.media_id)}
+          target="_blank"
+          rel="noreferrer"
+          className="case-photo"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- proxied private media */}
+          <img
+            src={mediaUrl(farmId, item.media.media_id)}
+            alt={`Photo sent for palm ${palmLabel || ""}`.trim()}
+            width={item.media.width}
+            height={item.media.height}
+            loading="lazy"
+          />
+        </a>
+      ) : (
+        <span className="case-evidence-icon" aria-hidden="true">
+          {item.kind === "photo" ? (
+            <Camera size={18} />
+          ) : (
+            <FileText size={18} />
+          )}
+        </span>
+      )}
+      <div>
+        <strong>
+          {evidenceKindLabel[item.kind]}
+          <em className={`sent-status sent-status-${item.status}`}>
+            {sentStatusLabel[item.status]}
+          </em>
+        </strong>
+        {item.note && <p>{item.note}</p>}
+        {item.status === "sending" && (
+          <p className="sent-explanation">
+            It’s saved and will reach the investigation at the next update. You
+            don’t need to send it again.
+          </p>
+        )}
+        {item.status === "rejected" && (
+          <p className="sent-explanation">
+            <span>Why:</span> {item.rejectionReason}
+          </p>
+        )}
+        <span>
+          Sent {caseDateTime(item.submittedAt)}
+          {item.capturedAt && ` · taken ${caseDateTime(item.capturedAt)}`}
+        </span>
+      </div>
+    </li>
+  );
+}
 
 function RequestCard({ request }: { request: EvidenceRequest }) {
   return (

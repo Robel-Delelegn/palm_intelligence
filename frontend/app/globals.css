@@ -4596,3 +4596,52 @@ img {
 .palm-case-link-top .case-badge {
   letter-spacing: normal;
 }
+.case-evidence-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #fbe7e1;
+  color: #8c3a24;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.case-evidence .sent-status {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.sent-status-received {
+  background: #e6f2df;
+  color: #2f5f3a;
+}
+.sent-status-sending {
+  background: #eef1f6;
+  color: #4c5a73;
+}
+.sent-status-rejected {
+  background: #fbe7e1;
+  color: #a2432a;
+}
+.case-evidence .sent-explanation {
+  font-size: 13px;
+  color: var(--muted);
+}
+.case-evidence .sent-explanation span {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 700;
+  color: #8c3a24;
+}
+.case-evidence li.sent-rejected .case-photo img {
+  opacity: 0.6;
+}

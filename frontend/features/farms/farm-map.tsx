@@ -20,6 +20,7 @@ import {
   PROVIDED_FARM_CENTER,
 } from "@/lib/maps/geometry";
 import { CompatibilityFarmMap } from "./compatibility-farm-map";
+import { activeLanguage, translate, useT } from "@/lib/i18n/language";
 
 let webglUnavailable = false;
 
@@ -59,6 +60,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
   },
   ref,
 ) {
+  const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const compatibleMap = useRef<MapHandle>(null);
@@ -99,7 +101,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
       const label = element.querySelector(".marker-label")?.textContent;
       element.setAttribute(
         "aria-label",
-        `Select palm ${label}${result ? `, ${priorityLabel[result.status]}` : ""}`,
+        `${translate(activeLanguage(), "Select palm {label}", { label: label ?? "" })}${result ? `, ${translate(activeLanguage(), priorityLabel[result.status])}` : ""}`,
       );
     });
     if (!instance.getLayer("crown-line")) return;
@@ -348,7 +350,12 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
       const button = document.createElement("button");
       button.type = "button";
       button.className = `palm-marker${palm.palm_id === state.current.selectedId ? " is-selected" : ""}`;
-      button.setAttribute("aria-label", `Select palm ${palm.label}`);
+      button.setAttribute(
+        "aria-label",
+        translate(activeLanguage(), "Select palm {label}", {
+          label: palm.label,
+        }),
+      );
       button.setAttribute(
         "aria-pressed",
         String(palm.palm_id === state.current.selectedId),
@@ -443,7 +450,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
 
   useEffect(() => {
     if (map.current) syncScreening(map.current);
-  }, [screening, visiblePalmIds]);
+  }, [screening, visiblePalmIds, t]);
 
   if (mapFailed)
     return (
@@ -468,7 +475,9 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
         ref={container}
         className="map-canvas"
         role="region"
-        aria-label="Interactive farm map. Use arrow keys to pan, plus or minus to zoom, or select a palm from the directory."
+        aria-label={t(
+          "Interactive farm map. Use arrow keys to pan, plus or minus to zoom, or select a palm from the directory.",
+        )}
       />
     </div>
   );

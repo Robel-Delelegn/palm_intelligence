@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { LANGUAGE_COOKIE, resolveLanguage } from "@/lib/i18n/languages";
+
+/** The farmer's interface language, so the investigator replies in it. */
+function languageHeader(request: NextRequest): Record<string, string> {
+  const language = request.cookies.get(LANGUAGE_COOKIE)?.value;
+  return { "X-Palm-Language": resolveLanguage(language) };
+}
 
 export const dynamic = "force-dynamic";
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -147,8 +154,9 @@ async function handle(
       method: request.method,
       cache: "no-store",
       signal: AbortSignal.timeout(read ? 10000 : 60000),
+      headers: languageHeader(request),
       ...(!read && {
-        headers: { "Content-Type": type },
+        headers: { "Content-Type": type, ...languageHeader(request) },
         body: body as BodyInit,
       }),
     });

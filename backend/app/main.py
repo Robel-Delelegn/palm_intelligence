@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.analysis import AnalysisBusy, AnalysisService
 from app.core.config import Settings
+from app.core.language import LANGUAGE_HEADER, reset_language, set_language
 from app.database.connection import build_engine
 from app.interaction import build_interaction_service, sync_farm
 from app.investigation import build_investigation_service, configure_investigator
@@ -38,6 +39,23 @@ from app.modules.investigation_agent.services.workflow import (
 from app.modules.satellite_processing.adapters.geotiff import ImageryError
 from app.modules.satellite_processing.api.routes import router as analysis_router
 from app.screening import ScreeningError, ScreeningService
+
+
+class LanguageMiddleware:
+    """Make the farmer's interface language available to services for this request."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        value = dict(scope.get("headers") or []).get(LANGUAGE_HEADER.encode(), b"").decode()
+        token = set_language(value)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            reset_language(token)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -93,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Authentication and farm access controls are not implemented yet; loopback use only."
         ),
     )
+    application.add_middleware(LanguageMiddleware)
     application.include_router(router)
     application.include_router(analysis_router)
     application.include_router(screening_router)

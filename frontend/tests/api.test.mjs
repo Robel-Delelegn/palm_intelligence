@@ -15,8 +15,22 @@ test("the frontend serves the farmer workspace", async () => {
   const response = await fetch(base);
   assert.equal(response.status, 200);
   const page = await response.text();
+  assert.match(page, /lang="en"/);
+  assert.match(page, /dir="ltr"/);
   assert.match(page, /Your farm,/);
-  assert.match(page, /Farm explorer/);
+  assert.match(page, /العربية/);
+});
+
+test("the workspace respects a saved Arabic preference", async () => {
+  const response = await fetch(base, {
+    headers: { Cookie: "palm-language=ar" },
+  });
+  assert.equal(response.status, 200);
+  const page = await response.text();
+  assert.match(page, /lang="ar"/);
+  assert.match(page, /dir="rtl"/);
+  assert.match(page, /مزرعتك/);
+  assert.match(page, /English/);
 });
 
 test("the same-origin proxy returns the real backend farm records", async () => {

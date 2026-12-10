@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/client";
 import { ScreeningFinding } from "@/features/screening/screening-ui";
 import type { ScreeningState } from "@/features/screening/use-screening";
+import { activeLocale, useRecordText, useT } from "@/lib/i18n/language";
 
 const names: Record<string, string> = {
   ndvi: "Vegetation index",
@@ -18,7 +19,7 @@ const names: Record<string, string> = {
   savi: "Soil-adjusted index",
 };
 const date = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
+  new Date(value).toLocaleString(activeLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -46,6 +47,8 @@ export function PalmMeasurements({
   screening,
   onLocate,
 }: Props) {
+  const t = useT();
+  const tr = useRecordText();
   const [data, setData] = useState<FarmAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
@@ -90,8 +93,8 @@ export function PalmMeasurements({
   const sourceLabel = isRgb
     ? "RGB imagery"
     : source?.is_synthetic
-      ? "Synthetic data"
-      : "Multispectral";
+      ? t("Synthetic data")
+      : t("Multispectral");
 
   async function calculate() {
     setRunning(true);
@@ -103,7 +106,7 @@ export function PalmMeasurements({
       setError(
         reason instanceof Error
           ? reason.message
-          : "Analysis unavailable. Please retry.",
+          : t("Analysis unavailable. Please retry."),
       );
     } finally {
       setRunning(false);
@@ -124,7 +127,7 @@ export function PalmMeasurements({
         tabIndex={0}
       >
         {screening.loading ? (
-          <p className="inspector-loading">Loading screening…</p>
+          <p className="inspector-loading">{t("Loading screening…")}</p>
         ) : (
           <ScreeningFinding
             result={screening.byPalm[palm.palm_id]}
@@ -140,24 +143,28 @@ export function PalmMeasurements({
           </p>
         )}
         <div className="inspector-section-label">
-          IMAGE MEASUREMENTS <span>{source ? sourceLabel : "RGB imagery"}</span>
+          {t("IMAGE MEASUREMENTS")}{" "}
+          <span>{source ? sourceLabel : "RGB imagery"}</span>
         </div>
         {loading ? (
           <div className="inspector-loading" role="status">
-            <LoaderCircle size={18} className="spin" /> Loading measurements
+            <LoaderCircle size={18} className="spin" />{" "}
+            {t("Loading measurements")}
           </div>
         ) : result && source ? (
           <>
             {stale ? (
               <div className="inspector-message" role="status">
-                <strong>The crown has changed.</strong>
-                <p>Recalculate to measure its new position and size.</p>
+                <strong>{t("The crown has changed.")}</strong>
+                <p>{t("Recalculate to measure its new position and size.")}</p>
               </div>
             ) : (
               <div className="spectral-console">
                 <div className="spectral-caption">
-                  <span>{names[activeIndex]}</span>
-                  <span>MEDIAN</span>
+                  <span>
+                    {names[activeIndex] ? t(names[activeIndex]) : null}
+                  </span>
+                  <span>{t("MEDIAN")}</span>
                 </div>
                 <div className="spectral-reading" key={activeIndex}>
                   <strong>{stats ? stats.median.toFixed(3) : "—"}</strong>
@@ -185,25 +192,27 @@ export function PalmMeasurements({
                     </div>
                     <div className="spectral-axis">
                       <span>−1</span>
-                      <span>Pixel range</span>
+                      <span>{t("Pixel range")}</span>
                       <span>+1</span>
                     </div>
                   </div>
                 ) : (
                   <p className="spectral-unavailable">
                     {metric?.unavailable_reason ||
-                      "No usable values for this crown."}
+                      t("No usable values for this crown.")}
                   </p>
                 )}
                 <div
                   className="spectral-selector"
                   role="group"
-                  aria-label="Choose index to inspect"
+                  aria-label={t("Choose index to inspect")}
                 >
                   {result.calculation.indices.map((index) => (
                     <button
                       key={index.name}
-                      aria-label={`Inspect ${index.name.toUpperCase()}`}
+                      aria-label={t("Inspect {index}", {
+                        index: index.name.toUpperCase(),
+                      })}
                       aria-pressed={activeIndex === index.name}
                       onClick={() => setActiveIndex(index.name)}
                     >
@@ -223,28 +232,33 @@ export function PalmMeasurements({
                 <div>
                   <strong>
                     {quality.valid_pixel_count.toLocaleString()}
-                    <span>px</span>
+                    <span>{t("px")}</span>
                   </strong>
-                  <span>Usable pixels</span>
+                  <span>{t("Usable pixels")}</span>
                 </div>
                 <div>
                   <strong>
                     {Math.round(quality.valid_fraction * 100)}
                     <span>%</span>
                   </strong>
-                  <span>Crown coverage</span>
+                  <span>{t("Crown coverage")}</span>
                 </div>
-                <button onClick={onMethod} aria-label="View calculation method">
+                <button
+                  onClick={onMethod}
+                  aria-label={t("View calculation method")}
+                >
                   <ArrowUpRight size={18} />
                 </button>
               </div>
             )}
             {!!quality?.reasons?.length && !stale && (
-              <p className="inspector-notice">{quality.reasons.join(". ")}.</p>
+              <p className="inspector-notice">
+                {quality.reasons.map((reason) => tr(reason)).join(". ")}.
+              </p>
             )}
             <div className="inspector-provenance">
               <span className="inspector-saved">
-                <Check size={12} /> Saved locally
+                <Check size={12} /> {t("Saved locally")}
               </span>
               <span>{data?.processed_at && date(data.processed_at)}</span>
             </div>
@@ -252,14 +266,16 @@ export function PalmMeasurements({
         ) : (
           !error && (
             <div className="inspector-empty">
-              <span>01 — FIRST ANALYSIS</span>
+              <span>{t("01 — FIRST ANALYSIS")}</span>
               <h3>
-                A closer look
+                {t("A closer look")}
                 <br />
-                at this palm.
+                {t("at this palm.")}
               </h3>
               <p>
-                Calculate measurements from the imagery inside your saved crown.
+                {t(
+                  "Calculate measurements from the imagery inside your saved crown.",
+                )}
               </p>
             </div>
           )
@@ -275,53 +291,57 @@ export function PalmMeasurements({
         tabIndex={0}
       >
         <div className="inspector-section-label">
-          CALCULATION METHOD <span>{source ? sourceLabel : "RGB imagery"}</span>
+          {t("CALCULATION METHOD")}{" "}
+          <span>{source ? sourceLabel : "RGB imagery"}</span>
         </div>
         {loading ? (
           <p className="inspector-loading" role="status">
-            Loading source details…
+            {t("Loading source details…")}
           </p>
         ) : result && source ? (
           <>
             <h3>
-              From pixels
+              {t("From pixels")}
               <br />
-              <em>to measurements.</em>
+              <em>{t("to measurements.")}</em>
             </h3>
             <p className="method-intro">
-              Each index is calculated per usable crown pixel. The overview
-              shows the median; the line shows the minimum and maximum.
+              {t(
+                "Each index is calculated per usable crown pixel. The overview shows the median; the line shows the minimum and maximum.",
+              )}
             </p>
             {stale && (
               <p className="inspector-notice">
-                The stored measurements belong to an earlier crown. Recalculate
-                to update them.
+                {t(
+                  "The stored measurements belong to an earlier crown. Recalculate to update them.",
+                )}
               </p>
             )}
             {isRgb && (
               <div className="method-mapping">
-                <h4>Channel substitutions</h4>
+                <h4>{t("Channel substitutions")}</h4>
                 <dl>
                   <div>
-                    <dt>NIR</dt>
-                    <dd>Red</dd>
+                    <dt>{t("NIR")}</dt>
+                    <dd>{t("Red")}</dd>
                   </div>
                   <div>
-                    <dt>Red</dt>
-                    <dd>Blue</dd>
+                    <dt>{t("Red")}</dt>
+                    <dd>{t("Blue")}</dd>
                   </div>
                   <div>
-                    <dt>Green</dt>
-                    <dd>Green</dd>
+                    <dt>{t("Green")}</dt>
+                    <dd>{t("Green")}</dd>
                   </div>
                   <div>
-                    <dt>Red edge</dt>
-                    <dd>Average of red + green</dd>
+                    <dt>{t("Red edge")}</dt>
+                    <dd>{t("Average of red + green")}</dd>
                   </div>
                 </dl>
                 <p>
-                  RGB channels are normalized by 255. These estimates describe
-                  image colors, not measured infrared or palm health.
+                  {t(
+                    "RGB channels are normalized by 255. These estimates describe image colors, not measured infrared or palm health.",
+                  )}
                 </p>
               </div>
             )}
@@ -339,48 +359,49 @@ export function PalmMeasurements({
                   <p>{index.formula}</p>
                   {index.statistics && !stale ? (
                     <p>
-                      Mean {index.statistics.mean.toFixed(3)} · SD{" "}
+                      {t("Mean")} {index.statistics.mean.toFixed(3)} {t("· SD")}{" "}
                       {index.statistics.std.toFixed(3)} ·{" "}
-                      {index.statistics.count} pixels
+                      {index.statistics.count} {t("pixels")}
                     </p>
                   ) : (
                     <p>
                       {stale
-                        ? "Crown changed; recalculate first."
+                        ? t("Crown changed; recalculate first.")
                         : index.unavailable_reason}
                     </p>
                   )}
                   {index.name === "savi" && (
                     <p>
-                      Soil adjustment L = {result.calculation.soil_adjustment_l}
+                      {t("Soil adjustment L =")}{" "}
+                      {result.calculation.soil_adjustment_l}
                     </p>
                   )}
                 </details>
               ))}
             </div>
             <div className="method-source">
-              <h4>Image source</h4>
+              <h4>{t("Image source")}</h4>
               <p>{source.provider}</p>
               <dl className="inspector-facts">
                 <div>
-                  <dt>Acquired</dt>
+                  <dt>{t("Acquired")}</dt>
                   <dd>
                     {source.acquired_at
                       ? date(source.acquired_at)
-                      : "Date not supplied"}
+                      : t("Date not supplied")}
                   </dd>
                 </div>
                 <div>
-                  <dt>Native resolution</dt>
+                  <dt>{t("Native resolution")}</dt>
                   <dd>
                     {source.native_resolution_m
                       ? `${source.native_resolution_m} m`
-                      : "Not supplied"}
+                      : t("Not supplied")}
                   </dd>
                 </div>
                 {quality?.pixel_size_m && (
                   <div>
-                    <dt>Display pixel</dt>
+                    <dt>{t("Display pixel")}</dt>
                     <dd>
                       {quality.pixel_size_m[0].toFixed(2)} ×{" "}
                       {quality.pixel_size_m[1].toFixed(2)} m
@@ -395,7 +416,7 @@ export function PalmMeasurements({
             {!!quality?.warnings?.length && (
               <details className="method-quality">
                 <summary>
-                  Quality notes <span>{quality.warnings.length}</span>
+                  {t("Quality notes")} <span>{quality.warnings.length}</span>
                 </summary>
                 {quality.warnings.map((warning) => (
                   <p key={warning}>{warning}</p>
@@ -405,7 +426,7 @@ export function PalmMeasurements({
           </>
         ) : (
           <p className="inspector-notice">
-            Run the first calculation to see its source and method.
+            {t("Run the first calculation to see its source and method.")}
           </p>
         )}
       </section>
@@ -414,7 +435,7 @@ export function PalmMeasurements({
         <div className="inspector-message is-error" role="alert">
           <p>{error}</p>
           <button onClick={() => setReload((value) => value + 1)}>
-            Reload saved results <RefreshCw size={12} />
+            {t("Reload saved results")} <RefreshCw size={12} />
           </button>
         </div>
       )}
@@ -424,8 +445,8 @@ export function PalmMeasurements({
           disabled={loading || running}
           aria-label={
             result
-              ? "Recalculate measurements for all palms"
-              : "Calculate measurements for all palms"
+              ? t("Recalculate measurements for all palms")
+              : t("Calculate measurements for all palms")
           }
         >
           {running ? (
@@ -436,11 +457,13 @@ export function PalmMeasurements({
           {running
             ? "Calculating…"
             : result
-              ? "Recalculate"
-              : "Calculate measurements"}
+              ? t("Recalculate")
+              : t("Calculate measurements")}
         </button>
         <span role="status">
-          {running ? "Sampling imagery" : `All ${palmCount} palms`}
+          {running
+            ? t("Sampling imagery")
+            : t("All {count} palms", { count: palmCount })}
         </span>
       </div>
     </div>

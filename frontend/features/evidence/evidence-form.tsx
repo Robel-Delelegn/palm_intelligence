@@ -15,6 +15,7 @@ import {
   type Submission,
   type SubmissionInput,
 } from "@/lib/api/care";
+import { useT } from "@/lib/i18n/language";
 
 type Kind = SubmissionInput["kind"];
 export function EvidenceForm({
@@ -28,6 +29,7 @@ export function EvidenceForm({
   request: EvidenceRequest;
   onSaved: () => void;
 }) {
+  const t = useT();
   const key = `palm.evidence.${farmId}.${caseId}.${request.request_id}`;
   const [draft, setDraft] = useState(() => {
     const kind: Kind = request.accepted_kinds[0] || "observation";
@@ -99,11 +101,11 @@ export function EvidenceForm({
       let payload = attempt;
       if (!payload) {
         if (!request.accepted_kinds.includes(submissionKind))
-          throw new Error("Choose one of the accepted response types.");
+          throw new Error(t("Choose one of the accepted response types."));
         let media: Media | undefined;
         if (submissionKind === "photo") {
-          if (!file) throw new Error("Choose a photo of this palm first.");
-          setPhase("Saving photo…");
+          if (!file) throw new Error(t("Choose a photo of this palm first."));
+          setPhase(t("Saving photo…"));
           media = await careRequest<Media>(
             farmId,
             `cases/${caseId}/requests/${request.request_id}/photos`,
@@ -114,7 +116,7 @@ export function EvidenceForm({
             },
           );
         } else if (!draft.note.trim())
-          throw new Error("Add a short note before sending.");
+          throw new Error(t("Add a short note before sending."));
         payload = {
           submission_id: createId(),
           request_id: request.request_id,
@@ -125,7 +127,7 @@ export function EvidenceForm({
         saveDraft(`${key}.attempt`, payload);
         if (alive.current) setAttempt(payload);
       }
-      if (alive.current) setPhase("Sending response…");
+      if (alive.current) setPhase(t("Sending response…"));
       const result = await carePost<Submission>(
         farmId,
         `cases/${caseId}/submissions`,
@@ -137,7 +139,9 @@ export function EvidenceForm({
       if (result.status === "rejected")
         setError(
           result.rejection_reason ||
-            "This response was not accepted. Check the current request and send a corrected response.",
+            t(
+              "This response was not accepted. Check the current request and send a corrected response.",
+            ),
         );
       else {
         saveDraft(key, null);
@@ -149,7 +153,9 @@ export function EvidenceForm({
         setError(
           e instanceof Error
             ? e.message
-            : "Could not send. Your response is kept here; retry when connected.",
+            : t(
+                "Could not send. Your response is kept here; retry when connected.",
+              ),
         );
     } finally {
       sending.current = false;
@@ -164,8 +170,8 @@ export function EvidenceForm({
       <div className="care-response-saved" role="status">
         <CheckCircle2 size={24} />
         <div>
-          <strong>Your response is saved.</strong>
-          <p>Open Evidence to check its delivery status.</p>
+          <strong>{t("Your response is saved.")}</strong>
+          <p>{t("Open Evidence to check its delivery status.")}</p>
         </div>
       </div>
     );
@@ -177,12 +183,16 @@ export function EvidenceForm({
         void send();
       }}
     >
-      <div className="evidence-kind" role="group" aria-label="Response type">
+      <div
+        className="evidence-kind"
+        role="group"
+        aria-label={t("Response type")}
+      >
         {(
           [
-            ["photo", "Photo", Camera],
-            ["observation", "Written answer", FileText],
-            ["unable_to_provide", "Can’t provide", X],
+            ["photo", t("Photo"), Camera],
+            ["observation", t("Written answer"), FileText],
+            ["unable_to_provide", t("Can’t provide"), X],
           ] as const
         )
           .filter(([kind]) => request.accepted_kinds.includes(kind))
@@ -208,7 +218,7 @@ export function EvidenceForm({
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             disabled={busy || voiceBusy || !!attempt}
-            aria-label="Upload palm photo"
+            aria-label={t("Upload palm photo")}
             onChange={(e) => {
               choose(e.target.files?.[0]);
               e.target.value = "";
@@ -222,7 +232,7 @@ export function EvidenceForm({
               onClick={() => setCameraOpen(true)}
             >
               <Camera size={18} />
-              {file ? "Retake photo" : "Take photo"}
+              {file ? t("Retake photo") : t("Take photo")}
             </button>
             <button
               type="button"
@@ -231,7 +241,7 @@ export function EvidenceForm({
               onClick={() => input.current?.click()}
             >
               <Upload size={18} />
-              Upload photo
+              {t("Upload photo")}
             </button>
           </div>
           {cameraOpen && (
@@ -252,7 +262,7 @@ export function EvidenceForm({
             }}
           >
             {url ? (
-              <img src={url} alt="Selected palm evidence" />
+              <img src={url} alt={t("Selected palm evidence")} />
             ) : (
               <span className="upload-orbit">
                 <Upload size={25} />
@@ -262,27 +272,27 @@ export function EvidenceForm({
               <strong>
                 {file?.name ||
                   (attempt?.media_id
-                    ? "Your photo is saved"
-                    : "Bring us closer to your palm")}
+                    ? t("Your photo is saved")
+                    : t("Bring us closer to your palm"))}
               </strong>
               <small>
                 {file
-                  ? "Click to choose a different photo"
+                  ? t("Click to choose a different photo")
                   : attempt
-                    ? "Retry to complete this response"
-                    : "Choose a photo or drop it here"}
+                    ? t("Retry to complete this response")
+                    : t("Choose a photo or drop it here")}
               </small>
-              <em>JPEG, PNG or WebP · up to 15 MB</em>
+              <em>{t("JPEG, PNG or WebP · up to 15 MB")}</em>
             </span>
           </button>
         </>
       )}
       <label className="care-field">
         {draft.kind === "unable_to_provide"
-          ? "What’s stopping you?"
+          ? t("What’s stopping you?")
           : draft.kind === "observation"
-            ? "Your answer"
-            : "What have you noticed?"}
+            ? t("Your answer")
+            : t("What have you noticed?")}
         <textarea
           onKeyDown={(e) =>
             enterToSend(e, !busy && !voiceBusy && (!!attempt || canSend))
@@ -295,10 +305,10 @@ export function EvidenceForm({
           onChange={(e) => setDraft({ ...draft, note: e.target.value })}
           placeholder={
             draft.kind === "unable_to_provide"
-              ? "For example, I can’t reach this palm today…"
+              ? t("For example, I can’t reach this palm today…")
               : draft.kind === "observation"
-                ? "Answer in your own words. A short reply is fine."
-                : "Leaf colour, trunk damage, recent watering…"
+                ? t("Answer in your own words. A short reply is fine.")
+                : t("Leaf colour, trunk damage, recent watering…")
           }
         />
       </label>
@@ -316,19 +326,21 @@ export function EvidenceForm({
         }
       />
       <p className="composer-shortcut">
-        Enter to send · Shift+Enter for a new line
+        {t("Enter to send · Shift+Enter for a new line")}
       </p>
       <div className="care-form-footer">
         <span>
           {attempt
-            ? "Your original response is kept for a safe retry."
+            ? t("Your original response is kept for a safe retry.")
             : noteOnly
-              ? "Your note will be sent as an observation. No photo needed."
+              ? t("Your note will be sent as an observation. No photo needed.")
               : draft.kind === "photo" &&
                   !file &&
                   !request.accepted_kinds.includes("observation")
-                ? "This request needs a photo. If you can’t take one, choose Can’t provide."
-                : "Saved to this case, alongside its measurements."}
+                ? t(
+                    "This request needs a photo. If you can’t take one, choose Can’t provide.",
+                  )
+                : t("Saved to this case, alongside its measurements.")}
         </span>
         <button
           className="button primary"
@@ -338,10 +350,10 @@ export function EvidenceForm({
           {busy
             ? phase
             : attempt
-              ? "Retry response"
+              ? t("Retry response")
               : noteOnly
-                ? "Send observation"
-                : "Send response"}
+                ? t("Send observation")
+                : t("Send response")}
         </button>
       </div>
       {error && (

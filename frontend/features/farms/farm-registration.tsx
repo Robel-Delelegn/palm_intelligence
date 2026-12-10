@@ -39,6 +39,7 @@ import {
   type Coordinate,
 } from "@/lib/maps/registration-geometry";
 import type { RegistrationMapHandle } from "./registration-map";
+import { useT } from "@/lib/i18n/language";
 
 const RegistrationMap = dynamic(
   () => import("./registration-map").then((m) => m.RegistrationMap),
@@ -58,6 +59,7 @@ export function FarmRegistration({
   onClose,
   onSaved,
 }: Props) {
+  const t = useT();
   const [farmId] = useState(() => farm?.farm_id || createId());
   const [name, setName] = useState(farm?.name || "");
   const [center, setCenter] = useState<Coordinate>(() => {
@@ -150,7 +152,9 @@ export function FarmRegistration({
       const next = squareBoundary(nextCenter, nextArea);
       if (palms.some((p) => !insideBoundary([p.longitude, p.latitude], next)))
         throw new Error(
-          "This area would leave a marked palm outside. Keep all palms inside the boundary, or remove those markings first.",
+          t(
+            "This area would leave a marked palm outside. Keep all palms inside the boundary, or remove those markings first.",
+          ),
         );
       setCenter(nextCenter);
       setAreaKm2(nextArea);
@@ -311,12 +315,12 @@ export function FarmRegistration({
           <div className="registration-brand">
             <TreePalm size={24} />
             <span>
-              PALM <small>FARM REGISTRATION</small>
+              {t("PALM")} <small>{t("FARM REGISTRATION")}</small>
             </span>
           </div>
           <div
             className="registration-progress"
-            aria-label="Registration progress"
+            aria-label={t("Registration progress")}
           >
             <button
               aria-current={step === "area" ? "step" : undefined}
@@ -326,8 +330,8 @@ export function FarmRegistration({
               }}
               disabled={saving}
             >
-              <span>{step === "palms" ? <Check size={14} /> : "1"}</span> Farm
-              area
+              <span>{step === "palms" ? <Check size={14} /> : "1"}</span>{" "}
+              {t("Farm area")}
             </button>
             <i />
             <button
@@ -335,12 +339,12 @@ export function FarmRegistration({
               onClick={nextStep}
               disabled={saving}
             >
-              <span>2</span> Mark palms
+              <span>2</span> {t("Mark palms")}
             </button>
           </div>
           <button
             className="icon-button"
-            aria-label="Close registration"
+            aria-label={t("Close registration")}
             onClick={close}
             disabled={saving}
           >
@@ -351,23 +355,27 @@ export function FarmRegistration({
           <aside className="registration-sidebar">
             <div className="registration-copy">
               <span className="eyebrow">
-                {farm ? "YOUR FARM RECORDS" : "MAKE THIS LAND YOURS"}
+                {farm ? t("YOUR FARM RECORDS") : t("MAKE THIS LAND YOURS")}
               </span>
               <h2 id="registration-title" ref={heading} tabIndex={-1}>
                 {step === "area" ? (
                   <>
-                    Start with <em>your land.</em>
+                    {t("Start with")} <em>{t("your land.")}</em>
                   </>
                 ) : (
                   <>
-                    Every palm, <em>in its place.</em>
+                    {t("Every palm,")} <em>{t("in its place.")}</em>
                   </>
                 )}
               </h2>
               <p>
                 {step === "area"
-                  ? "Locate your farm and choose the area you want to monitor."
-                  : "Zoom in, mark each palm’s center, then click the edge of its crown."}
+                  ? t(
+                      "Locate your farm and choose the area you want to monitor.",
+                    )
+                  : t(
+                      "Zoom in, mark each palm’s center, then click the edge of its crown.",
+                    )}
               </p>
             </div>
             <fieldset className="registration-fields" disabled={saving}>
@@ -377,13 +385,13 @@ export function FarmRegistration({
                     className="registration-label"
                     htmlFor="registration-name"
                   >
-                    Farm name
+                    {t("Farm name")}
                   </label>
                   <input
                     id="registration-name"
                     value={name}
                     maxLength={160}
-                    placeholder="e.g. Al Dhafra date farm"
+                    placeholder={t("e.g. Al Dhafra date farm")}
                     onChange={(e) => {
                       setName(e.target.value);
                       setDirty(true);
@@ -393,10 +401,11 @@ export function FarmRegistration({
                     className="registration-label"
                     htmlFor="registration-coordinates"
                   >
-                    Farm coordinates
+                    {t("Farm coordinates")}
                   </label>
                   <input
                     id="registration-coordinates"
+                    dir="ltr"
                     value={coordinateInput}
                     onChange={(e) => {
                       setCoordinateInput(e.target.value);
@@ -411,20 +420,25 @@ export function FarmRegistration({
                     spellCheck={false}
                   />
                   <p className="field-hint">
-                    Latitude, longitude · decimal or degrees/minutes/seconds
+                    {t(
+                      "Latitude, longitude · decimal or degrees/minutes/seconds",
+                    )}
                   </p>
                   <button
                     className="button registration-find"
                     onClick={findLocation}
                   >
-                    <MapPin size={17} /> Find on map
+                    <MapPin size={17} /> {t("Find on map")}
                   </button>
                   <div className="area-control">
                     <label
                       className="registration-label"
                       htmlFor="registration-area"
                     >
-                      Monitoring area <strong>{areaKm2.toFixed(2)} km²</strong>
+                      {t("Monitoring area")}{" "}
+                      <strong>
+                        {areaKm2.toFixed(2)} {t("km²")}
+                      </strong>
                     </label>
                     <input
                       id="registration-area"
@@ -444,16 +458,17 @@ export function FarmRegistration({
                           aria-pressed={Math.abs(areaKm2 - value) < 0.001}
                           onClick={() => changeArea(center, value)}
                         >
-                          {value} km²
+                          {value} {t("km²")}
                         </button>
                       ))}
                     </div>
                     <p className="field-hint">
-                      About{" "}
+                      {t("About")}{" "}
                       {Math.round(Math.sqrt(areaKm2) * 1000).toLocaleString()} ×{" "}
                       {Math.round(Math.sqrt(areaKm2) * 1000).toLocaleString()}{" "}
-                      metres. Click the map or drag the center to move the
-                      square.
+                      {t(
+                        "metres. Click the map or drag the center to move the square.",
+                      )}
                     </p>
                   </div>
                 </>
@@ -469,7 +484,7 @@ export function FarmRegistration({
                         setSelectedId(null);
                       }}
                     >
-                      <CirclePlus size={18} /> Mark palms
+                      <CirclePlus size={18} /> {t("Mark palms")}
                     </button>
                     <button
                       className={!drawing ? "active" : ""}
@@ -479,7 +494,7 @@ export function FarmRegistration({
                         setPending(null);
                       }}
                     >
-                      <MousePointer2 size={18} /> Inspect
+                      <MousePointer2 size={18} /> {t("Inspect")}
                     </button>
                   </div>
                   <div className="registration-instruction" role="status">
@@ -494,24 +509,32 @@ export function FarmRegistration({
                     </span>
                     <p>
                       {pending
-                        ? "Center placed. Click the crown’s edge, or set a radius below."
+                        ? t(
+                            "Center placed. Click the crown’s edge, or set a radius below.",
+                          )
                         : drawing
-                          ? "Click a palm’s center on the map. Drag to pan; scroll or pinch to zoom."
-                          : "Select a marked palm to adjust its radius or remove it."}
+                          ? t(
+                              "Click a palm’s center on the map. Drag to pan; scroll or pinch to zoom.",
+                            )
+                          : t(
+                              "Select a marked palm to adjust its radius or remove it.",
+                            )}
                     </p>
                   </div>
                   {(pending || selected) && (
                     <div className="radius-card">
                       <div className="radius-title">
                         <strong>
-                          {pending ? "New palm" : selected?.label}
+                          {pending ? t("New palm") : selected?.label}
                         </strong>
                         <span>
-                          {pending ? "Circle in progress" : "Manual marking"}
+                          {pending
+                            ? t("Circle in progress")
+                            : t("Manual marking")}
                         </span>
                       </div>
                       <label htmlFor="palm-radius">
-                        Crown radius{" "}
+                        {t("Crown radius")}{" "}
                         <strong>{currentRadius.toFixed(1)} m</strong>
                       </label>
                       <input
@@ -525,7 +548,7 @@ export function FarmRegistration({
                       />
                       <div className="radius-actions">
                         <button
-                          aria-label="Decrease crown radius"
+                          aria-label={t("Decrease crown radius")}
                           onClick={() =>
                             changeRadius(
                               Math.max(
@@ -537,9 +560,11 @@ export function FarmRegistration({
                         >
                           <Minus size={16} />
                         </button>
-                        <span>{(currentRadius * 2).toFixed(1)} m diameter</span>
+                        <span>
+                          {(currentRadius * 2).toFixed(1)} {t("m diameter")}
+                        </span>
                         <button
-                          aria-label="Increase crown radius"
+                          aria-label={t("Increase crown radius")}
                           onClick={() =>
                             changeRadius(
                               Math.min(
@@ -553,7 +578,7 @@ export function FarmRegistration({
                         </button>
                       </div>
                       <p className="field-hint">
-                        Estimated from imagery · not a field measurement
+                        {t("Estimated from imagery · not a field measurement")}
                       </p>
                       {pending ? (
                         <div className="pending-actions">
@@ -563,13 +588,13 @@ export function FarmRegistration({
                               commitPalm(pending.center, pending.radius)
                             }
                           >
-                            <Check size={16} /> Add palm
+                            <Check size={16} /> {t("Add palm")}
                           </button>
                           <button
                             className="text-button"
                             onClick={() => setPending(null)}
                           >
-                            Cancel circle
+                            {t("Cancel circle")}
                           </button>
                         </div>
                       ) : (
@@ -590,7 +615,7 @@ export function FarmRegistration({
                                 setDirty(true);
                               }}
                             >
-                              <Trash2 size={15} /> Remove marking
+                              <Trash2 size={15} /> {t("Remove marking")}
                             </button>
                           </>
                         )
@@ -599,14 +624,16 @@ export function FarmRegistration({
                   )}
                   <div className="registration-palm-list">
                     <div className="registration-list-heading">
-                      <strong>Your marked palms</strong>
+                      <strong>{t("Your marked palms")}</strong>
                       <span>{palms.length}</span>
                     </div>
                     {!palms.length ? (
                       <div className="registration-empty">
                         <TreePalm size={28} />
-                        <p>Your first palm starts on the map.</p>
-                        <span>Only trees you mark will appear here.</span>
+                        <p>{t("Your first palm starts on the map.")}</p>
+                        <span>
+                          {t("Only trees you mark will appear here.")}
+                        </span>
                       </div>
                     ) : (
                       <div className="registration-records">
@@ -617,7 +644,7 @@ export function FarmRegistration({
                               selectedId === p.palm_id ? "selected" : ""
                             }
                             onClick={() => selectPalm(p.palm_id)}
-                            aria-label={`Review ${p.label}`}
+                            aria-label={t("Review {label}", { label: p.label })}
                           >
                             <TreePalm size={17} />
                             <strong>{p.label}</strong>
@@ -643,7 +670,7 @@ export function FarmRegistration({
                   onClick={nextStep}
                   disabled={saving}
                 >
-                  Continue to palms <TreePalm size={18} />
+                  {t("Continue to palms")} <TreePalm size={18} />
                 </button>
               ) : (
                 <>
@@ -654,15 +681,23 @@ export function FarmRegistration({
                   >
                     <Save size={17} />
                     {saving
-                      ? "Saving your farm…"
+                      ? t("Saving your farm…")
                       : farm
-                        ? "Save changes"
-                        : `Save farm${palms.length ? ` & ${palms.length} ${palms.length === 1 ? "palm" : "palms"}` : ""}`}
+                        ? t("Save changes")
+                        : palms.length === 0
+                          ? t("Save farm")
+                          : palms.length === 1
+                            ? t("Save farm & 1 palm")
+                            : t("Save farm & {count} palms", {
+                                count: palms.length,
+                              })}
                   </button>
                   <p>
                     {palms.length
-                      ? "Coordinates, circles and permanent IDs are saved together."
-                      : "You can save the area now and add palms later."}
+                      ? t(
+                          "Coordinates, circles and permanent IDs are saved together.",
+                        )
+                      : t("You can save the area now and add palms later.")}
                   </p>
                 </>
               )}
@@ -671,7 +706,7 @@ export function FarmRegistration({
           <section
             className="registration-map-panel"
             inert={saving}
-            aria-label="Choose your farm and palms"
+            aria-label={t("Choose your farm and palms")}
           >
             <RegistrationMap
               ref={map}
@@ -698,29 +733,29 @@ export function FarmRegistration({
             <div className="registration-map-badge">
               <SquareDashed size={17} />
               <span>
-                {areaKm2.toFixed(2)} km²{" "}
+                {areaKm2.toFixed(2)} {t("km²")}{" "}
                 <small>
                   {step === "area"
-                    ? "Selected monitoring area"
+                    ? t("Selected monitoring area")
                     : `${palms.length} ${palms.length === 1 ? "palm" : "palms"} marked`}
                 </small>
               </span>
             </div>
             <div className="registration-map-controls">
               <button
-                aria-label="Zoom registration map in"
+                aria-label={t("Zoom registration map in")}
                 onClick={() => map.current?.zoom(1)}
               >
                 <Plus size={19} />
               </button>
               <button
-                aria-label="Zoom registration map out"
+                aria-label={t("Zoom registration map out")}
                 onClick={() => map.current?.zoom(-1)}
               >
                 <Minus size={19} />
               </button>
               <button
-                aria-label="Fit selected farm area"
+                aria-label={t("Fit selected farm area")}
                 onClick={() => map.current?.fit()}
               >
                 <Maximize2 size={18} />
@@ -734,10 +769,12 @@ export function FarmRegistration({
                     if (point) markPoint(point);
                   }}
                 >
-                  <Crosshair size={18} /> Mark palm at map center
+                  <Crosshair size={18} /> {t("Mark palm at map center")}
                 </button>
               )}
-              <span>Esri satellite imagery · acquisition date unknown</span>
+              <span>
+                {t("Esri satellite imagery · acquisition date unknown")}
+              </span>
             </div>
           </section>
         </div>
@@ -749,17 +786,19 @@ export function FarmRegistration({
             aria-labelledby="discard-title"
           >
             <div>
-              <h3 id="discard-title">Keep working on your farm?</h3>
-              <p>Your unsaved markings will be discarded if you leave.</p>
+              <h3 id="discard-title">{t("Keep working on your farm?")}</h3>
+              <p>
+                {t("Your unsaved markings will be discarded if you leave.")}
+              </p>
               <button
                 className="button primary"
                 autoFocus
                 onClick={() => setConfirmClose(false)}
               >
-                Keep editing
+                {t("Keep editing")}
               </button>
               <button className="button" onClick={onClose}>
-                Discard changes
+                {t("Discard changes")}
               </button>
             </div>
           </div>

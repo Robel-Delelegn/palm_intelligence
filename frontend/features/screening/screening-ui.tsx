@@ -15,6 +15,7 @@ import type {
   ScreeningStatus,
 } from "@/lib/api/client";
 import type { ScreeningState } from "./use-screening";
+import { activeLocale, useRecordText, useT } from "@/lib/i18n/language";
 
 export type PriorityFilter = "all" | ScreeningStatus;
 export const priorityOrder: ScreeningStatus[] = [
@@ -36,7 +37,7 @@ export const priorityColor = {
   insufficient_data: "#a6adbc",
 };
 export const shortDate = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
+  new Date(value).toLocaleString(activeLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -85,6 +86,7 @@ export function ScreeningOverview({
   filter: PriorityFilter;
   onFilter: (filter: PriorityFilter) => void;
 }) {
+  const t = useT();
   const { data, running, loading, error } = screening;
   const complete = !!data?.run_id;
   const priority = data?.counts?.high_priority || 0;
@@ -93,27 +95,29 @@ export function ScreeningOverview({
       <div className="screening-hero">
         <div className="screening-hero-top">
           <span>
-            <ScanLine size={15} /> PALM SCREENING
+            <ScanLine size={15} /> {t("PALM SCREENING")}
           </span>
           <span>
-            {complete ? `${data.palms?.length || 0} palms` : `${count} mapped`}
+            {complete
+              ? t("{count} palms", { count: data.palms?.length || 0 })
+              : t("{count} mapped", { count })}
           </span>
         </div>
         <h2>
-          Your next
+          {t("Your next")}
           <br />
-          <em>closer look.</em>
+          <em>{t("closer look.")}</em>
         </h2>
         <div className="screening-hero-count">
           <strong>{complete ? String(priority).padStart(2, "0") : "—"}</strong>
           <div>
-            <span>inspect first</span>
+            <span>{t("inspect first")}</span>
             <p>
               {complete
                 ? priority
-                  ? "Start where attention matters."
-                  : "No high-priority rules triggered."
-                : "Turn measurements into priorities."}
+                  ? t("Start where attention matters.")
+                  : t("No high-priority rules triggered.")
+                : t("Turn measurements into priorities.")}
             </p>
           </div>
         </div>
@@ -125,10 +129,10 @@ export function ScreeningOverview({
               ? priorityOrder
                   .map(
                     (status) =>
-                      `${data.counts?.[status] || 0} ${priorityLabel[status]}`,
+                      `${data.counts?.[status] || 0} ${t(priorityLabel[status])}`,
                   )
                   .join(", ")
-              : "Screening not yet run"
+              : t("Screening not yet run")
           }
         >
           {complete &&
@@ -153,18 +157,18 @@ export function ScreeningOverview({
             <ScanLine size={17} />
           )}
           {running
-            ? "Screening palms…"
+            ? t("Screening palms…")
             : loading
-              ? "Loading screening…"
+              ? t("Loading screening…")
               : complete
-                ? "Run screening again"
-                : "Screen my palms"}
+                ? t("Run screening again")
+                : t("Screen my palms")}
         </button>
         <div className="screening-run-meta" role="status">
           <span>
             {complete
               ? `${data.profile?.name} · v${data.profile?.version}`
-              : "Uses your saved measurements"}
+              : t("Uses your saved measurements")}
           </span>
           {data?.evaluated_at && <span>{shortDate(data.evaluated_at)}</span>}
         </div>
@@ -172,32 +176,33 @@ export function ScreeningOverview({
       {error && (
         <div className="screening-error" role="alert">
           <p>{error}</p>
-          <button onClick={screening.refresh}>Retry loading</button>
+          <button onClick={screening.refresh}>{t("Retry loading")}</button>
         </div>
       )}
       {data?.stale && (
         <p className="screening-stale" role="status">
-          Some palms changed. Update their measurements, then run screening
-          again.
+          {t(
+            "Some palms changed. Update their measurements, then run screening again.",
+          )}
         </p>
       )}
       {complete && (
         <>
           <div className="priority-filter-heading">
             <span>
-              <SlidersHorizontal size={14} /> Inspection queue
+              <SlidersHorizontal size={14} /> {t("Inspection queue")}
             </span>
             <button
               aria-pressed={filter === "all"}
               onClick={() => onFilter("all")}
             >
-              All {count}
+              {t("All")} {count}
             </button>
           </div>
           <div
             className="priority-filters"
             role="group"
-            aria-label="Filter palms by screening priority"
+            aria-label={t("Filter palms by screening priority")}
           >
             {priorityOrder.map((status) => (
               <button
@@ -207,7 +212,7 @@ export function ScreeningOverview({
                 onClick={() => onFilter(filter === status ? "all" : status)}
               >
                 <PriorityIcon status={status} size={15} />
-                <span>{priorityLabel[status]}</span>
+                <span>{t(priorityLabel[status])}</span>
                 <strong>{data.counts?.[status] || 0}</strong>
               </button>
             ))}
@@ -215,14 +220,15 @@ export function ScreeningOverview({
           <details className="screening-profile">
             <summary>
               {data.profile?.validation === "experimental"
-                ? "Experimental rules"
-                : "Screening rules"}
-              <span>About this screening</span>
+                ? t("Experimental rules")
+                : t("Screening rules")}
+              <span>{t("About this screening")}</span>
             </summary>
             <p>{data.profile?.description}</p>
             <p>
-              Highest triggered priority wins. Insufficient data is never
-              counted as passing.
+              {t(
+                "Highest triggered priority wins. Insufficient data is never counted as passing.",
+              )}
             </p>
           </details>
         </>
@@ -244,16 +250,18 @@ export function ScreeningFinding({
   running: boolean;
   onLocate: () => void;
 }) {
+  const t = useT();
+  const tr = useRecordText();
   if (!result)
     return (
       <div className="screening-unassessed">
         <ScanLine size={19} />
         <div>
-          <strong>Ready for screening</strong>
-          <p>Find out where this palm sits in the inspection queue.</p>
+          <strong>{t("Ready for screening")}</strong>
+          <p>{t("Find out where this palm sits in the inspection queue.")}</p>
         </div>
         <button onClick={onRun} disabled={running}>
-          {running ? "Running…" : "Run"}
+          {running ? "Running…" : t("Run")}
         </button>
       </div>
     );
@@ -263,36 +271,36 @@ export function ScreeningFinding({
   return (
     <section
       className={`screening-finding priority-${result.status}`}
-      aria-label="Palm screening result"
+      aria-label={t("Palm screening result")}
     >
       <div className="screening-finding-caption">
-        <span>INSPECTION PRIORITY</span>
+        <span>{t("INSPECTION PRIORITY")}</span>
         <span>
           {data?.profile?.source_kind === "rgb_proxy"
             ? "RGB rules"
-            : "Screening rules"}
+            : t("Screening rules")}
         </span>
       </div>
       <div className="screening-finding-title">
         <span className="priority-seal">
           <PriorityIcon status={result.status} size={22} />
         </span>
-        <h3>{priorityLabel[result.status]}</h3>
+        <h3>{t(priorityLabel[result.status])}</h3>
       </div>
-      <p className="screening-finding-reason">{result.summary}</p>
+      <p className="screening-finding-reason">{tr(result.summary)}</p>
       <details className="screening-evidence">
         <summary>
           {evidence.length
-            ? `Why this result${matching.length ? ` · ${matching.length} rules triggered` : ""}`
-            : "What’s missing"}
+            ? `${t("Why this result")}${matching.length ? ` · ${t("{count} rules triggered", { count: matching.length })}` : ""}`
+            : t("What’s missing")}
         </summary>
         {evidence.length > 0 && (
           <table>
             <thead>
               <tr>
-                <th>Index</th>
-                <th>Value / rule</th>
-                <th>Result</th>
+                <th>{t("Index")}</th>
+                <th>{t("Value / rule")}</th>
+                <th>{t("Result")}</th>
               </tr>
             </thead>
             <tbody>
@@ -303,7 +311,7 @@ export function ScreeningFinding({
                 >
                   <th>
                     {rule.index.toUpperCase()}
-                    <small>{priorityLabel[rule.priority]}</small>
+                    <small>{t(priorityLabel[rule.priority])}</small>
                   </th>
                   <td>
                     {comparisonNumbers(rule.value, rule.threshold)[0]}
@@ -312,7 +320,9 @@ export function ScreeningFinding({
                       {comparisonNumbers(rule.value, rule.threshold)[1]}
                     </small>
                   </td>
-                  <td>{rule.triggered ? "Triggered" : "Not triggered"}</td>
+                  <td>
+                    {rule.triggered ? t("Triggered") : t("Not triggered")}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -321,7 +331,7 @@ export function ScreeningFinding({
         {!!reasons.length && (
           <ul>
             {reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
+              <li key={reason}>{tr(reason)}</li>
             ))}
           </ul>
         )}
@@ -334,11 +344,11 @@ export function ScreeningFinding({
         <p>{data?.profile?.description}</p>
       </details>
       <div className="screening-next-action">
-        <span>NEXT STEP</span>
-        <p>{result.next_action}</p>
+        <span>{t("NEXT STEP")}</span>
+        <p>{tr(result.next_action)}</p>
         {(result.status === "high_priority" || result.status === "warning") && (
           <button onClick={onLocate}>
-            <Crosshair size={15} /> Locate this palm
+            <Crosshair size={15} /> {t("Locate this palm")}
           </button>
         )}
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Mic, Square, X } from "lucide-react";
 import { careRequest } from "@/lib/api/care";
+import { useT } from "@/lib/i18n/language";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_SECONDS = 90;
@@ -23,6 +24,7 @@ export function VoiceInput({
   onTranscript: (text: string) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const t = useT();
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
@@ -90,23 +92,25 @@ export function VoiceInput({
       );
       if (token !== generation.current) return;
       if (!result.text?.trim())
-        throw new Error("No speech was detected. Please record again.");
+        throw new Error(t("No speech was detected. Please record again."));
       setRetry(null);
       if (result.text.length > latest.current.remaining) {
         setOverflow(result.text);
         setNotice(
-          "Your recording is longer than the space left. Shorten the text below, then add it.",
+          t(
+            "Your recording is longer than the space left. Shorten the text below, then add it.",
+          ),
         );
       } else {
         latest.current.onTranscript(result.text);
-        setNotice("Added to your text. Check it before sending.");
+        setNotice(t("Added to your text. Check it before sending."));
       }
     } catch (e) {
       if (token === generation.current)
         setError(
           e instanceof Error && e.name !== "AbortError"
             ? e.message
-            : "Transcription timed out. Your recording is ready to retry.",
+            : t("Transcription timed out. Your recording is ready to retry."),
         );
     } finally {
       clearTimeout(timeout);
@@ -151,7 +155,9 @@ export function VoiceInput({
       ].find((type) => MediaRecorder.isTypeSupported(type));
       if (!mimeType)
         throw new Error(
-          "This browser cannot record a supported audio format. Try another browser or type your answer.",
+          t(
+            "This browser cannot record a supported audio format. Try another browser or type your answer.",
+          ),
         );
       const current = new MediaRecorder(mic, { mimeType });
       recorder.current = current;
@@ -201,27 +207,31 @@ export function VoiceInput({
       change("idle");
       setError(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Microphone access was blocked. Allow it in your browser’s site settings, then try again."
+          ? t(
+              "Microphone access was blocked. Allow it in your browser’s site settings, then try again.",
+            )
           : e instanceof DOMException && e.name === "NotFoundError"
-            ? "No microphone was found. Connect one or type your answer."
+            ? t("No microphone was found. Connect one or type your answer.")
             : e instanceof Error
               ? e.message
-              : "Could not open the microphone. You can still type your answer.",
+              : t(
+                  "Could not open the microphone. You can still type your answer.",
+                ),
       );
     }
   }
   return (
     <section
       className={`voice-input ${phase === "recording" ? "is-recording" : ""}`}
-      aria-label="Voice typing"
+      aria-label={t("Voice typing")}
     >
       <div className="voice-actions">
         {phase === "idle" ? (
           <button
             type="button"
             className="button voice-button"
-            aria-label="Record voice"
-            title="Record voice"
+            aria-label={t("Record voice")}
+            title={t("Record voice")}
             disabled={disabled || remaining <= 0}
             onClick={() => void start()}
           >
@@ -234,14 +244,14 @@ export function VoiceInput({
             onClick={release}
           >
             <Square size={14} fill="currentColor" />
-            Stop & transcribe
+            {t("Stop & transcribe")}
           </button>
         ) : (
           <span className="voice-progress">
             <LoaderCircle size={16} className="voice-spinner" />
             {phase === "permission"
-              ? "Allow microphone access…"
-              : "Turning speech into text…"}
+              ? t("Allow microphone access…")
+              : t("Turning speech into text…")}
           </span>
         )}
         {phase !== "idle" && (
@@ -249,10 +259,10 @@ export function VoiceInput({
             type="button"
             className="button"
             onClick={cancel}
-            aria-label="Cancel recording"
+            aria-label={t("Cancel recording")}
           >
             <X size={15} />
-            Cancel
+            {t("Cancel")}
           </button>
         )}
         {phase === "recording" && (
@@ -269,18 +279,20 @@ export function VoiceInput({
               disabled={disabled}
               onClick={() => void transcribe(retry, ++generation.current)}
             >
-              Retry transcription
+              {t("Retry transcription")}
             </button>
             <button type="button" className="button" onClick={cancel}>
-              Discard recording
+              {t("Discard recording")}
             </button>
           </>
         )}
       </div>
       <p className="voice-hint">
         {phase === "recording"
-          ? "Listening. Say what you’ve noticed."
-          : "Voice is sent to OpenAI to write your words. Review before sending."}
+          ? t("Listening. Say what you’ve noticed.")
+          : t(
+              "Voice is sent to OpenAI to write your words. Review before sending.",
+            )}
       </p>
       {notice && (
         <p className="voice-notice" role="status">
@@ -290,9 +302,9 @@ export function VoiceInput({
       {overflow && (
         <div className="voice-overflow">
           <label>
-            Shorten your transcript
+            {t("Shorten your transcript")}
             <textarea
-              aria-label="Shorten your transcript"
+              aria-label={t("Shorten your transcript")}
               value={overflow}
               onChange={(e) => setOverflow(e.target.value)}
             />
@@ -306,13 +318,13 @@ export function VoiceInput({
             onClick={() => {
               onTranscript(overflow.trim());
               setOverflow("");
-              setNotice("Added to your text. Check it before sending.");
+              setNotice(t("Added to your text. Check it before sending."));
             }}
           >
-            Add to answer
+            {t("Add to answer")}
           </button>
           <span>
-            {overflow.length} characters · {remaining} available
+            {overflow.length} {t("characters ·")} {remaining} {t("available")}
           </span>
           <button
             type="button"
@@ -322,7 +334,7 @@ export function VoiceInput({
               setNotice("");
             }}
           >
-            Discard transcript
+            {t("Discard transcript")}
           </button>
         </div>
       )}

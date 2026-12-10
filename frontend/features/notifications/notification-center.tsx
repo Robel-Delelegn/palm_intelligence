@@ -9,6 +9,7 @@ import {
   type NotificationList,
 } from "@/lib/api/care";
 import type { CareState } from "@/features/investigations/use-care";
+import { useRecordText, useT } from "@/lib/i18n/language";
 
 export function NotificationCenter({
   farmId,
@@ -19,6 +20,8 @@ export function NotificationCenter({
   care: CareState;
   onOpen: (id: string, panel?: string) => void;
 }) {
+  const t = useT();
+  const tr = useRecordText();
   const dialog = useRef<HTMLDialogElement>(null);
   const generation = useRef(0);
   useEffect(() => {
@@ -73,7 +76,9 @@ export function NotificationCenter({
       );
     } catch (e) {
       if (current !== generation.current) return;
-      setError(e instanceof Error ? e.message : "Could not open this update.");
+      setError(
+        e instanceof Error ? e.message : t("Could not open this update."),
+      );
     } finally {
       if (current === generation.current) setPending(null);
     }
@@ -86,7 +91,11 @@ export function NotificationCenter({
         className="icon-button care-bell"
         disabled={!farmId}
         onClick={() => setOpen(true)}
-        aria-label={`Notifications${count ? `, ${count} unread` : ""}`}
+        aria-label={
+          count
+            ? t("Notifications, {count} unread", { count })
+            : t("Notifications")
+        }
       >
         <Bell size={20} />
         {count > 0 && <span>{count > 99 ? "99+" : count}</span>}
@@ -103,38 +112,39 @@ export function NotificationCenter({
         <div className="care-notification-body">
           <header>
             <div>
-              <span className="eyebrow">YOUR FARM, CONNECTED</span>
+              <span className="eyebrow">{t("YOUR FARM, CONNECTED")}</span>
               <h2>
-                Updates<span>.</span>
+                {t("Updates")}
+                <span>.</span>
               </h2>
             </div>
             <button
               className="icon-button"
               onClick={() => setOpen(false)}
-              aria-label="Close notifications"
+              aria-label={t("Close notifications")}
             >
               <X size={20} />
             </button>
           </header>
           <div className="care-filter">
             <button aria-pressed={!unread} onClick={() => setUnread(false)}>
-              Recent updates
+              {t("Recent updates")}
             </button>
             <button aria-pressed={unread} onClick={() => setUnread(true)}>
-              Unread <b>{count}</b>
+              {t("Unread")} <b>{count}</b>
             </button>
           </div>
           {(error || care.error) && (
             <p className="care-error" role="alert">
               {error || care.error}
-              <button onClick={care.refresh}>Retry</button>
+              <button onClick={care.refresh}>{t("Retry")}</button>
             </p>
           )}
           {items.length === 0 ? (
             <div className="care-empty small">
               <Bell size={28} />
-              <h3>You’re up to date.</h3>
-              <p>New requests and findings will appear here.</p>
+              <h3>{t("You’re up to date.")}</h3>
+              <p>{t("New requests and findings will appear here.")}</p>
             </div>
           ) : (
             items.map((item) => (
@@ -148,8 +158,8 @@ export function NotificationCenter({
                   {item.read_at && <Check size={12} />}
                 </span>
                 <span>
-                  <strong>{item.title}</strong>
-                  <p>{item.body}</p>
+                  <strong>{tr(item.title)}</strong>
+                  <p>{tr(item.body)}</p>
                   <time>{dateLabel(item.created_at)}</time>
                 </span>
                 <ArrowUpRight size={17} />
@@ -158,7 +168,9 @@ export function NotificationCenter({
           )}
           {items.length === 200 && (
             <p className="care-muted">
-              Showing the latest 200 {unread ? "unread " : ""}updates.
+              {unread
+                ? t("Showing the latest 200 unread updates.")
+                : t("Showing the latest 200 updates.")}
             </p>
           )}
         </div>

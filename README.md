@@ -4,6 +4,8 @@
 
 PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm mapping, image measurements, inspection priorities and AI-assisted investigation into one workspace. Farmers can move from a marked palm on the map to its photos, observations, conversation and next action without rebuilding the context each time.
 
+Available in Arabic and English, with English as the default. Use the العربية / English button in the top bar; PALM remembers your choice and uses it for new AI replies.
+
 ![Farm Explorer showing registered palm crowns, satellite imagery and the inspection queue](docs/images/farm-explorer.jpg)
 
 [How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)

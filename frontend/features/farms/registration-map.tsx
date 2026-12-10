@@ -17,6 +17,7 @@ import type { FeatureCollection } from "geojson";
 import type { DraftPalm, Farm } from "@/lib/api/client";
 import type { Coordinate } from "@/lib/maps/registration-geometry";
 import { farmBounds } from "@/lib/maps/geometry";
+import { activeLanguage, translate, useT } from "@/lib/i18n/language";
 
 export interface RegistrationMapHandle {
   fit: () => void;
@@ -40,6 +41,7 @@ interface Props {
 
 export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
   function RegistrationMap(props, ref) {
+    const t = useT();
     const container = useRef<HTMLDivElement>(null);
     const map = useRef<LibreMap | null>(null);
     const centerMarker = useRef<Marker | null>(null);
@@ -212,7 +214,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
       pin.className = "registration-center";
       pin.setAttribute(
         "aria-label",
-        "Farm center. Drag to move the selected area.",
+        t("Farm center. Drag to move the selected area."),
       );
       pin.textContent = "+";
       pin.addEventListener("click", (event) => event.stopPropagation());
@@ -285,7 +287,10 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         const button = document.createElement("button");
         button.type = "button";
         button.className = `registration-palm${p.palm_id === props.selectedId ? " selected" : ""}`;
-        button.setAttribute("aria-label", `Edit palm ${p.label}`);
+        button.setAttribute(
+          "aria-label",
+          translate(activeLanguage(), "Edit palm {label}", { label: p.label }),
+        );
         button.textContent = p.label;
         button.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -295,7 +300,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
           .setLngLat([p.longitude, p.latitude])
           .addTo(map.current!);
       });
-    }, [ready, props.palms, props.selectedId, props.drawing, props.step]);
+    }, [ready, props.palms, props.selectedId, props.drawing, props.step, t]);
 
     useEffect(() => {
       if (!ready || !map.current) return;
@@ -317,7 +322,9 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
           ref={container}
           className="registration-map"
           role="region"
-          aria-label="Registration map. Use arrow keys to pan and plus or minus to zoom. Use the map center button to place a palm with the keyboard."
+          aria-label={t(
+            "Registration map. Use arrow keys to pan and plus or minus to zoom. Use the map center button to place a palm with the keyboard.",
+          )}
         />
         {props.step === "palms" && (
           <div className="registration-crosshair" aria-hidden="true" />
@@ -325,8 +332,12 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         {(failed || imageryFailed) && (
           <div className="registration-map-error" role="alert">
             {failed
-              ? "The map needs WebGL to start. Reopen this page in a browser with WebGL enabled."
-              : "Satellite imagery could not load. Check your connection before marking palms."}
+              ? t(
+                  "The map needs WebGL to start. Reopen this page in a browser with WebGL enabled.",
+                )
+              : t(
+                  "Satellite imagery could not load. Check your connection before marking palms.",
+                )}
           </div>
         )}
       </div>

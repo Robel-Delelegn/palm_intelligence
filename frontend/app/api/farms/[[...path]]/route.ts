@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { LANGUAGE_COOKIE, resolveLanguage } from "@/lib/i18n/languages";
+
+/** The farmer's interface language, so new investigations reply in it. */
+function language(request: NextRequest) {
+  const value = request.cookies.get(LANGUAGE_COOKIE)?.value;
+  return resolveLanguage(value);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -187,7 +194,10 @@ async function writeFarmData(
     }
     const result = await fetch(`${upstream()}${route.path}`, {
       method: request.method,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Palm-Language": language(request),
+      },
       body,
       cache: "no-store",
       signal: AbortSignal.timeout(route.slow ? 180000 : 15000),

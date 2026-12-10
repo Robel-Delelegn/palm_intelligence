@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Camera,
+  ChevronDown,
+  MessageCircle,
   Check,
   CheckCircle2,
   Clock3,
@@ -196,6 +198,7 @@ export function CaseDetail({
   const openRequests = (record.requests || []).filter(
     (item) => item.status === "open",
   );
+  const latestAgentRun = record.agent_runs?.at(-1);
   const findings = [...(record.findings || [])].reverse();
   const sent = sentEvidence(record.evidence || [], submissions);
   const closed = record.state === "resolved";
@@ -220,46 +223,23 @@ export function CaseDetail({
       </div>
       <header className="case-header">
         <div>
-          <span className="eyebrow">PALM CARE RECORD</span>
+          <span className="eyebrow">INVESTIGATION</span>
           <h2 ref={heading} tabIndex={-1}>
             Palm <em>{context?.palm_label || "record"}</em>
           </h2>
-          <p>
-            Opened {dateLabel(record.created_at)} <span>·</span>{" "}
-            {record.flags.length} screening{" "}
-            {record.flags.length === 1 ? "flag" : "flags"}
-          </p>
+          <p>Started {dateLabel(record.created_at)}</p>
         </div>
         <span className={`care-status ${record.state}`}>
           <i />
           {stateLabel[record.state]}
         </span>
       </header>
-      <div className="case-journey" aria-label="Investigation progress">
-        {["Flag detected", "Field evidence", "Findings", "Resolved"].map(
-          (label, i) => {
-            const stage = closed ? 3 : findings.length ? 2 : 1;
-            return (
-              <div key={label} className={i <= stage ? "reached" : ""}>
-                <span>
-                  {i < stage ? (
-                    <Check size={12} />
-                  ) : (
-                    String(i + 1).padStart(2, "0")
-                  )}
-                </span>
-                <small>{label}</small>
-              </div>
-            );
-          },
-        )}
-      </div>
       <div className="case-tabs" role="group" aria-label="Case sections">
         {[
           ["overview", "Overview"],
           ["evidence", `Evidence · ${sent.length}`],
           ["conversation", `Conversation · ${messages.length}`],
-          ["history", "Timeline"],
+          ["history", "History"],
         ].map(([id, label]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
             {label}
@@ -276,7 +256,7 @@ export function CaseDetail({
         <div className="care-pending">
           <Clock3 size={20} />
           <div>
-            <strong>Evidence saved. Review is pending.</strong>
+            <strong>Your update is saved. Review is pending.</strong>
             <p>
               {record.last_failure === "OpenAIKeyMissing"
                 ? "AI review is waiting for the server’s OpenAI API key. Your evidence is saved."
@@ -301,12 +281,11 @@ export function CaseDetail({
               <CheckCircle2 size={28} />
               <div>
                 <span className="eyebrow">CASE COMPLETE</span>
-                <h3>Care, followed through.</h3>
+                <h3>Case resolved</h3>
                 <p>
                   {record.resolution_note ||
                     "This investigation has been marked as handled."}
                 </p>
-                <small>The record stays available for future reference.</small>
               </div>
             </section>
           )}
@@ -315,16 +294,21 @@ export function CaseDetail({
               <section className="case-request" key={request.request_id}>
                 <div className="request-heading">
                   <span className="request-icon">
-                    <Camera size={21} />
+                    {request.accepted_kinds[0] === "photo" ? (
+                      <Camera size={21} />
+                    ) : (
+                      <MessageCircle size={21} />
+                    )}
                   </span>
                   <div>
-                    <span className="eyebrow">YOUR NEXT STEP</span>
-                    <h3>Let’s take a closer look.</h3>
+                    <h3>One thing to check</h3>
                   </div>
-                  <span className="care-small-tag">Action needed</span>
                 </div>
                 <p className="request-instructions">{request.instructions}</p>
-                <p className="care-muted">{request.reason}</p>
+                <details className="care-disclosure request-reason">
+                  <summary>Why this helps</summary>
+                  <p>{request.reason}</p>
+                </details>
                 <EvidenceForm
                   farmId={farmId}
                   caseId={caseId}
@@ -347,22 +331,33 @@ export function CaseDetail({
                 </button>
               </section>
             )}
-          {latestFinding && (
-            <section className="case-next-step">
-              <span className="eyebrow">RECOMMENDED NEXT STEP</span>
-              <h3>{latestFinding.next_action}</h3>
-              <p>Based on the evidence recorded for the current flag.</p>
-            </section>
+          {latestFinding &&
+            !closed &&
+            !record.evaluation_pending &&
+            !openRequests.length && (
+              <section className="case-next-step">
+                <span className="eyebrow">NEXT STEP</span>
+                <p className="case-advice">{latestFinding.next_action}</p>
+              </section>
+            )}
+          {!closed && (
+            <button
+              className="button case-continue"
+              onClick={() => setTab("conversation")}
+            >
+              <MessageCircle size={17} /> Continue conversation{" "}
+              <ArrowUpRight size={15} />
+            </button>
           )}
           {findings.length > 0 && (
-            <section className="case-findings">
-              <div className="care-section-title">
+            <details className="case-findings case-fold">
+              <summary className="care-section-title">
                 <span>
                   <FileText size={18} />
-                  Investigation findings
+                  Findings & earlier advice
                 </span>
-                <small>{findings.length} recorded</small>
-              </div>
+                <ChevronDown size={16} className="fold-chevron" />
+              </summary>
               {findings.map((finding, index) => (
                 <article
                   className="finding-record"
@@ -372,14 +367,14 @@ export function CaseDetail({
                     <time>{dateLabel(finding.created_at)}</time>
                     <span>
                       {finding.flag_event_id === flag?.event_id
-                        ? "Current flag"
-                        : "Earlier flag"}
+                        ? "Latest alert"
+                        : "Earlier alert"}
                     </span>
                     <b>Unconfirmed</b>
                   </div>
                   {(finding.observations || []).length > 0 && (
                     <>
-                      <h4>What was recorded</h4>
+                      <h4>What we know</h4>
                       <ul>
                         {finding.observations?.map((item, i) => (
                           <li key={i}>{item}</li>
@@ -397,10 +392,15 @@ export function CaseDetail({
                       </ul>
                     </>
                   )}
-                  <p className="finding-action">
-                    <ArrowUpRight size={17} />
-                    {finding.next_action}
-                  </p>
+                  {(finding !== latestFinding ||
+                    closed ||
+                    openRequests.length > 0 ||
+                    record.evaluation_pending) && (
+                    <p className="finding-action">
+                      <ArrowUpRight size={17} />
+                      {finding.next_action}
+                    </p>
+                  )}
                   {!!finding.limitations?.length && (
                     <details className="care-disclosure">
                       <summary>What this finding can and can’t tell us</summary>
@@ -413,71 +413,33 @@ export function CaseDetail({
                   )}
                 </article>
               ))}
-            </section>
+            </details>
           )}
-          {flag && (
-            <section className="case-snapshot">
-              <div className="care-section-title">
-                <span>At the time of the flag</span>
-                <small>{dateLabel(flag.flagged_at)}</small>
-              </div>
-              <p className="care-muted">
-                {flag.status.replaceAll("_", " ")} ·{" "}
-                {context?.source_kind?.replaceAll("_", " ") ||
-                  "Source not recorded"}
-                {context?.measurement_stale
-                  ? " · Measurements need updating"
-                  : ""}
-              </p>
-              <div className="case-indices">
-                {Object.entries(context?.indices || {}).map(([name, value]) => (
-                  <div key={name}>
-                    <span>{name.toUpperCase()}</span>
-                    <strong>
-                      {typeof value === "number" ? value.toFixed(3) : "—"}
-                    </strong>
-                  </div>
+          {latestAgentRun?.steps?.length ? (
+            <details
+              className="care-agent-activity case-fold"
+              aria-label="Investigation activity"
+            >
+              <summary className="care-section-title">
+                <span>
+                  <CheckCircle2 size={17} />
+                  What I checked
+                </span>
+                <ChevronDown size={16} className="fold-chevron" />
+              </summary>
+              <ul>
+                {latestAgentRun.steps.map((step, index) => (
+                  <li key={index}>
+                    <Check size={14} />
+                    {step.summary}
+                  </li>
                 ))}
-              </div>
-              {!!flag.rule_evidence?.some((rule) => rule.triggered) && (
-                <div className="case-rule-reasons">
-                  <strong>Why it was flagged</strong>
-                  <ul>
-                    {flag.rule_evidence
-                      .filter((rule) => rule.triggered)
-                      .map((rule, index) => (
-                        <li key={index}>
-                          {String(rule.index || "Index").toUpperCase()}{" "}
-                          {typeof rule.value === "number"
-                            ? rule.value.toFixed(3)
-                            : "—"}{" "}
-                          crossed the{" "}
-                          {String(rule.priority || "screening").replaceAll(
-                            "_",
-                            " ",
-                          )}{" "}
-                          threshold (
-                          {typeof rule.threshold === "number"
-                            ? rule.threshold.toFixed(3)
-                            : "—"}
-                          ).
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              )}
-              <p className="care-muted">
-                These measurements belong to this flag and stay unchanged when
-                the farm is processed again.
-              </p>
-            </section>
-          )}
+              </ul>
+            </details>
+          ) : null}
           {!closed && (
             <div className="case-close-row">
-              <div>
-                <strong>Has this been handled?</strong>
-                <p>Close the case and keep its complete record.</p>
-              </div>
+              <span>All taken care of?</span>
               <button
                 className="button"
                 disabled={
@@ -614,10 +576,71 @@ export function CaseDetail({
       )}
       {tab === "history" && (
         <section className="case-timeline">
+          {flag && (
+            <details className="case-snapshot case-fold">
+              <summary className="care-section-title">
+                <span>Original measurements</span>
+                <ChevronDown size={16} className="fold-chevron" />
+              </summary>
+              <p className="care-muted">
+                Recorded {dateLabel(flag.flagged_at)}
+              </p>
+              <p className="care-muted">
+                {flag.status.replaceAll("_", " ")} ·{" "}
+                {context?.source_kind?.replaceAll("_", " ") ||
+                  "Source not recorded"}
+                {context?.measurement_stale
+                  ? " · Measurements need updating"
+                  : ""}
+              </p>
+              <div className="case-indices">
+                {Object.entries(context?.indices || {}).map(([name, value]) => (
+                  <div key={name}>
+                    <span>{name.toUpperCase()}</span>
+                    <strong>
+                      {typeof value === "number" ? value.toFixed(3) : "—"}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+              {!!flag.rule_evidence?.some((rule) => rule.triggered) && (
+                <div className="case-rule-reasons">
+                  <strong>Why it was flagged</strong>
+                  <ul>
+                    {flag.rule_evidence
+                      .filter((rule) => rule.triggered)
+                      .map((rule, index) => (
+                        <li key={index}>
+                          {String(rule.index || "Index").toUpperCase()}{" "}
+                          {typeof rule.value === "number"
+                            ? rule.value.toFixed(3)
+                            : "—"}{" "}
+                          crossed the{" "}
+                          {String(rule.priority || "screening").replaceAll(
+                            "_",
+                            " ",
+                          )}{" "}
+                          threshold (
+                          {typeof rule.threshold === "number"
+                            ? rule.threshold.toFixed(3)
+                            : "—"}
+                          ).
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              )}
+              <p className="care-muted">
+                These measurements belong to this flag and stay unchanged when
+                the farm is processed again.
+              </p>
+            </details>
+          )}
+
           <div className="care-section-title">
             <span>
               <History size={18} />
-              The full story
+              Case history
             </span>
             <small>Newest first</small>
           </div>

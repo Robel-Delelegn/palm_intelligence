@@ -1,6 +1,6 @@
 # Module 6 — Farmer Interaction
 
-**Status:** backend working. Photo evidence, delivery to the investigation, case conversations and in-app notifications are implemented and tested. The frontend views and care proxy are connected. Module 5 reading farmer messages remains to build.
+**Status:** backend working. Photo evidence, delivery to the investigation, case conversations and in-app notifications are implemented and tested. The frontend views and care proxy are connected. Farmer messages now reach Module 5 and receive saved investigator replies.
 
 ## Why this module exists
 
@@ -27,7 +27,8 @@ InvestigationService.submit_evidence  → case resumes → finding or a new requ
 - **Safe handoff.** A submission and its `evidence.submitted` outbox event are saved in one transaction, then delivered after commit. A failed delivery stays `pending_delivery` with its attempt count and is retried by a retry of the same submission, `POST /v1/farms/{farm_id}/cases/sync`, `palm sync-cases` or the next screening run. A temporary save conflict in the case (`CaseBusy`) counts as a failed attempt, not a refusal, so the evidence is stored only once and the case continues when the retry succeeds. A permanent refusal is final (`rejected`, with its reason): an unknown case, a closed request, or a submission ID reused with different content or on another case.
 - **Retry identity.** The app chooses `submission_id` and `message_id` and reuses them on retry. The same ID with the same content returns the saved record. The same ID with different content, or on another case, is a 409.
 - **The investigation decides.** Upload success never completes a request. The submission is `delivered` once Module 5 accepts it, and Module 5 decides whether it is enough. Module 5 stores the photo as `media_reference: "media:<media_id>"`.
-- **Conversation.** Farmer messages and investigator replies are saved per case with a server-assigned `sequence` and `sender_role`. A farmer message is saved with a `message.posted` outbox event before any investigation work is scheduled. Module 5 does not read messages yet, so those events wait in the outbox and are delivered once a `message_consumer` is wired (`deliver_pending` reports them as `waiting`). Replies come from Module 5 in-process through `InteractionService.post_reply`; there is no HTTP route for replies.
+- **Voice drafts.** `POST …/cases/{case_id}/transcription` accepts raw WebM, Ogg, MP4 or WAV audio up to 8 MB and returns `{text}`. It checks farm/case ownership and rejects resolved cases before calling OpenAI. The server uses `OPENAI_API_KEY` and `OPENAI_TRANSCRIPTION_MODEL` (default `gpt-transcribe`). Audio is not stored and the draft is not evidence until the farmer sends it through the normal submission endpoint.
+- **Conversation.** Farmer messages and investigator replies are saved per case with a server-assigned `sequence` and `sender_role`. A farmer message is saved with a `message.posted` outbox event before any investigation work is scheduled. In OpenAI mode the consumer calls Module 5’s durable message handler. The case stores the incoming turn and resulting reply; a deterministic reply ID prevents duplicates if delivery is retried. Offline fake mode leaves messages waiting. Replies come from Module 5 in-process through `InteractionService.post_reply`; there is no HTTP route for replies.
 - **Notifications.** These are built from case state: one `evidence_requested` per open request, one `finding_recorded` per finding, and one `investigator_reply` per reply. Each carries a `source_key`, so syncing again never notifies twice. Read state is kept, and marking an item read twice keeps the first read time. The recipient is the farm's farmer until user accounts exist. Notifications are created when flags are delivered, after each evidence delivery, and with each reply.
 - **Dates stay separate.** Photo `uploaded_at`, evidence `captured_at` (optional, needs a time zone, refused if in the future) and server `submitted_at` are stored separately.
 
@@ -72,10 +73,9 @@ Contracts: [submission](../../../../contracts/events/farmer-submission.schema.js
 
 ## What remains
 
-1. **Module 5 reading messages.** Wire a `message_consumer` when the model-backed investigator can use farmer messages. Waiting `message.posted` events are then delivered.
-2. **Authentication and farm access.** Routes trust the farm in the path. Add the shared actor/farm check once it exists, and turn `recipient` into a user.
-3. **Durable background delivery.** Delivery runs inside the request, and pending events are retried at sync points. A shared job runner could drain `interaction_outbox` instead.
-4. **Later channels.** Video, voice, and email/SMS/push notifications. Consider whether to strip photo EXIF location before sharing photos beyond the farm, because it may also be useful evidence.
+1. **Authentication and farm access.** Routes trust the farm in the path. Add the shared actor/farm check once it exists, and turn `recipient` into a user.
+2. **Durable background delivery.** Delivery runs inside the request, and pending events are retried at sync points. A shared job runner could drain `interaction_outbox` instead.
+3. **Later channels.** Video and email/SMS/push notifications. Voice-to-text drafts are implemented. Consider whether to strip photo EXIF location before sharing photos beyond the farm, because it may also be useful evidence.
 
 ## Verify
 

@@ -1,12 +1,12 @@
 # Module 5 — AI Investigation
 
-**Status:** case workflow and OpenAI vision adapter implemented. The adapter reads actual saved photos, notes and the current flag snapshot, then returns a validated request, recommendation or escalation. A backend API key is required; live model quality still needs evaluation with real farm photos. Knowledge retrieval and durable background jobs remain to build.
+**Status:** case workflow and a bounded OpenAI tool loop implemented. The investigator reads photos and farmer messages, can inspect image regions, retrieve saved measurement history, review past answers, and return a validated question, finding, escalation or conversation reply. A backend API key is required; live model quality still needs evaluation with real farm photos. Knowledge retrieval and durable background jobs remain to build.
 
 ## Why this module exists
 
 A screening flag says “inspect this palm”; it cannot explain the cause or decide what evidence is needed. This module manages the investigation: it gathers context, asks targeted questions, evaluates new evidence and records a supported next action.
 
-For example, a flagged palm may need a clear crown photo and a farmer observation. The case waits for that evidence, then records a finding, asks for more information or recommends specialist inspection. It must not turn an RGB flag into a confirmed diagnosis: every finding is stored with `confirmed: false`, hypotheses are labelled unconfirmed and limitations are recorded.
+For example, a flagged palm may need a clear crown photo and a farmer observation. The case waits for that evidence, then records a finding or asks for the specific missing information. It keeps the investigation here instead of referring the farmer elsewhere. It must not turn an RGB flag into a confirmed diagnosis: every finding is stored with `confirmed: false`, hypotheses are labelled unconfirmed and limitations are recorded.
 
 ## How it works
 
@@ -25,12 +25,20 @@ flag ─► opened ─► evaluating ─► awaiting_farmer ──(evidence)─�
 - **Provider failures.** The investigator gets at most 2 attempts per step. After that, evidence is kept, `last_failure` names the error type and the case can be resumed. Invalid investigator output (a request without instructions, a conclusion without a next action) counts as a failure.
 - **Concurrent writers.** A lock per case serialises writers in one process. Every write checks the case `revision`; a writer that loses a race reloads and reapplies its change. An investigator decision is never applied over a case that changed while it ran: the evaluation stays owed and is redone from the newer state.
 - **Isolation.** The investigator receives a deep copy and can only return a decision, which the service validates before applying.
-- **Bounded questioning.** A case makes at most 3 evidence requests, then becomes `inconclusive` with an on-site inspection as the next action.
+- **Useful follow-ups.** The agent asks one question at a time only when the answer changes advice. Exact repeated questions are rejected. There is no lifetime three-question cutoff; new evidence can reopen investigation. If nothing useful can be checked now, it explains the gap and what evidence would allow progress.
 - **Missing context does not block.** If palm details or measurements cannot be read, the case still opens and the gap is recorded as a limitation.
 - **Evidence is checked twice.** The contract rejects photos without a media reference, notes-only answers without a note, and capture times without a time zone; the service rejects requests from another case, closed requests, the wrong evidence kind and capture times in the future. Validation also runs for in-process callers such as Module 6.
 - **Automatic delivery.** After each HTTP screening run, saved flags are delivered to this module. A delivery failure is logged and never fails the screening; the next run or `palm sync-cases` delivers them.
 
 `evaluating` appears in the history; the stored state moves straight to the investigator's outcome in one write.
+
+## Agent actions and conversation
+
+`read_case_history`, `read_measurement_history` and `inspect_photo` are read-only tools scoped to the current case. The model can call them in sequence and use their results before choosing its next action. Each run allows at most five model calls, eight tools and 22 seconds; the workflow permits two attempts. Only executed tool results populate `agent_runs`, shown as “What I checked”. A missing acquisition remains missing; reprocessing an image does not create a trend.
+
+Farmer messages are persisted as case turns before review. A `reply` answers or explains without overwriting findings; `request_evidence` opens a targeted question; other outcomes save a finding. The OpenAI decision schema excludes specialist handoffs; the old `specialist_needed` state remains readable for historical cases. Module 6 publishes the saved reply with an ID derived from the farmer message ID. Retries finish pending work without another finding or duplicate reply. This works after recommendations too. Resolved cases remain closed.
+
+The agent cannot control irrigation, book visits, contact specialists or schedule unattended monitoring. Those require separate integrations. Existing findings are retained as history; they are not rewritten when this code is deployed.
 
 ## Code map
 
@@ -72,7 +80,7 @@ This module owns cases, request definitions and conclusions. Module 6 owns submi
 
 ## What remains
 
-1. **Grounding and model evaluation.** Add reviewed agronomic knowledge passages and evaluate model findings on labelled palm photos. The OpenAI adapter is implemented; it must keep RGB substitutes distinct from infrared data and retain unconfirmed findings. No retrieval or automatic conversation replies are wired yet.
+1. **Grounding and model evaluation.** Add reviewed agronomic knowledge passages and evaluate model findings on labelled palm photos. The OpenAI adapter is implemented; it must keep RGB substitutes distinct from infrared data and retain unconfirmed findings. Saved-record retrieval and automatic conversation replies are wired; external agronomic knowledge retrieval remains to be built.
 2. **Background jobs.** The investigator runs inside the request today. Long model calls should move to a durable queue, which can reuse `evaluation_pending` as its work marker. `screen-farm` on the CLI does not deliver flags; run `sync-cases` after it.
 3. **One open case per palm across processes.** In one process this is guaranteed; two server processes delivering different flags for the same palm at the same instant could open two cases. A database constraint would close this if the app ever runs multi-process.
    The [investigation UI](../../../../frontend/features/investigations/README.md) now connects the case list, requests, findings, evidence, timeline and resolution to the existing API. Coordinate contract changes with Module 6 and frontend contributors.
@@ -87,4 +95,4 @@ From `backend/`: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run pytest -q tests/test_i
 
 The default model is `gpt-6-luna`, with reasoning effort set to `none` for quick, low-cost replies. Change `OPENAI_MODEL` in `backend/.env` when migrating, then restart the backend. Other models use their own default reasoning settings.
 
-The investigator reads earlier questions and answers before choosing one useful follow-up or a practical recommendation. Written answers are enough when they support the next action; photos are requested only when useful. Advice uses everyday English, keeps possible causes separate from reported facts, and does not treat map colour measurements as a diagnosis. Exact repeated questions are rejected, and the existing three-request limit prevents endless questioning.
+The investigator reads earlier questions and answers before choosing one useful follow-up or a practical recommendation. Written answers are enough when they support the next action; photos are requested only when useful. Advice uses everyday English, keeps possible causes separate from reported facts, and does not treat map colour measurements as a diagnosis. Exact repeated questions are rejected. The agent must not send the farmer to another specialist or recycle an old referral. It asks for useful missing evidence or explains what remains unknown, without inventing a diagnosis.

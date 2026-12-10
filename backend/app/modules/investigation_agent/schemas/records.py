@@ -42,7 +42,7 @@ TRANSITIONS: dict[str, frozenset[str]] = {
     "awaiting_farmer": frozenset({"evaluating", "resolved"}),
     "recommendation_ready": frozenset({"evaluating", "resolved"}),
     "inconclusive": frozenset({"evaluating", "resolved"}),
-    "specialist_needed": frozenset({"resolved"}),
+    "specialist_needed": frozenset({"evaluating", "resolved"}),
     "resolved": frozenset(),
 }
 
@@ -100,6 +100,7 @@ class Finding(Contract):
     observations: list[Text] = Field(default_factory=list)
     hypotheses: list[Text] = Field(default_factory=list)
     evidence_ids: list[UUID] = Field(default_factory=list)
+    message_ids: list[UUID] = Field(default_factory=list)
     # The flag (and so the profile, measurement and context) this finding was based on.
     flag_event_id: UUID
     limitations: list[Text] = Field(default_factory=list)
@@ -120,6 +121,8 @@ class HistoryEntry(Contract):
         "investigator_failed",
         "evaluation_resumed",
         "resolved",
+        "message_received",
+        "agent_replied",
     ]
     summary: Text
     from_state: CaseState | None = None
@@ -165,6 +168,25 @@ class FlagSnapshot(Contract):
     attached_at: datetime
 
 
+class ConversationTurn(Contract):
+    message_id: UUID
+    body: Text
+    received_at: datetime
+    reply: Text | None = None
+
+
+class ToolStep(Contract):
+    tool: Literal["read_case_history", "read_measurement_history", "inspect_photo"]
+    summary: Text
+
+
+class AgentRun(Contract):
+    at: datetime
+    message_id: UUID | None = None
+    outcome: str
+    steps: list[ToolStep] = Field(default_factory=list)
+
+
 class InvestigationCase(Contract):
     case_id: UUID
     farm_id: UUID
@@ -176,6 +198,8 @@ class InvestigationCase(Contract):
     requests: list[EvidenceRequest] = Field(default_factory=list)
     evidence: list[EvidenceRecord] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
+    conversation: list[ConversationTurn] = Field(default_factory=list)
+    agent_runs: list[AgentRun] = Field(default_factory=list)
     history: list[HistoryEntry] = Field(default_factory=list)
     # True from the moment work is owed to the investigator (new case, new evidence) until
     # its outcome is saved. A crash in between leaves this set, so the case can be resumed.
@@ -248,10 +272,13 @@ class RequestSpec(Contract):
 class InvestigatorDecision(Contract):
     """What an investigator may return. The service validates and applies it."""
 
-    outcome: Literal["request_evidence", "recommendation", "inconclusive", "specialist"]
+    outcome: Literal["request_evidence", "recommendation", "inconclusive", "specialist", "reply"]
     summary: Text
     request: RequestSpec | None = None
     observations: list[Text] = Field(default_factory=list)
     hypotheses: list[Text] = Field(default_factory=list)
     limitations: list[Text] = Field(default_factory=list)
     next_action: Text | None = None
+
+    # Populated by the application from executed tools, never trusted from model output.
+    tool_steps: list[ToolStep] = Field(default_factory=list)

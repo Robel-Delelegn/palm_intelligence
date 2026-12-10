@@ -8,8 +8,10 @@
 
 The backend assigns sender roles. Message IDs and exact payloads are reused after an uncertain send so retrying cannot create a duplicate. Drafts are scoped to each farm/case in session storage; switching cases cannot send a note to the wrong palm. Confirmed messages persist in the backend and are refreshed with case detail.
 
+Enter sends the response; Shift+Enter adds a line. `Record voice` uses the shared voice input to record up to 90 seconds and append an editable transcript. The farmer reviews it before sending. Microphone permission is requested only on click; cancellation/navigation stops recording. Failed transcription can be retried while the form stays open.
+
 ## Remaining work
 
-Module 5's `message_consumer` is still unwired. Messages are saved for review; there is no automatic model reply yet. When that consumer is connected, investigator replies will appear through the same history and notifications. Evidence requests must be answered through their response form, not by leaving a conversation message.
+The OpenAI investigator receives farmer messages, remembers earlier turns, uses case-scoped tools, and saves a reply. Written answers can be supplied here; photos still use the evidence form. Explanations preserve the current plan, while new findings or targeted requests update Overview. Failed reviews remain pending and can be retried from the case banner. Durable background delivery is the next step for slow or offline connections.
 
 Verify drafts across case switches, failed sends and retries, server ordering, reload persistence and resolved-case behavior. [Setup and checks](../../../docs/development.md)

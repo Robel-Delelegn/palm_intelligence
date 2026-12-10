@@ -10,6 +10,8 @@ Files are limited to 15 MB in the browser and proxy; the backend verifies image 
 
 A submission ID and its exact payload are retained for retries. `pending_delivery`, `delivered` and `rejected` are distinct; saved photos remain visible even if delivery is pending. Notes and pending submission payloads survive reload in this tab's session storage. Unsent file selections must be selected again after leaving the form or reloading. Confirmed evidence lives in backend storage, not browser storage.
 
+Enter sends the response; Shift+Enter adds a line. `Record voice` uses the shared voice input to record up to 90 seconds and append an editable transcript. The farmer reviews it before sending. Microphone permission is requested only on click; cancellation/navigation stops recording. Failed transcription can be retried while the form stays open.
+
 ## Remaining work
 
 Add resumable uploads or offline file storage if needed for field connectivity. Any future compression should preserve useful inspection detail. The backend storage interface can move from local files to object storage without changing this flow.

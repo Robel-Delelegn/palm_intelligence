@@ -4,7 +4,7 @@ The investigation module never reads another module's tables. This layer adapts 
 services into the `ContextReader` it expects and delivers saved screening flags to it.
 """
 
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from app.core.config import Settings
 from app.modules.investigation_agent.repositories.sql import SqlCaseRepository
@@ -35,14 +35,51 @@ def configure_investigator(investigations, interaction, settings: Settings) -> N
         return data
 
     investigations.investigator = OpenAIInvestigator(
-        settings.openai_api_key, settings.openai_model, read_photo
+        settings.openai_api_key,
+        settings.openai_model,
+        read_photo,
+        latest_context=(
+            getattr(investigations.context_reader, "latest", None)
+            if investigations.context_reader
+            else None
+        ),
     )
+
+    if interaction is not None and hasattr(interaction, "post_reply"):
+
+        def consume(message):
+            from app.modules.farmer_interaction.services.interaction import DeliveryRejected
+            from app.modules.investigation_agent.services.workflow import EvidenceRejected
+
+            case = investigations.get(message.case_id)
+            if message.farm_id != case.farm_id or message.sender_role != "farmer":
+                raise DeliveryRejected("The message does not belong to this case.")
+            try:
+                reply = investigations.receive_message(
+                    message.case_id, message.message_id, message.body, message.created_at
+                )
+            except EvidenceRejected as exc:
+                raise DeliveryRejected(str(exc)) from exc
+            interaction.post_reply(
+                message.case_id,
+                uuid5(NAMESPACE_URL, f"palm-agent-reply:{message.message_id}"),
+                reply,
+            )
+
+        interaction.message_consumer = consume
 
 
 class ServiceContextReader:
     def __init__(self, registration, analysis):
         self.registration = registration
         self.analysis = analysis
+
+    def latest(self, case):
+        latest = self.analysis.latest(case.farm_id)
+        palm = next((p for p in latest.palms if p.palm_id == case.palm_id), None)
+        if palm is None:
+            return None
+        return self.context(case.farm_id, case.palm_id, palm.observation.observation_id)
 
     def context(self, farm_id: UUID, palm_id: UUID, observation_id: UUID) -> PalmContext:
         """Context for the flagged observation itself, never the farm's latest run: newer

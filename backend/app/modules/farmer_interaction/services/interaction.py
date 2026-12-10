@@ -338,15 +338,19 @@ class InteractionService:
                 }
             ),
         )
-        if event.kind == "evidence.submitted":
+        if event.kind in {"evidence.submitted", "message.posted"}:
             # The investigation may have asked for more evidence or recorded a finding.
             self._notify_safely(event.farm_id)
         return "delivered"
 
-    def deliver_pending(self, farm_id: UUID | None = None) -> DeliveryResult:
+    def deliver_pending(
+        self, farm_id: UUID | None = None, case_id: UUID | None = None
+    ) -> DeliveryResult:
         """Retry every pending outbox event (optionally for one farm). Safe to repeat."""
         result = DeliveryResult()
         for event in self.repository.pending_events(farm_id):
+            if case_id is not None and event.case_id != case_id:
+                continue
             outcome = self._deliver(event)
             if outcome == "waiting":
                 result.waiting += 1
@@ -371,7 +375,9 @@ class InteractionService:
         if existing is not None:
             if existing.farm_id != farm_id:
                 raise InteractionConflict("This message ID was already used for another case.")
-            return self._same_message(existing, case_id, "farmer", data.body)
+            result = self._same_message(existing, case_id, "farmer", data.body)
+            self.deliver_pending(farm_id, case_id)
+            return result
         case = self._case(farm_id, case_id)
         if case.state == "resolved":
             raise InteractionRejected("This case is resolved; its conversation is closed.")

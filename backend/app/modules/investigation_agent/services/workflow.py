@@ -29,8 +29,10 @@ from app.modules.investigation_agent.repositories.interface import (
 )
 from app.modules.investigation_agent.schemas.records import (
     TRANSITIONS,
+    AgentRun,
     CaseState,
     CaseSummary,
+    ConversationTurn,
     EvidenceRecord,
     EvidenceRequest,
     EvidenceSubmission,
@@ -44,7 +46,6 @@ from app.modules.investigation_agent.schemas.records import (
 )
 from app.modules.investigation_agent.services.investigator import Investigator, InvestigatorError
 
-MAX_REQUESTS = 3
 MAX_ATTEMPTS = 2
 MAX_WRITE_ATTEMPTS = 3
 CLOCK_SKEW = timedelta(minutes=5)
@@ -358,6 +359,54 @@ class InvestigationService:
             done=lambda: self.repository.case_for_submission(submission.submission_id) == case_id,
         )
 
+    def receive_message(self, case_id: UUID, message_id: UUID, body: str, received_at: datetime):
+        """Persist an incoming turn before evaluating. Retries never create a second turn."""
+        with self._case_lock(case_id):
+            case = self.get(case_id)
+            existing = next((t for t in case.conversation if t.message_id == message_id), None)
+            if existing and existing.body != body:
+                raise EvidenceRejected("This message ID already contains different text.")
+            if existing and existing.reply is not None:
+                return existing.reply
+            if case.state == "resolved":
+                raise EvidenceRejected("This case is resolved; its conversation is closed.")
+            if not existing:
+                # Finish any older pending turn before starting the next one.
+                if any(t.reply is None for t in case.conversation):
+                    case = self._evaluate(case_id)
+                    if case.evaluation_pending:
+                        raise InvestigatorError("An earlier message is still awaiting review.")
+
+                def accept(current, now):
+                    if current.state == "resolved":
+                        raise EvidenceRejected("This case is resolved.")
+                    if any(t.message_id == message_id for t in current.conversation):
+                        return None
+                    if any(t.reply is None for t in current.conversation):
+                        raise CaseBusy("An earlier message is still awaiting review.")
+                    return {
+                        "conversation": [
+                            *current.conversation,
+                            ConversationTurn(
+                                message_id=message_id, body=body, received_at=received_at
+                            ),
+                        ],
+                        "evaluation_pending": True,
+                        "history": [
+                            *current.history,
+                            HistoryEntry(
+                                at=now, kind="message_received", summary="Farmer added a message."
+                            ),
+                        ],
+                    }
+
+                self._mutate(case_id, accept)
+            case = self._evaluate(case_id)
+            turn = next(t for t in case.conversation if t.message_id == message_id)
+            if turn.reply is None:
+                raise InvestigatorError("The message is saved; its review needs a retry.")
+            return turn.reply
+
     def resume(self, case_id: UUID) -> InvestigationCase:
         """Finish an evaluation left owed by a provider failure or a crash. Safe to repeat."""
         with self._case_lock(case_id):
@@ -412,8 +461,16 @@ class InvestigationService:
                 )
                 if decision.outcome == "request_evidence" and decision.request is None:
                     raise InvestigatorError("An evidence request decision needs a request.")
-                if decision.outcome != "request_evidence" and not decision.next_action:
+                if (
+                    decision.outcome not in {"request_evidence", "reply"}
+                    and not decision.next_action
+                ):
                     raise InvestigatorError("A concluding decision needs a next action.")
+                if decision.outcome == "reply" and (
+                    not any(t.reply is None for t in snapshot.conversation)
+                    or decision.request is not None
+                ):
+                    raise InvestigatorError("A reply needs an unanswered conversation turn.")
                 return decision, ""
             except Exception as exc:  # noqa: BLE001 - any provider failure is recorded
                 failure = type(exc).__name__
@@ -448,21 +505,43 @@ class InvestigationService:
 
             return self._mutate(case_id, record_failure)
 
-        if decision.outcome == "request_evidence" and len(snapshot.requests) >= MAX_REQUESTS:
-            decision = InvestigatorDecision(
-                outcome="inconclusive",
-                summary=f"No conclusion after {MAX_REQUESTS} evidence requests.",
-                observations=decision.observations,
-                limitations=decision.limitations,
-                next_action="Arrange an on-site inspection before deciding on treatment.",
-            )
-
         def apply(case, now):
             if case.revision != snapshot.revision or not case.evaluation_pending:
                 # The case changed while the investigator was thinking (another process).
                 # The decision may be based on stale evidence, so do not apply it; the
                 # owed evaluation stays pending for the next resume.
                 return None
+            pending_turn = next((t for t in case.conversation if t.reply is None), None)
+            run = AgentRun(
+                at=now,
+                message_id=pending_turn.message_id if pending_turn else None,
+                outcome=decision.outcome,
+                steps=decision.tool_steps,
+            )
+            reply = (
+                decision.request.instructions
+                if decision.request
+                else decision.summary
+                if decision.outcome == "reply"
+                else f"{decision.summary}\n\n{decision.next_action}"
+            )[:2000]
+            conversation = [
+                t.model_copy(update={"reply": reply})
+                if pending_turn and t.message_id == pending_turn.message_id
+                else t
+                for t in case.conversation
+            ]
+            if decision.outcome == "reply":
+                return {
+                    "conversation": conversation,
+                    "agent_runs": [*case.agent_runs, run],
+                    "evaluation_pending": False,
+                    "last_failure": None,
+                    "history": [
+                        *case.history,
+                        HistoryEntry(at=now, kind="agent_replied", summary=decision.summary),
+                    ],
+                }
             target = OUTCOME_STATES[decision.outcome]
             history = [
                 *case.history,
@@ -497,6 +576,7 @@ class InvestigationService:
                         observations=decision.observations,
                         hypotheses=decision.hypotheses,
                         evidence_ids=[e.submission_id for e in case.evidence],
+                        message_ids=[t.message_id for t in case.conversation],
                         flag_event_id=snapshot.current_flag.event_id,
                         limitations=decision.limitations,
                         next_action=decision.next_action,
@@ -517,6 +597,8 @@ class InvestigationService:
             )
             return {
                 "state": target,
+                "conversation": conversation,
+                "agent_runs": [*case.agent_runs, run],
                 "requests": requests,
                 "findings": findings,
                 "history": history,

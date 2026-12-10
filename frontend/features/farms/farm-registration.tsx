@@ -1,4 +1,5 @@
 "use client";
+import { createId } from "@/lib/uuid";
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -57,7 +58,7 @@ export function FarmRegistration({
   onClose,
   onSaved,
 }: Props) {
-  const [farmId] = useState(() => farm?.farm_id || crypto.randomUUID());
+  const [farmId] = useState(() => farm?.farm_id || createId());
   const [name, setName] = useState(farm?.name || "");
   const [center, setCenter] = useState<Coordinate>(() => {
     if (!farm) return PROVIDED_FARM_CENTER;
@@ -209,7 +210,7 @@ export function FarmRegistration({
     }
     sequence.current += 1;
     const palm: DraftPalm = {
-      palm_id: crypto.randomUUID(),
+      palm_id: createId(),
       label: `P${String(sequence.current).padStart(3, "0")}`,
       longitude: point[0],
       latitude: point[1],

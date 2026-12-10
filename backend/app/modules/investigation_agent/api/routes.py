@@ -43,7 +43,11 @@ def submit_evidence(case_id: UUID, data: EvidenceSubmission, request: Request):
 @router.post("/cases/{case_id}/resume", response_model=InvestigationCase)
 def resume_case(case_id: UUID, request: Request):
     """Finish an evaluation left owed by a provider failure or a crash. Safe to repeat."""
-    return request.app.state.investigation_service.resume(case_id)
+    service = request.app.state.investigation_service
+    case = service.resume(case_id)
+    if case.conversation:
+        request.app.state.interaction_service.deliver_pending(case.farm_id, case_id)
+    return service.get(case_id)
 
 
 @router.post("/cases/{case_id}/resolve", response_model=InvestigationCase)

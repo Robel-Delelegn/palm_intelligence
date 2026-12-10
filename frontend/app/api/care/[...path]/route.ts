@@ -25,10 +25,12 @@ async function handle(
     p[3] === "requests" &&
     uuid.test(p[4]) &&
     p[5] === "photos";
+  const audio = !read && casePath && p.length === 4 && p[3] === "transcription";
   const media = read && p.length === 3 && p[1] === "media" && uuid.test(p[2]);
   const valid =
     globalCase ||
     photo ||
+    audio ||
     media ||
     (read && p.length === 2 && ["cases", "notifications"].includes(p[1])) ||
     (casePath &&
@@ -62,13 +64,21 @@ async function handle(
     if (
       photo
         ? !["image/jpeg", "image/png", "image/webp"].includes(type)
-        : type !== "application/json"
+        : audio
+          ? !["audio/webm", "audio/ogg", "audio/mp4", "audio/wav"].includes(
+              type,
+            )
+          : type !== "application/json"
     )
       return fail(
-        photo ? "Choose a JPEG, PNG or WebP photo" : "Send the request as JSON",
+        photo
+          ? "Choose a JPEG, PNG or WebP photo"
+          : audio
+            ? "Choose a supported audio recording"
+            : "Send the request as JSON",
         415,
       );
-    const limit = photo ? 15 * 1024 * 1024 : 100_000;
+    const limit = photo ? 15 * 1024 * 1024 : audio ? 8 * 1024 * 1024 : 100_000;
     const chunks: Uint8Array[] = [];
     let size = 0;
     const reader = request.body?.getReader();
@@ -93,7 +103,7 @@ async function handle(
       body.set(chunk, offset);
       offset += chunk.length;
     }
-    if (!photo) {
+    if (!photo && !audio) {
       try {
         JSON.parse(new TextDecoder().decode(body));
       } catch {
@@ -157,7 +167,9 @@ async function handle(
     });
   } catch {
     return fail(
-      "The care service could not be reached. Your request may have been saved; retry safely with the same submission.",
+      audio
+        ? "Voice transcription could not finish. You can retry your recording."
+        : "The care service could not be reached. Your request may have been saved; retry safely with the same submission.",
       503,
     );
   }

@@ -1,4 +1,7 @@
 "use client";
+import { createId } from "@/lib/uuid";
+import { VoiceInput } from "@/components/input/voice-input";
+import { enterToSend } from "@/components/input/enter-to-send";
 import { useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, FileText, Send, Upload, X } from "lucide-react";
 import { CameraCapture } from "./camera-capture";
@@ -39,6 +42,8 @@ export function EvidenceForm({
   const [file, setFile] = useState<File | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [url, setUrl] = useState("");
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const sending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
   const [error, setError] = useState("");
@@ -86,7 +91,8 @@ export function EvidenceForm({
     setFile(next);
   }
   async function send() {
-    if (busy) return;
+    if (sending.current || voiceBusy || (!attempt && !canSend)) return;
+    sending.current = true;
     setError("");
     setBusy(true);
     try {
@@ -110,7 +116,7 @@ export function EvidenceForm({
         } else if (!draft.note.trim())
           throw new Error("Add a short note before sending.");
         payload = {
-          submission_id: crypto.randomUUID(),
+          submission_id: createId(),
           request_id: request.request_id,
           kind: submissionKind,
           note: draft.note.trim() || null,
@@ -146,6 +152,7 @@ export function EvidenceForm({
             : "Could not send. Your response is kept here; retry when connected.",
         );
     } finally {
+      sending.current = false;
       if (alive.current) {
         setBusy(false);
         setPhase("");
@@ -183,7 +190,7 @@ export function EvidenceForm({
             <button
               type="button"
               key={kind}
-              disabled={busy || !!attempt}
+              disabled={busy || voiceBusy || !!attempt}
               aria-pressed={draft.kind === kind}
               onClick={() => setDraft({ ...draft, kind })}
             >
@@ -200,7 +207,7 @@ export function EvidenceForm({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
-            disabled={busy || !!attempt}
+            disabled={busy || voiceBusy || !!attempt}
             aria-label="Upload palm photo"
             onChange={(e) => {
               choose(e.target.files?.[0]);
@@ -211,7 +218,7 @@ export function EvidenceForm({
             <button
               type="button"
               className="button primary"
-              disabled={busy || !!attempt}
+              disabled={busy || voiceBusy || !!attempt}
               onClick={() => setCameraOpen(true)}
             >
               <Camera size={18} />
@@ -220,7 +227,7 @@ export function EvidenceForm({
             <button
               type="button"
               className="button"
-              disabled={busy || !!attempt}
+              disabled={busy || voiceBusy || !!attempt}
               onClick={() => input.current?.click()}
             >
               <Upload size={18} />
@@ -236,7 +243,7 @@ export function EvidenceForm({
           <button
             type="button"
             className={`evidence-drop ${file ? "has-photo" : ""}`}
-            disabled={busy || !!attempt}
+            disabled={busy || voiceBusy || !!attempt}
             onClick={() => input.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -277,10 +284,13 @@ export function EvidenceForm({
             ? "Your answer"
             : "What have you noticed?"}
         <textarea
+          onKeyDown={(e) =>
+            enterToSend(e, !busy && !voiceBusy && (!!attempt || canSend))
+          }
           maxLength={2000}
           rows={3}
           value={draft.note}
-          disabled={busy || !!attempt}
+          disabled={busy || voiceBusy || !!attempt}
           required={submissionKind !== "photo"}
           onChange={(e) => setDraft({ ...draft, note: e.target.value })}
           placeholder={
@@ -292,6 +302,22 @@ export function EvidenceForm({
           }
         />
       </label>
+      <VoiceInput
+        farmId={farmId}
+        caseId={caseId}
+        disabled={busy || !!attempt}
+        remaining={2000 - draft.note.length - (draft.note ? 1 : 0)}
+        onBusyChange={setVoiceBusy}
+        onTranscript={(text) =>
+          setDraft((previous) => ({
+            ...previous,
+            note: previous.note ? `${previous.note}\n${text}` : text,
+          }))
+        }
+      />
+      <p className="composer-shortcut">
+        Enter to send · Shift+Enter for a new line
+      </p>
       <div className="care-form-footer">
         <span>
           {attempt
@@ -306,7 +332,7 @@ export function EvidenceForm({
         </span>
         <button
           className="button primary"
-          disabled={busy || (!attempt && !canSend)}
+          disabled={busy || voiceBusy || (!attempt && !canSend)}
         >
           <Send size={15} />
           {busy

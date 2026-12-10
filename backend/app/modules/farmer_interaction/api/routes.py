@@ -9,7 +9,7 @@ out of the submission retry, and needs no multipart parser.
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.modules.farmer_interaction.schemas.records import (
@@ -21,7 +21,13 @@ from app.modules.farmer_interaction.schemas.records import (
     SubmissionCreate,
     SubmissionRecord,
 )
+from app.modules.farmer_interaction.services.interaction import CaseUnavailable
 from app.modules.farmer_interaction.services.photos import PhotoTooLarge
+from app.modules.farmer_interaction.services.transcription import (
+    AUDIO_TYPES,
+    MAX_AUDIO_BYTES,
+    Transcript,
+)
 
 router = APIRouter(prefix="/v1/farms/{farm_id}", tags=["Farmer interaction"])
 
@@ -134,3 +140,37 @@ def list_notifications(
 def mark_notification_read(farm_id: UUID, notification_id: UUID, request: Request):
     """Idempotent: the first read time is kept."""
     return _service(request).mark_read(farm_id, notification_id)
+
+
+@router.post(
+    "/cases/{case_id}/transcription",
+    response_model=Transcript,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                kind: {"schema": {"type": "string", "format": "binary"}} for kind in AUDIO_TYPES
+            },
+        }
+    },
+)
+async def transcribe_voice(farm_id: UUID, case_id: UUID, request: Request):
+    """Turn a recording into an editable draft. Does not submit evidence or save audio."""
+    case = await run_in_threadpool(request.app.state.investigation_service.get, case_id)
+    if case is None or case.farm_id != farm_id:
+        raise CaseUnavailable(case_id)
+    if case.state == "resolved":
+        raise HTTPException(409, "This case is resolved and no longer accepts responses.")
+    content_type = request.headers.get("content-type", "").split(";")[0].strip()
+    if content_type not in AUDIO_TYPES:
+        raise HTTPException(415, "Use a WebM, Ogg, MP4 or WAV recording.")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "Recordings can be at most 8 MB.")
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "Recordings can be at most 8 MB.")
+        chunks.append(chunk)
+    return await request.app.state.transcriber.transcribe(b"".join(chunks), content_type)

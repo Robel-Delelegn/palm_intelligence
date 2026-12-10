@@ -1,5 +1,87 @@
 {
   "$defs": {
+    "AgentRun": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "message_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Id"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/ToolStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "outcome"
+      ],
+      "title": "AgentRun",
+      "type": "object"
+    },
+    "ConversationTurn": {
+      "additionalProperties": false,
+      "properties": {
+        "message_id": {
+          "format": "uuid",
+          "title": "Message Id",
+          "type": "string"
+        },
+        "body": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "received_at": {
+          "format": "date-time",
+          "title": "Received At",
+          "type": "string"
+        },
+        "reply": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reply"
+        }
+      },
+      "required": [
+        "message_id",
+        "body",
+        "received_at"
+      ],
+      "title": "ConversationTurn",
+      "type": "object"
+    },
     "EvidenceRecord": {
       "additionalProperties": false,
       "properties": {
@@ -191,6 +273,14 @@
           "title": "Evidence Ids",
           "type": "array"
         },
+        "message_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Message Ids",
+          "type": "array"
+        },
         "flag_event_id": {
           "format": "uuid",
           "title": "Flag Event Id",
@@ -325,7 +415,9 @@
             "finding_recorded",
             "investigator_failed",
             "evaluation_resumed",
-            "resolved"
+            "resolved",
+            "message_received",
+            "agent_replied"
           ],
           "title": "Kind",
           "type": "string"
@@ -543,6 +635,32 @@
       },
       "title": "PalmContext",
       "type": "object"
+    },
+    "ToolStep": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "enum": [
+            "read_case_history",
+            "read_measurement_history",
+            "inspect_photo"
+          ],
+          "title": "Tool",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "summary"
+      ],
+      "title": "ToolStep",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -607,6 +725,20 @@
         "$ref": "#/$defs/Finding"
       },
       "title": "Findings",
+      "type": "array"
+    },
+    "conversation": {
+      "items": {
+        "$ref": "#/$defs/ConversationTurn"
+      },
+      "title": "Conversation",
+      "type": "array"
+    },
+    "agent_runs": {
+      "items": {
+        "$ref": "#/$defs/AgentRun"
+      },
+      "title": "Agent Runs",
       "type": "array"
     },
     "history": {

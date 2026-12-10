@@ -63,11 +63,14 @@ class FakeInvestigator:
 
         if "unable_to_provide" in kinds:
             return InvestigatorDecision(
-                outcome="specialist",
+                outcome="inconclusive",
                 summary="The farmer cannot provide the requested evidence.",
                 observations=[e.note for e in case.evidence if e.note][-3:],
                 limitations=limitations,
-                next_action="Arrange an on-site inspection by an agronomist or extension officer.",
+                next_action=(
+                    "When you can see this palm, describe which leaves have changed and when "
+                    "you first noticed it. A written observation can help without a photo."
+                ),
             )
         if "photo" in kinds:
             notes = [e.note for e in case.evidence if e.note]

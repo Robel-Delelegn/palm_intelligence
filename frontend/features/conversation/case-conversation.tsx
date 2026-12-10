@@ -1,4 +1,7 @@
 "use client";
+import { createId } from "@/lib/uuid";
+import { VoiceInput } from "@/components/input/voice-input";
+import { enterToSend } from "@/components/input/enter-to-send";
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import {
@@ -27,6 +30,8 @@ export function CaseConversation({
     message_id: string;
     body: string;
   } | null>(() => readDraft(`${key}.attempt`, null));
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const sending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -41,17 +46,18 @@ export function CaseConversation({
     saveDraft(key, body);
   }, [key, body]);
   async function send() {
-    if (busy || (!body.trim() && !attempt)) return;
+    if (sending.current || voiceBusy || (!body.trim() && !attempt)) return;
+    sending.current = true;
     setBusy(true);
     setError("");
     setSent(false);
-    const payload = attempt || {
-      message_id: crypto.randomUUID(),
-      body: body.trim(),
-    };
-    setAttempt(payload);
-    saveDraft(`${key}.attempt`, payload);
     try {
+      const payload = attempt || {
+        message_id: createId(),
+        body: body.trim(),
+      };
+      setAttempt(payload);
+      saveDraft(`${key}.attempt`, payload);
       await carePost(farmId, `cases/${caseId}/messages`, payload);
       saveDraft(`${key}.attempt`, null);
       saveDraft(key, null);
@@ -69,6 +75,7 @@ export function CaseConversation({
             : "Message not confirmed. Retry to check and save it safely.",
         );
     } finally {
+      sending.current = false;
       if (alive.current) setBusy(false);
     }
   }
@@ -82,8 +89,8 @@ export function CaseConversation({
         <small>{messages.length} messages</small>
       </div>
       <p className="care-muted">
-        Leave a note or question for this case. Replies appear here when
-        available. To answer an evidence request, use its response form.
+        Tell us what changed, answer a question, or ask about this palm. The
+        investigator can check its records and update the next step.
       </p>
       <div className="conversation-history">
         {messages.length === 0 ? (
@@ -125,25 +132,49 @@ export function CaseConversation({
             Message for this case
           </label>
           <textarea
+            onKeyDown={(e) =>
+              enterToSend(
+                e,
+                !busy && !voiceBusy && (!!attempt || !!body.trim()),
+              )
+            }
             id="case-message"
             rows={3}
             maxLength={2000}
             placeholder="Add a note or ask a question…"
             value={body}
-            disabled={busy || !!attempt}
+            disabled={busy || voiceBusy || !!attempt}
             onChange={(e) => {
               setBody(e.target.value);
               setSent(false);
             }}
           />
+          <VoiceInput
+            farmId={farmId}
+            caseId={caseId}
+            disabled={busy || !!attempt}
+            remaining={2000 - body.length - (body ? 1 : 0)}
+            onBusyChange={setVoiceBusy}
+            onTranscript={(text) => {
+              setBody((previous) => (previous ? `${previous}\n${text}` : text));
+              setSent(false);
+            }}
+          />
+          <p className="composer-shortcut">
+            Enter to send · Shift+Enter for a new line
+          </p>
           <div>
             <span>{body.length}/2000</span>
             <button
               className="button primary"
-              disabled={busy || (!body.trim() && !attempt)}
+              disabled={busy || voiceBusy || (!body.trim() && !attempt)}
             >
               <Send size={15} />
-              {busy ? "Saving…" : attempt ? "Retry message" : "Send message"}
+              {busy
+                ? "Investigating…"
+                : attempt
+                  ? "Retry message"
+                  : "Send message"}
             </button>
           </div>
         </form>
@@ -155,7 +186,7 @@ export function CaseConversation({
       )}
       {sent && (
         <p className="care-success" role="status">
-          Message saved to this case.
+          Message saved. The investigation and any reply appear in this case.
         </p>
       )}
     </section>

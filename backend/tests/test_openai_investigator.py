@@ -282,3 +282,16 @@ def test_schema_and_provider_configuration():
     with pytest.raises(ValueError, match="PALM_INVESTIGATOR"):
         configure_investigator(workflow, None, Settings("sqlite://", investigator_provider="bad"))
     assert "secret-value" not in repr(Settings("sqlite://", openai_api_key="secret-value"))
+
+
+def test_model_cannot_create_a_specialist_handoff():
+    assert "specialist" not in decision_schema()["properties"]["outcome"]["enum"]
+    workflow, case, submission, _ = setup_case()
+    workflow.investigator.transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, json=completed({**DECISION, "outcome": "specialist"}))
+    )
+    result = workflow.submit_evidence(case.case_id, submission)
+    assert result.evaluation_pending
+    assert result.last_failure == "OpenAIUnavailable"
+    assert not result.findings
+    assert len(result.evidence) == 1

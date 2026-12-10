@@ -26,6 +26,7 @@ from app.modules.farmer_interaction.services.interaction import (
     NotificationNotFound,
 )
 from app.modules.farmer_interaction.services.photos import PhotoInvalid, PhotoTooLarge
+from app.modules.farmer_interaction.services.transcription import OpenAITranscriber
 from app.modules.health_screening.api.routes import router as screening_router
 from app.modules.investigation_agent.api.routes import router as investigation_router
 from app.modules.investigation_agent.repositories.interface import CaseConflict
@@ -65,6 +66,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.investigation_service,
             application.state.interaction_service,
             settings,
+        )
+        application.state.transcriber = OpenAITranscriber(
+            settings.openai_api_key, settings.openai_transcription_model
         )
         # Flags → cases, then pending farmer submissions and notifications. Safe to repeat.
         application.state.sync_cases = lambda farm_id: sync_farm(

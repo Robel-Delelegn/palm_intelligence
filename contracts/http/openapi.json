@@ -1338,6 +1338,89 @@
         }
       }
     },
+    "/v1/farms/{farm_id}/cases/{case_id}/transcription": {
+      "post": {
+        "tags": [
+          "Farmer interaction"
+        ],
+        "summary": "Transcribe Voice",
+        "description": "Turn a recording into an editable draft. Does not submit evidence or save audio.",
+        "operationId": "transcribe_voice_v1_farms__farm_id__cases__case_id__transcription_post",
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/ogg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1527,6 +1610,45 @@
           "registered_at"
         ],
         "title": "AcquisitionRecord"
+      },
+      "AgentRun": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ToolStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at",
+          "outcome"
+        ],
+        "title": "AgentRun"
       },
       "AnalysisRequest": {
         "properties": {
@@ -1743,6 +1865,47 @@
           "updated_at"
         ],
         "title": "CaseSummary"
+      },
+      "ConversationTurn": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message_id",
+          "body",
+          "received_at"
+        ],
+        "title": "ConversationTurn"
       },
       "CrownGeometry": {
         "properties": {
@@ -2362,6 +2525,14 @@
             "type": "array",
             "title": "Evidence Ids"
           },
+          "message_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Message Ids"
+          },
           "flag_event_id": {
             "type": "string",
             "format": "uuid",
@@ -2510,7 +2681,9 @@
               "finding_recorded",
               "investigator_failed",
               "evaluation_resumed",
-              "resolved"
+              "resolved",
+              "message_received",
+              "agent_replied"
             ],
             "title": "Kind"
           },
@@ -2715,6 +2888,20 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "conversation": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationTurn"
+            },
+            "type": "array",
+            "title": "Conversation"
+          },
+          "agent_runs": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRun"
+            },
+            "type": "array",
+            "title": "Agent Runs"
           },
           "history": {
             "items": {
@@ -4397,6 +4584,45 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SyncResult"
+      },
+      "ToolStep": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": [
+              "read_case_history",
+              "read_measurement_history",
+              "inspect_photo"
+            ],
+            "title": "Tool"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Summary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "summary"
+        ],
+        "title": "ToolStep"
+      },
+      "Transcript": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Transcript"
       },
       "ValidationError": {
         "properties": {

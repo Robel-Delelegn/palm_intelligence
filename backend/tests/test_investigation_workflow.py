@@ -22,7 +22,6 @@ from app.modules.investigation_agent.schemas.records import (
 from app.modules.investigation_agent.services.investigator import FakeInvestigator
 from app.modules.investigation_agent.services.workflow import (
     MAX_ATTEMPTS,
-    MAX_REQUESTS,
     CaseNotFound,
     EvidenceRejected,
     InvalidTransition,
@@ -153,7 +152,7 @@ def test_observation_then_photo_follow_up():
     assert case.state == "recommendation_ready"
 
 
-def test_unable_to_provide_refers_to_specialist():
+def test_unable_to_provide_keeps_a_path_to_continue():
     svc = service()
     case, _ = svc.open_from_flag(flag())
     case = svc.submit_evidence(
@@ -165,8 +164,8 @@ def test_unable_to_provide_refers_to_specialist():
             note="Palm is too tall to photograph the crown.",
         ),
     )
-    assert case.state == "specialist_needed"
-    assert "inspection" in case.findings[-1].next_action
+    assert case.state == "inconclusive"
+    assert "written observation" in case.findings[-1].next_action
 
 
 # ---- flag intake ----
@@ -189,7 +188,7 @@ def test_duplicate_flag_reuses_case_and_new_flag_attaches_to_open_case():
     assert len(svc.list_for_farm(event.farm_id)) == 1
 
 
-def test_specialist_case_still_collects_new_flags():
+def test_inconclusive_case_still_collects_new_flags():
     svc = service()
     event = flag()
     case, _ = svc.open_from_flag(event)
@@ -202,7 +201,7 @@ def test_specialist_case_still_collects_new_flags():
             note="Cannot reach the crown.",
         ),
     )
-    assert case.state == "specialist_needed"
+    assert case.state == "inconclusive"
     _, outcome = svc.open_from_flag(flag(farm_id=event.farm_id, palm_id=event.palm_id))
     assert outcome == "attached"
     assert len(svc.list_for_farm(event.farm_id)) == 1
@@ -334,28 +333,29 @@ def test_one_transient_failure_is_absorbed():
     assert case.state == "awaiting_farmer" and case.last_failure is None
 
 
-class AlwaysAsks:
+class AsksNewQuestion:
     def decide(self, case):
         return InvestigatorDecision(
             outcome="request_evidence",
             summary="More please.",
             request={
                 "accepted_kinds": ["observation"],
-                "instructions": "Describe the palm again.",
-                "reason": "Testing the request limit.",
+                "instructions": f"Describe change number {len(case.requests) + 1}.",
+                "reason": "New evidence opens a different question.",
             },
         )
 
 
-def test_evidence_requests_are_bounded():
-    svc = service(investigator=AlwaysAsks())
+def test_new_questions_can_continue_after_three_answers():
+    svc = service(investigator=AsksNewQuestion())
     case, _ = svc.open_from_flag(flag())
-    for _ in range(MAX_REQUESTS):
+    for _ in range(4):
         assert case.state == "awaiting_farmer"
         case = svc.submit_evidence(case.case_id, observation(first_request(case), "Same."))
-    assert case.state == "inconclusive"
-    assert len(case.requests) == MAX_REQUESTS
-    assert case.open_requests == []
+    assert case.state == "awaiting_farmer"
+    assert len(case.requests) == 5
+    assert len(case.open_requests) == 1
+    assert not case.findings
 
 
 class Invalid:

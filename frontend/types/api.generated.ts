@@ -356,6 +356,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/farms/{farm_id}/cases/{case_id}/transcription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transcribe Voice
+         * @description Turn a recording into an editable draft. Does not submit evidence or save audio.
+         */
+        post: operations["transcribe_voice_v1_farms__farm_id__cases__case_id__transcription_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -434,6 +454,20 @@ export interface components {
              * Format: date-time
              */
             registered_at: string;
+        };
+        /** AgentRun */
+        AgentRun: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Message Id */
+            message_id?: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Steps */
+            steps?: components["schemas"]["ToolStep"][];
         };
         /** AnalysisRequest */
         AnalysisRequest: {
@@ -524,6 +558,23 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ConversationTurn */
+        ConversationTurn: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Body */
+            body: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Reply */
+            reply?: string | null;
         };
         /** CrownGeometry */
         CrownGeometry: {
@@ -757,6 +808,8 @@ export interface components {
             hypotheses?: string[];
             /** Evidence Ids */
             evidence_ids?: string[];
+            /** Message Ids */
+            message_ids?: string[];
             /**
              * Flag Event Id
              * Format: uuid
@@ -841,7 +894,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "case_opened" | "flag_attached" | "state_changed" | "request_created" | "evidence_received" | "finding_recorded" | "investigator_failed" | "evaluation_resumed" | "resolved";
+            kind: "case_opened" | "flag_attached" | "state_changed" | "request_created" | "evidence_received" | "finding_recorded" | "investigator_failed" | "evaluation_resumed" | "resolved" | "message_received" | "agent_replied";
             /** Summary */
             summary: string;
             /** From State */
@@ -919,6 +972,10 @@ export interface components {
             evidence?: components["schemas"]["EvidenceRecord"][];
             /** Findings */
             findings?: components["schemas"]["Finding"][];
+            /** Conversation */
+            conversation?: components["schemas"]["ConversationTurn"][];
+            /** Agent Runs */
+            agent_runs?: components["schemas"]["AgentRun"][];
             /** History */
             history?: components["schemas"]["HistoryEntry"][];
             /**
@@ -1631,6 +1688,21 @@ export interface components {
              * @default 0
              */
             unchanged: number;
+        };
+        /** ToolStep */
+        ToolStep: {
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "read_case_history" | "read_measurement_history" | "inspect_photo";
+            /** Summary */
+            summary: string;
+        };
+        /** Transcript */
+        Transcript: {
+            /** Text */
+            text: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -2491,6 +2563,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Notification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transcribe_voice_v1_farms__farm_id__cases__case_id__transcription_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farm_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/webm": string;
+                "audio/ogg": string;
+                "audio/mp4": string;
+                "audio/wav": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcript"];
                 };
             };
             /** @description Validation Error */

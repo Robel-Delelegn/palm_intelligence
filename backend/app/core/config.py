@@ -20,6 +20,8 @@ class Settings:
     openai_api_key: str = field(default="", repr=False)
     openai_model: str = "gpt-6-luna"
 
+    openai_transcription_model: str = "gpt-transcribe"
+
     @property
     def media_root(self) -> Path:
         return self.media_directory or self.imagery_directory.parent / "evidence-media"
@@ -32,6 +34,9 @@ class Settings:
             investigator_provider=os.environ.get("PALM_INVESTIGATOR", "openai"),
             openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip(),
             openai_model=os.environ.get("OPENAI_MODEL", "gpt-6-luna"),
+            openai_transcription_model=os.environ.get(
+                "OPENAI_TRANSCRIPTION_MODEL", "gpt-transcribe"
+            ),
             database_url=os.environ.get("PALM_DATABASE_URL", f"sqlite:///{database_path}"),
             imagery_directory=Path(
                 os.environ.get(

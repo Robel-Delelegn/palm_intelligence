@@ -24,8 +24,6 @@ Follow Salem from registering his farm and marking its palms to visiting a flagg
 
 [![Arabic poster illustrating farm registration, palm identification, inspection priorities, field observations, photo evidence and follow-up](docs/images/how-palm-works-arabic.jpg)](docs/PALM-Check-in-2.pdf)
 
-*The Arabic poster is shown above. The English version is on page 2 of the PDF.*
-
 ## Explore the interfaces
 
 ### Farm Explorer — from the whole farm to one palm
@@ -62,7 +60,6 @@ The connected mapping, analysis, screening, investigation and farmer-interaction
 
 - **Current map-based calculations use RGB channel substitutions.** Values labelled NDVI, NDRE and other indices in this mode are experimental proxies, not true infrared measurements or proof of disease, pests or water stress.
 - **A multispectral import path exists** for calibrated imagery and metadata. Validation using suitable real imagery, source-matched screening thresholds and field observations remains to be done. See [measurement methodology](docs/measurements.md).
-- **Imagery is not live.** The basemap’s acquisition date may be unknown; reprocessing the same image does not establish change over time.
 - **Deployment remains a development setup.** Authentication, farm access controls and production hosting are still needed before shared production use. Reviewed agricultural knowledge retrieval and durable background review jobs are also future work.
 
 ## Run locally

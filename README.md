@@ -16,15 +16,23 @@ PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm 
 4. **Investigate together.** The AI can retrieve saved case and measurement history, inspect regions of submitted photos, ask follow-up questions and revise findings when new information arrives.
 5. **Keep the record.** Questions, evidence, replies and findings persist across restarts. Mark the case resolved when it has been handled; its history remains available.
 
-### An illustrated walkthrough
+<a id="an-illustrated-walkthrough"></a>
 
-**[Read the guide in Arabic and English (PDF · 2 pages)](docs/PALM-Check-in-2.pdf)**
+### كيف يعمل «بالم»؟
 
-Follow Salem from registering his farm and marking its palms to visiting a flagged tree, sharing a closer photo and continuing the investigation on his next visit.
+<p dir="rtl">
+  <strong><a href="docs/PALM-Check-in-2.pdf">اقرأ الدليل المصوّر — العربية أولاً، ثم الإنجليزية (PDF · صفحتان)</a></strong>
+</p>
 
-[![English page of the illustrated PALM guide: register the farm, identify each palm, prioritize an inspection, answer a question, share a closer photo and keep the record for the next visit](docs/images/how-palm-works.jpg)](docs/PALM-Check-in-2.pdf)
+<p dir="rtl">
+  تابع رحلة سالم من تسجيل مزرعته وتحديد النخيل، إلى زيارة نخلة تحتاج إلى فحص، وإرسال صورة أقرب، ثم متابعة حالتها في الزيارة التالية.
+</p>
 
-*English page shown above. Open the PDF for both العربية and English.*
+[![شرح مصوّر بالعربية: تسجيل المزرعة، تحديد كل نخلة، ترتيب أولوية الفحص، الإجابة عن الأسئلة، إرسال صورة أقرب، ومتابعة الحالة](docs/images/how-palm-works.jpg)](docs/PALM-Check-in-2.pdf)
+
+<p dir="rtl"><em>الصفحة العربية معروضة هنا. النسخة الإنجليزية متاحة في الصفحة الثانية من الملف.</em></p>
+
+[English version: page 2 of the PDF](docs/PALM-Check-in-2.pdf).
 
 ## Explore the interfaces
 

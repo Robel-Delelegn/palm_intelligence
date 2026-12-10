@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { LANGUAGE_COOKIE, isLanguage } from "@/lib/i18n/languages";
+import { LANGUAGE_COOKIE, resolveLanguage } from "@/lib/i18n/languages";
 
 /** The farmer's interface language, so new investigations reply in it. */
 function language(request: NextRequest) {
   const value = request.cookies.get(LANGUAGE_COOKIE)?.value;
-  return isLanguage(value) ? value : "en";
+  return resolveLanguage(value);
 }
 
 export const dynamic = "force-dynamic";

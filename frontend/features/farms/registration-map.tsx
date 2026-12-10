@@ -300,7 +300,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
           .setLngLat([p.longitude, p.latitude])
           .addTo(map.current!);
       });
-    }, [ready, props.palms, props.selectedId, props.drawing, props.step]);
+    }, [ready, props.palms, props.selectedId, props.drawing, props.step, t]);
 
     useEffect(() => {
       if (!ready || !map.current) return;

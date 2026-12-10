@@ -213,6 +213,7 @@ export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
       props.showCrowns,
       props.screening,
       props.visiblePalmIds,
+      t,
     ]);
     return (
       <div className={`map-canvas-wrap ${props.view}-active`}>

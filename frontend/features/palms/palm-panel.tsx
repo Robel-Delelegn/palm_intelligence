@@ -444,6 +444,7 @@ export function PalmPanel({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("Find a palm…")}
+              data-palm-search
               aria-label={t("Search palms")}
             />
             {search && (

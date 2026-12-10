@@ -1,6 +1,8 @@
 # Arabic / English
 
-The **ع / EN** button in the top bar switches the whole interface between English and Arabic. The choice is saved in the `palm-language` cookie, so the server renders the right language and direction (`<html lang="ar" dir="rtl">`) on the next visit without a flash of English.
+New visitors start in English. A saved Arabic preference is respected. The same default is used by the page and the API proxy, so new AI replies follow the selected language.
+
+The **العربية / English** button in the top bar switches the whole interface between English and Arabic. The choice is saved in the `palm-language` cookie, so the server renders the right language and direction (`<html lang="ar" dir="rtl">`) on the next visit without a flash of English.
 
 ## Fonts
 

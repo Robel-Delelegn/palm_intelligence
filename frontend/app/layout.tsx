@@ -6,7 +6,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/language";
-import { LANGUAGE_COOKIE, directionOf, isLanguage } from "@/lib/i18n/languages";
+import {
+  LANGUAGE_COOKIE,
+  directionOf,
+  resolveLanguage,
+} from "@/lib/i18n/languages";
 
 export const metadata: Metadata = {
   title: "PALM — Your farm, in focus",
@@ -26,7 +30,7 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   // Render the saved language on the server, so Arabic never flashes as English.
   const saved = (await cookies()).get(LANGUAGE_COOKIE)?.value;
-  const language = isLanguage(saved) ? saved : "en";
+  const language = resolveLanguage(saved);
   return (
     <html lang={language} dir={directionOf(language)}>
       <body>

@@ -2,6 +2,8 @@
  * Missing keys fall back to English. Brand names, index names (NDVI, NIR…),
  * units and coordinates are intentionally left untranslated. */
 export const arabic: Record<string, string> = {
+  Notifications: "الإشعارات",
+  "Notifications, {count} unread": "الإشعارات، {count} غير مقروءة",
   // Language
   "Switch language to {language}": "تغيير اللغة إلى {language}",
 

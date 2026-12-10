@@ -16,6 +16,7 @@ import {
   translateRecord,
 } from "./translate";
 import {
+  DEFAULT_LANGUAGE,
   LANGUAGE_COOKIE,
   type Language,
   directionOf,
@@ -29,9 +30,9 @@ type LanguageState = {
 };
 
 const LanguageContext = createContext<LanguageState>({
-  language: "en",
+  language: DEFAULT_LANGUAGE,
   setLanguage: () => {},
-  t: (text, values) => translate("en", text, values),
+  t: (text, values) => translate(DEFAULT_LANGUAGE, text, values),
 });
 
 export function LanguageProvider({
@@ -101,7 +102,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
       title={next === "ar" ? "العربية" : "English"}
     >
       <span lang={next} aria-hidden="true">
-        {next === "ar" ? "ع" : "EN"}
+        {next === "ar" ? "العربية" : "English"}
       </span>
     </button>
   );

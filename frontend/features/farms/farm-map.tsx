@@ -450,7 +450,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
 
   useEffect(() => {
     if (map.current) syncScreening(map.current);
-  }, [screening, visiblePalmIds]);
+  }, [screening, visiblePalmIds, t]);
 
   if (mapFailed)
     return (

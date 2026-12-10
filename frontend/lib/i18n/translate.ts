@@ -1,6 +1,6 @@
 import { arabic } from "./arabic";
 import { arabicRecords } from "./arabic-records";
-import type { Language } from "./languages";
+import { DEFAULT_LANGUAGE, type Language } from "./languages";
 
 export type Values = Record<string, string | number>;
 export type Translate = (text: string, values?: Values) => string;
@@ -26,7 +26,7 @@ export function translate(language: Language, text: string, values?: Values) {
   );
 }
 
-let currentLanguage: Language = "en";
+let currentLanguage: Language = DEFAULT_LANGUAGE;
 
 /** Language for code outside React components, such as date helpers. */
 export function activeLanguage(): Language {

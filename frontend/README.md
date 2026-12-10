@@ -22,6 +22,6 @@ With a backend OpenAI key configured, the investigator analyzes submitted photos
 
 Satellite view uses Esri reference imagery; Field view needs no imagery service. The backend stores saved farms and results. Unsaved registration drafts do not survive reload. Synthetic fixtures are hidden from normal use.
 
-The server-only `PALM_API_URL` setting is documented in [.env.example](.env.example). Authentication, dense-farm performance and localization remain open.
+The server-only `PALM_API_URL` setting is documented in [.env.example](.env.example). Arabic and English are supported, with English as the default. Authentication and dense-farm performance remain open.
 
 [Setup and checks](../docs/development.md) · [Contributing](../docs/contributing/README.md)

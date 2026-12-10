@@ -288,7 +288,7 @@ export function FarmWorkspace() {
     setSelectedId(null);
     setMobilePanel(true);
     document
-      .querySelector<HTMLInputElement>('input[aria-label="Search palms"]')
+      .querySelector<HTMLInputElement>("input[data-palm-search]")
       ?.focus({ preventScroll: true });
   }
 

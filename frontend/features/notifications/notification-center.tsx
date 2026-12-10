@@ -91,7 +91,11 @@ export function NotificationCenter({
         className="icon-button care-bell"
         disabled={!farmId}
         onClick={() => setOpen(true)}
-        aria-label={`Notifications${count ? `, ${count} unread` : ""}`}
+        aria-label={
+          count
+            ? t("Notifications, {count} unread", { count })
+            : t("Notifications")
+        }
       >
         <Bell size={20} />
         {count > 0 && <span>{count > 99 ? "99+" : count}</span>}

@@ -6,6 +6,7 @@ from time import monotonic
 
 import httpx
 
+from app.core.language import current_language
 from app.modules.investigation_agent.schemas.records import (
     EvidenceRecord,
     InvestigationCase,
@@ -100,6 +101,20 @@ Return only the requested structured decision. Never claim to have carried out a
 """
 
 
+def language_instruction(language: str) -> str:
+    """Farmer-facing text follows the farmer's interface language."""
+    if language != "ar":
+        return ""
+    return (
+        "\n\nLANGUAGE: The farmer is using the Arabic interface. Write every farmer-facing "
+        "text field (summary, reply, request instructions and reason, observations, hypotheses, "
+        "limitations, next_action) in clear Modern Standard Arabic suited to UAE date-palm "
+        "farmers. Keep palm labels (such as P005), index names (NDVI, NDRE) and numbers as "
+        "they are. Understand farmer messages in Arabic, English or a mix. Keep JSON keys, "
+        "enum values and tool arguments in English exactly as specified."
+    )
+
+
 def decision_schema() -> dict:
     """OpenAI strict schemas require all fields, including nullable ones, to be required."""
     schema = InvestigatorDecision.model_json_schema()
@@ -178,7 +193,7 @@ class OpenAIInvestigator:
         payload = {
             "model": self.model,
             "store": False,
-            "instructions": INSTRUCTIONS,
+            "instructions": INSTRUCTIONS + language_instruction(current_language()),
             "input": [{"role": "user", "content": content}],
             "max_output_tokens": 2500,
             "tools": tools(),

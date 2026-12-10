@@ -53,23 +53,30 @@ import {
   priorityLabel,
   type PriorityFilter,
 } from "@/features/screening/screening-ui";
+import { LanguageToggle, useT } from "@/lib/i18n/language";
 
 const FarmMap = dynamic(
   () => import("./farm-map").then((module) => module.FarmMap),
   {
     ssr: false,
-    loading: () => (
-      <div className="map-loading">
-        <span className="loading-ring" />
-        Preparing your map
-      </div>
-    ),
+    loading: () => <MapLoading />,
   },
 );
+
+function MapLoading() {
+  const t = useT();
+  return (
+    <div className="map-loading">
+      <span className="loading-ring" />
+      {t("Preparing your map")}
+    </div>
+  );
+}
 
 type LoadState = "loading" | "ready" | "empty" | "error";
 
 export function FarmWorkspace() {
+  const t = useT();
   const [section, setSection] = useState<"map" | "care">("map");
   const [caseNavigation, setCaseNavigation] = useState({ section: "overview" });
   const [selectedCase, setSelectedCase] = useState<string | null>(null);
@@ -270,7 +277,9 @@ export function FarmWorkspace() {
   const satelliteError = useCallback(() => {
     setView("field");
     setNotice(
-      "Imagery is unavailable. Your field map and palm records are still here.",
+      t(
+        "Imagery is unavailable. Your field map and palm records are still here.",
+      ),
     );
   }, []);
 
@@ -286,10 +295,10 @@ export function FarmWorkspace() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#farm-workspace">
-        Skip to farm workspace
+        {t("Skip to farm workspace")}
       </a>
-      <nav className="side-rail" aria-label="Workspace navigation">
-        <a className="brand-symbol" href="/" aria-label="PALM home">
+      <nav className="side-rail" aria-label={t("Workspace navigation")}>
+        <a className="brand-symbol" href="/" aria-label={t("PALM home")}>
           <PalmMark />
         </a>
         <div className="rail-main">
@@ -300,19 +309,19 @@ export function FarmWorkspace() {
               map.current?.fit();
               setMobilePanel(false);
             }}
-            aria-label="Farm map"
+            aria-label={t("Farm map")}
           >
             <MapIcon size={22} />
-            <span>Explore</span>
+            <span>{t("Explore")}</span>
           </button>
           <button
             className="rail-button"
             onClick={openDirectory}
-            aria-label="Open palm directory"
+            aria-label={t("Open palm directory")}
             disabled={status !== "ready"}
           >
             <TreePalm size={22} />
-            <span>Palms</span>
+            <span>{t("Palms")}</span>
           </button>
           <button
             className={`rail-button ${section === "care" ? "active" : ""}`}
@@ -321,22 +330,22 @@ export function FarmWorkspace() {
               setMobilePanel(false);
             }}
             disabled={!farmId}
-            aria-label="Palm care"
+            aria-label={t("Palm care")}
           >
             <HeartPulse size={22} />
-            <span>Care</span>
+            <span>{t("Care")}</span>
           </button>
         </div>
         <div className="rail-bottom">
           <button
             className="rail-button"
             onClick={() => setHelpOpen(true)}
-            aria-label="About this workspace"
+            aria-label={t("About this workspace")}
           >
             <HelpCircle size={22} />
-            <span>Guide</span>
+            <span>{t("Guide")}</span>
           </button>
-          <div className="rail-avatar" aria-label="PALM workspace">
+          <div className="rail-avatar" aria-label={t("PALM workspace")}>
             P
           </div>
         </div>
@@ -344,24 +353,28 @@ export function FarmWorkspace() {
       <div className="main-shell">
         <header className="topbar">
           <a className="wordmark" href="/">
-            PALM<span>INTELLIGENCE</span>
+            {t("PALM")}
+            <span>{t("INTELLIGENCE")}</span>
           </a>
           <div className="topbar-breadcrumb">
-            <span>Workspace</span>
+            <span>{t("Workspace")}</span>
             <span className="breadcrumb-slash">/</span>
-            <strong>{section === "map" ? "Farm explorer" : "Palm care"}</strong>
+            <strong>
+              {section === "map" ? t("Farm explorer") : t("Palm care")}
+            </strong>
           </div>
           <div className="topbar-actions">
+            <LanguageToggle />
             <NotificationCenter farmId={farmId} care={care} onOpen={openCase} />
             {farm?.is_synthetic && (
               <button className="demo-pill" onClick={() => setHelpOpen(true)}>
-                <FlaskConical size={14} /> Demo layout
+                <FlaskConical size={14} /> {t("Demo layout")}
               </button>
             )}
             <button
               className="icon-button"
               onClick={() => setHelpOpen(true)}
-              aria-label="Workspace guide"
+              aria-label={t("Workspace guide")}
             >
               <HelpCircle size={20} />
             </button>
@@ -372,17 +385,17 @@ export function FarmWorkspace() {
             <div>
               <span className="eyebrow">
                 {section === "map"
-                  ? "A CLOSER CONNECTION TO YOUR LAND"
-                  : "OBSERVE. UNDERSTAND. CARE."}
+                  ? t("A CLOSER CONNECTION TO YOUR LAND")
+                  : t("OBSERVE. UNDERSTAND. CARE.")}
               </span>
               <h1>
                 {section === "map" ? (
                   <>
-                    Your farm, <em>in focus.</em>
+                    {t("Your farm,")} <em>{t("in focus.")}</em>
                   </>
                 ) : (
                   <>
-                    A little closer. <em>A little clearer.</em>
+                    {t("A little closer.")} <em>{t("A little clearer.")}</em>
                   </>
                 )}
               </h1>
@@ -391,7 +404,7 @@ export function FarmWorkspace() {
               <div className="farm-selector-wrap">
                 <MapPin size={17} />
                 <label className="sr-only" htmlFor="farm-select">
-                  Choose farm
+                  {t("Choose farm")}
                 </label>
                 <select
                   id="farm-select"
@@ -399,7 +412,7 @@ export function FarmWorkspace() {
                   onChange={(e) => setFarmId(e.target.value)}
                   disabled={!farms.length}
                 >
-                  {!farms.length && <option value="">Your farm</option>}
+                  {!farms.length && <option value="">{t("Your farm")}</option>}
                   {farms.map((item) => (
                     <option key={item.farm_id} value={item.farm_id}>
                       {farmTitle(item)}
@@ -414,14 +427,14 @@ export function FarmWorkspace() {
                   onClick={() => setRegistration("edit")}
                   disabled={status !== "ready"}
                 >
-                  <Pencil size={16} /> Edit palms
+                  <Pencil size={16} /> {t("Edit palms")}
                 </button>
               )}
               <button
                 className="button primary compact-button"
                 onClick={() => setRegistration("new")}
               >
-                <Plus size={16} /> Register farm
+                <Plus size={16} /> {t("Register farm")}
               </button>
               <button
                 className="button compact-button fit-farm-heading"
@@ -429,21 +442,21 @@ export function FarmWorkspace() {
                 disabled={status !== "ready"}
               >
                 <Maximize2 size={16} />
-                Fit farm
+                {t("Fit farm")}
               </button>
             </div>
           </section>
           <div
             className="workspace-switch"
             role="group"
-            aria-label="Workspace view"
+            aria-label={t("Workspace view")}
           >
             <button
               aria-pressed={section === "map"}
               onClick={() => setSection("map")}
             >
               <MapIcon size={16} />
-              Farm explorer
+              {t("Farm explorer")}
             </button>
             <button
               aria-pressed={section === "care"}
@@ -454,7 +467,7 @@ export function FarmWorkspace() {
               }}
             >
               <HeartPulse size={16} />
-              Palm care
+              {t("Palm care")}
               {care.cases.filter((c) => c.open_request_count > 0).length >
                 0 && (
                 <b>
@@ -482,7 +495,10 @@ export function FarmWorkspace() {
               }}
             />
           ) : status === "ready" && farm && data ? (
-            <section className="map-workspace" aria-label="Farm exploration">
+            <section
+              className="map-workspace"
+              aria-label={t("Farm exploration")}
+            >
               <div className={`map-card view-${view}`}>
                 <div className="map-stage">
                   <FarmMap
@@ -503,14 +519,16 @@ export function FarmWorkspace() {
                       <ScanLine size={15} />
                       <span>
                         {priorityFilter === "all"
-                          ? "Inspection priorities"
-                          : priorityLabel[priorityFilter]}
+                          ? t("Inspection priorities")
+                          : t(priorityLabel[priorityFilter])}
                       </span>
-                      <strong>{visiblePalmIds.size} palms</strong>
+                      <strong>
+                        {visiblePalmIds.size} {t("palms")}
+                      </strong>
                       {priorityFilter !== "all" && (
                         <button
                           onClick={() => changePriority("all")}
-                          aria-label="Clear map priority filter"
+                          aria-label={t("Clear map priority filter")}
                         >
                           <X size={14} />
                         </button>
@@ -528,15 +546,15 @@ export function FarmWorkspace() {
                           {farm.farm_id === PROVIDED_FARM_ID
                             ? "23.078278° N · 54.107833° E"
                             : farm.farm_id === LIWA_DEMO_ID
-                              ? "Liwa · Al Dhafra, Abu Dhabi"
-                              : "Registered farm boundary"}
+                              ? t("Liwa · Al Dhafra, Abu Dhabi")
+                              : t("Registered farm boundary")}
                         </span>
                       </div>
                     </div>
                     <button
                       className="map-square compass"
                       onClick={() => map.current?.north()}
-                      aria-label="Reset map north"
+                      aria-label={t("Reset map north")}
                     >
                       <span>N</span>
                       <Compass size={22} />
@@ -547,14 +565,14 @@ export function FarmWorkspace() {
                       <button
                         className="map-square"
                         onClick={() => map.current?.zoom(1)}
-                        aria-label="Zoom in"
+                        aria-label={t("Zoom in")}
                       >
                         <Plus size={19} />
                       </button>
                       <button
                         className="map-square"
                         onClick={() => map.current?.zoom(-1)}
-                        aria-label="Zoom out"
+                        aria-label={t("Zoom out")}
                       >
                         <Minus size={19} />
                       </button>
@@ -562,7 +580,7 @@ export function FarmWorkspace() {
                     <button
                       className="map-square"
                       onClick={() => map.current?.fit()}
-                      aria-label="Fit farm to map"
+                      aria-label={t("Fit farm to map")}
                     >
                       <Maximize2 size={18} />
                     </button>
@@ -572,24 +590,24 @@ export function FarmWorkspace() {
                         onClick={() => setLayersOpen((v) => !v)}
                         aria-expanded={layersOpen}
                         aria-controls="map-layers"
-                        aria-label="Map layers"
+                        aria-label={t("Map layers")}
                       >
                         <Layers2 size={19} />
                       </button>
                       {layersOpen && (
                         <div id="map-layers" className="layer-popover">
                           <div>
-                            <strong>Map layers</strong>
+                            <strong>{t("Map layers")}</strong>
                             <button
                               className="icon-button"
                               onClick={() => setLayersOpen(false)}
-                              aria-label="Close map layers"
+                              aria-label={t("Close map layers")}
                             >
                               <X size={16} />
                             </button>
                           </div>
                           <label>
-                            <span>Palm labels</span>
+                            <span>{t("Palm labels")}</span>
                             <input
                               type="checkbox"
                               checked={showLabels}
@@ -597,7 +615,7 @@ export function FarmWorkspace() {
                             />
                           </label>
                           <label>
-                            <span>Crown outlines</span>
+                            <span>{t("Crown outlines")}</span>
                             <input
                               type="checkbox"
                               checked={showCrowns}
@@ -605,15 +623,16 @@ export function FarmWorkspace() {
                             />
                           </label>
                           <p>
-                            Outlines use recorded radii. Estimated dimensions
-                            remain estimates.
+                            {t(
+                              "Outlines use recorded radii. Estimated dimensions remain estimates.",
+                            )}
                           </p>
                         </div>
                       )}
                     </div>
                   </div>
                   <div className="map-bottom-dock">
-                    <div className="view-switch" aria-label="Map view">
+                    <div className="view-switch" aria-label={t("Map view")}>
                       <button
                         className="view-tile field-tile"
                         aria-pressed={view === "field"}
@@ -622,7 +641,7 @@ export function FarmWorkspace() {
                         <span className="view-thumbnail">
                           <MapIcon size={22} />
                         </span>
-                        <span>Field</span>
+                        <span>{t("Field")}</span>
                       </button>
                       <button
                         className="view-tile satellite-tile"
@@ -636,17 +655,21 @@ export function FarmWorkspace() {
                             backgroundSize: "cover",
                           }}
                         />
-                        <span>Satellite</span>
+                        <span>{t("Satellite")}</span>
                       </button>
                     </div>
                     <div className="map-legend">
                       <span>
                         <i className="legend-palm" />
-                        {farm.is_synthetic ? "Demo palm" : "Registered palm"}
+                        {farm.is_synthetic
+                          ? t("Demo palm")
+                          : t("Registered palm")}
                       </span>
                       <span>
                         <i className="legend-boundary" />
-                        {farm.is_synthetic ? "Demo boundary" : "Farm boundary"}
+                        {farm.is_synthetic
+                          ? t("Demo boundary")
+                          : t("Farm boundary")}
                       </span>
                     </div>
                   </div>
@@ -655,41 +678,43 @@ export function FarmWorkspace() {
                     onClick={openDirectory}
                   >
                     <TreePalm size={18} />
-                    Explore {palms.length} palms
-                    <span>{selected?.label || "View records"}</span>
+                    {t("Explore")} {palms.length} {t("palms")}
+                    <span>{selected?.label || t("View records")}</span>
                   </button>
                   <div className="imagery-label">
                     <span className="imagery-symbol">
                       <Layers2 size={13} />
                     </span>
                     {view === "satellite"
-                      ? "Esri satellite imagery · date unknown"
-                      : "Field view · registered coordinates"}
+                      ? t("Esri satellite imagery · date unknown")
+                      : t("Field view · registered coordinates")}
                   </div>
                 </div>
-                <div className="farm-summary" aria-label="Farm summary">
+                <div className="farm-summary" aria-label={t("Farm summary")}>
                   <div>
                     <TreePalm size={19} />
                     <strong>{palms.length.toString().padStart(2, "0")}</strong>
                     <span>
-                      {farm.is_synthetic ? "demo palms" : "mapped palms"}
+                      {farm.is_synthetic ? t("demo palms") : t("mapped palms")}
                     </span>
                   </div>
                   <div>
                     <SquareDashed size={18} />
                     <strong>
-                      {farmArea(farm)} <small>ha</small>
+                      {farmArea(farm)} <small>{t("ha")}</small>
                     </strong>
-                    <span>{farm.is_synthetic ? "demo area" : "farm area"}</span>
+                    <span>
+                      {farm.is_synthetic ? t("demo area") : t("farm area")}
+                    </span>
                   </div>
                   <div className="screening-summary">
                     <ScanLine size={18} />
                     <span>
                       {screening.running
-                        ? "Screening palms…"
+                        ? t("Screening palms…")
                         : screening.data?.run_id
-                          ? `${screening.data.palms?.length || 0} palms screened${screening.data.stale ? " · update needed" : ""}`
-                          : "Ready to screen"}
+                          ? `${t("{count} palms screened", { count: screening.data.palms?.length || 0 })}${screening.data.stale ? t(" · update needed") : ""}`
+                          : t("Ready to screen")}
                     </span>
                   </div>
                   <button
@@ -698,7 +723,7 @@ export function FarmWorkspace() {
                       setRefresh((v) => v + 1);
                       screening.refresh();
                     }}
-                    aria-label="Refresh farm records"
+                    aria-label={t("Refresh farm records")}
                   >
                     <RefreshCw size={16} />
                   </button>
@@ -707,7 +732,7 @@ export function FarmWorkspace() {
               {mobilePanel && (
                 <button
                   className="sheet-backdrop"
-                  aria-label="Close palm panel"
+                  aria-label={t("Close palm panel")}
                   onClick={() => setMobilePanel(false)}
                 />
               )}
@@ -735,50 +760,51 @@ export function FarmWorkspace() {
               {status === "loading" ? (
                 <>
                   <span className="loading-ring" />
-                  <h2>Bringing your farm into view.</h2>
-                  <p>Loading your farm and palm records…</p>
+                  <h2>{t("Bringing your farm into view.")}</h2>
+                  <p>{t("Loading your farm and palm records…")}</p>
                 </>
               ) : status === "error" ? (
                 <>
                   <WifiOff size={36} />
-                  <h2>Your farm will be right here.</h2>
+                  <h2>{t("Your farm will be right here.")}</h2>
                   <p>
-                    We couldn’t reach your farm records. Check your connection
-                    and try again.
+                    {t(
+                      "We couldn’t reach your farm records. Check your connection and try again.",
+                    )}
                   </p>
                   <button
                     className="button primary"
                     onClick={() => setRefresh((v) => v + 1)}
                   >
                     <RefreshCw size={17} />
-                    Try again
+                    {t("Try again")}
                   </button>
                 </>
               ) : (
                 <>
                   <Sprout size={36} />
-                  <span className="eyebrow">YOUR LAND. YOUR PALMS.</span>
-                  <h2>Bring your farm into focus.</h2>
+                  <span className="eyebrow">{t("YOUR LAND. YOUR PALMS.")}</span>
+                  <h2>{t("Bring your farm into focus.")}</h2>
                   <p>
-                    Choose your farm’s location, set its monitoring area, and
-                    circle your palms. This map will show exactly what you
-                    register.
+                    {t(
+                      "Choose your farm’s location, set its monitoring area, and circle your palms. This map will show exactly what you register.",
+                    )}
                   </p>
                   <button
                     className="button primary"
                     onClick={() => setRegistration("new")}
                   >
-                    <Plus size={17} /> Register your first farm
+                    <Plus size={17} /> {t("Register your first farm")}
                   </button>
                   <div className="registration-empty-steps">
                     <span>
-                      <MapPin size={18} /> Locate your farm
+                      <MapPin size={18} /> {t("Locate your farm")}
                     </span>
                     <span>
-                      <SquareDashed size={18} /> Choose an area
+                      <SquareDashed size={18} /> {t("Choose an area")}
                     </span>
                     <span>
-                      <TreePalm size={18} /> Mark your palms
+                      <TreePalm size={18} /> {t("Mark your palms")}
                     </span>
                   </div>
                 </>
@@ -789,13 +815,13 @@ export function FarmWorkspace() {
             <span>
               <FlaskConical size={13} />
               {farm?.farm_id === PROVIDED_FARM_ID
-                ? "Farm center supplied · boundary & palms are demo records"
+                ? t("Farm center supplied · boundary & palms are demo records")
                 : farm?.is_synthetic
-                  ? "Demonstration workspace · synthetic records"
-                  : "Farmer workspace"}
+                  ? t("Demonstration workspace · synthetic records")
+                  : t("Farmer workspace")}
             </span>
             <button className="text-button" onClick={() => setHelpOpen(true)}>
-              About this view
+              {t("About this view")}
               <HelpCircle size={13} />
             </button>
           </footer>
@@ -808,7 +834,7 @@ export function FarmWorkspace() {
           <button
             className="icon-button"
             onClick={() => setNotice("")}
-            aria-label="Dismiss notice"
+            aria-label={t("Dismiss notice")}
           >
             <X size={16} />
           </button>
@@ -827,7 +853,9 @@ export function FarmWorkspace() {
             ]);
             setFarmId(saved.farm_id);
             setNotice(
-              "Your farm and palm markings are saved. This view now uses your registered records.",
+              t(
+                "Your farm and palm markings are saved. This view now uses your registered records.",
+              ),
             );
           }}
         />
@@ -843,69 +871,69 @@ export function FarmWorkspace() {
       >
         <div className="guide-inner">
           <div className="guide-top">
-            <span className="eyebrow">YOUR FARM EXPLORER</span>
+            <span className="eyebrow">{t("YOUR FARM EXPLORER")}</span>
             <button
               className="icon-button"
               onClick={() => setHelpOpen(false)}
-              aria-label="Close workspace guide"
+              aria-label={t("Close workspace guide")}
             >
               <X size={20} />
             </button>
           </div>
           <h2 id="guide-title">
-            A clear view.
+            {t("A clear view.")}
             <br />
-            <em>An honest picture.</em>
+            <em>{t("An honest picture.")}</em>
           </h2>
           <p>
-            Explore the farm boundary and the permanent record of every mapped
-            palm.
+            {t(
+              "Explore the farm boundary and the permanent record of every mapped palm.",
+            )}
           </p>
           <div className="guide-item">
             <MapPin />
             <div>
-              <h3>Your farm’s location</h3>
+              <h3>{t("Your farm’s location")}</h3>
               <p>
-                Register a farm using decimal or degrees/minutes/seconds
-                coordinates. Choose a monitoring area, then mark each palm’s
-                center and crown. Saved boundaries, positions, radii and IDs are
-                loaded from your farm records. Use Edit palms to continue
-                marking or adjust a circle.
+                {t(
+                  "Register a farm using decimal or degrees/minutes/seconds coordinates. Choose a monitoring area, then mark each palm’s center and crown. Saved boundaries, positions, radii and IDs are loaded from your farm records. Use Edit palms to continue marking or adjust a circle.",
+                )}
               </p>
             </div>
           </div>
           <div className="guide-item">
             <MapIcon />
             <div>
-              <h3>Choose your perspective</h3>
+              <h3>{t("Choose your perspective")}</h3>
               <p>
-                Field view shows stored geometry. Satellite view uses Esri World
-                Imagery, not Google Earth. Its date is unknown; it is separate
-                from the multispectral acquisition for analysis.
+                {t(
+                  "Field view shows stored geometry. Satellite view uses Esri World Imagery, not Google Earth. Its date is unknown; it is separate from the multispectral acquisition for analysis.",
+                )}
               </p>
             </div>
           </div>
           <div className="guide-item">
             <Leaf />
             <div>
-              <h3>Mapped doesn’t mean healthy</h3>
+              <h3>{t("Mapped doesn’t mean healthy")}</h3>
               <p>
-                Markers show registered locations. Crown outlines use recorded
-                radii. Health findings will appear only after analysis. Demo
-                coordinates and dimensions are synthetic.
+                {t(
+                  "Markers show registered locations. Crown outlines use recorded radii. Health findings will appear only after analysis. Demo coordinates and dimensions are synthetic.",
+                )}
               </p>
             </div>
           </div>
           <div className="guide-shortcuts">
             <BookOpen size={18} />
             <span>
-              Use the directory to find a palm, or select a marker. Arrow keys
-              pan the map; + / − zoom.
+              {t(
+                "Use the directory to find a palm, or select a marker. Arrow keys pan the map; + / − zoom.",
+              )}
             </span>
           </div>
           <button className="button primary" onClick={() => setHelpOpen(false)}>
             <Check size={17} />
-            Back to my farm
+            {t("Back to my farm")}
           </button>
         </div>
       </dialog>

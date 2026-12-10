@@ -1,4 +1,5 @@
 import type { components } from "@/types/api.generated";
+import { activeLocale } from "@/lib/i18n/translate";
 type Schema = components["schemas"];
 export type Case = Schema["InvestigationCase"];
 export type CaseSummary = Schema["CaseSummary"];
@@ -81,7 +82,7 @@ export const stateLabel: Record<Case["state"], string> = {
   resolved: "Resolved",
 };
 export function dateLabel(date: string) {
-  return new Date(date).toLocaleString(undefined, {
+  return new Date(date).toLocaleString(activeLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",

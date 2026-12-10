@@ -13,6 +13,7 @@ import {
 import { carePost, dateLabel, stateLabel } from "@/lib/api/care";
 import type { CareState } from "./use-care";
 import { CaseDetail } from "./case-detail";
+import { useT } from "@/lib/i18n/language";
 export function CareWorkspace({
   farmId,
   care,
@@ -30,6 +31,7 @@ export function CareWorkspace({
   onMap: (id: string) => void;
   onExplore: () => void;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState("active");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,7 +56,7 @@ export function CareWorkspace({
       await carePost(farmId, "cases/sync");
       care.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not refresh cases.");
+      setError(e instanceof Error ? e.message : t("Could not refresh cases."));
     } finally {
       setBusy(false);
     }
@@ -62,42 +64,43 @@ export function CareWorkspace({
   return (
     <section
       className={`care-workspace ${selectedCase ? "has-selection" : ""}`}
-      aria-label="Palm care"
+      aria-label={t("Palm care")}
     >
       <aside className="care-queue">
         <div className="care-queue-heading">
-          <span className="eyebrow">FROM SIGNAL TO ACTION</span>
+          <span className="eyebrow">{t("FROM SIGNAL TO ACTION")}</span>
           <div>
             <h2>
-              Palm care<span>.</span>
+              {t("Palm care")}
+              <span>.</span>
             </h2>
             <button
               className="icon-button"
-              aria-label="Sync cases and retry pending deliveries"
-              title="Sync cases and retry pending deliveries"
+              aria-label={t("Sync cases and retry pending deliveries")}
+              title={t("Sync cases and retry pending deliveries")}
               onClick={() => void sync()}
               disabled={busy}
             >
               <RefreshCw size={17} className={busy ? "care-spin" : ""} />
             </button>
           </div>
-          <p>A closer look. A clearer next step.</p>
+          <p>{t("A closer look. A clearer next step.")}</p>
         </div>
         <div className="care-queue-stats">
           <div>
             <strong>{String(active.length).padStart(2, "0")}</strong>
-            <span>Active cases</span>
+            <span>{t("Active cases")}</span>
           </div>
           <div>
             <strong>{String(needsYou.length).padStart(2, "0")}</strong>
-            <span>Need your input</span>
+            <span>{t("Need your input")}</span>
           </div>
         </div>
         <label className="care-search">
           <Search size={16} />
           <input
-            aria-label="Search care cases by palm"
-            placeholder="Find a palm…"
+            aria-label={t("Search care cases by palm")}
+            placeholder={t("Find a palm…")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -107,51 +110,55 @@ export function CareWorkspace({
             aria-pressed={filter === "active"}
             onClick={() => setFilter("active")}
           >
-            Active
+            {t("Active")}
           </button>
           <button
             aria-pressed={filter === "input"}
             onClick={() => setFilter("input")}
           >
-            Needs you
+            {t("Needs you")}
           </button>
           <button
             aria-pressed={filter === "resolved"}
             onClick={() => setFilter("resolved")}
           >
-            Resolved
+            {t("Resolved")}
           </button>
           <button
             aria-pressed={filter === "all"}
             onClick={() => setFilter("all")}
           >
-            All
+            {t("All")}
           </button>
         </div>
         {(error || care.error) && (
           <p className="care-error" role="alert">
             {error || care.error}
-            <button onClick={care.refresh}>Retry</button>
+            <button onClick={care.refresh}>{t("Retry")}</button>
           </p>
         )}
-        <div className="care-case-list" aria-label="Investigation cases">
+        <div className="care-case-list" aria-label={t("Investigation cases")}>
           {care.loading && care.cases.length === 0 ? (
             <div className="care-empty small" role="status">
               <span className="loading-ring" />
-              <p>Loading care records…</p>
+              <p>{t("Loading care records…")}</p>
             </div>
           ) : filtered.length === 0 ? (
             <div className="care-empty small">
               <Sprout size={28} />
-              <h3>{query ? "No matching palms." : "No cases here yet."}</h3>
+              <h3>
+                {query ? t("No matching palms.") : t("No cases here yet.")}
+              </h3>
               <p>
                 {query
-                  ? "Try another palm label."
-                  : "Cases open when screening flags a palm for investigation."}
+                  ? t("Try another palm label.")
+                  : t(
+                      "Cases open when screening flags a palm for investigation.",
+                    )}
               </p>
               {!query && (
                 <button className="care-text-button" onClick={onExplore}>
-                  Explore the farm
+                  {t("Explore the farm")}
                   <ArrowUpRight size={14} />
                 </button>
               )}
@@ -179,15 +186,17 @@ export function CareWorkspace({
                 </span>
                 <span className="care-row-copy">
                   <span>
-                    <strong>Palm {item.palm_label || "record"}</strong>
+                    <strong>
+                      {t("Palm")} {item.palm_label || "record"}
+                    </strong>
                     <ChevronRight size={16} />
                   </span>
-                  <small>{stateLabel[item.state]}</small>
+                  <small>{t(stateLabel[item.state])}</small>
                   <p>
                     {item.open_request_count
-                      ? "A field response will help move this forward."
+                      ? t("A field response will help move this forward.")
                       : item.latest_next_action ||
-                        "An investigation has been opened for this palm."}
+                        t("An investigation has been opened for this palm.")}
                   </p>
                   <time>{dateLabel(item.updated_at)}</time>
                 </span>
@@ -197,7 +206,10 @@ export function CareWorkspace({
         </div>
         <div className="care-queue-footer">
           <span className="care-live-dot" />
-          Saved farm records<span>{care.cases.length} cases</span>
+          {t("Saved farm records")}
+          <span>
+            {care.cases.length} {t("cases")}
+          </span>
         </div>
       </aside>
       {selectedCase ? (
@@ -218,23 +230,23 @@ export function CareWorkspace({
             <span />
             <Sprout size={64} strokeWidth={1} />
           </div>
-          <span className="eyebrow">EVERY PALM HAS A STORY</span>
+          <span className="eyebrow">{t("EVERY PALM HAS A STORY")}</span>
           <h2>
-            From a signal
+            {t("From a signal")}
             <br />
-            to <em>better care.</em>
+            {t("to")} <em>{t("better care.")}</em>
           </h2>
           <p>
-            Your measurements start the conversation.
+            {t("Your measurements start the conversation.")}
             <br />
-            What you see in the field helps complete it.
+            {t("What you see in the field helps complete it.")}
           </p>
           {needsYou.length > 0 ? (
             <button
               className="button primary"
               onClick={() => onSelect(needsYou[0].case_id)}
             >
-              Review a palm that needs you
+              {t("Review a palm that needs you")}
               <ArrowUpRight size={17} />
             </button>
           ) : active.length > 0 ? (
@@ -242,12 +254,12 @@ export function CareWorkspace({
               className="button primary"
               onClick={() => onSelect(active[0].case_id)}
             >
-              Open latest case
+              {t("Open latest case")}
               <ArrowUpRight size={17} />
             </button>
           ) : (
             <button className="button primary" onClick={onExplore}>
-              Return to the farm
+              {t("Return to the farm")}
               <ArrowUpRight size={17} />
             </button>
           )}
@@ -255,20 +267,20 @@ export function CareWorkspace({
             <div>
               <HeartPulse size={18} />
               <strong>{active.length}</strong>
-              <span>in progress</span>
+              <span>{t("in progress")}</span>
             </div>
             <div>
               <CheckCircle2 size={18} />
               <strong>{resolved}</strong>
-              <span>resolved</span>
+              <span>{t("resolved")}</span>
             </div>
           </div>
           <div className="care-welcome-note">
-            <span>01 &nbsp; Detect</span>
+            <span>{t("01   Detect")}</span>
             <i />
-            <span>02 &nbsp; Investigate</span>
+            <span>{t("02   Investigate")}</span>
             <i />
-            <span>03 &nbsp; Act</span>
+            <span>{t("03   Act")}</span>
           </div>
         </div>
       )}

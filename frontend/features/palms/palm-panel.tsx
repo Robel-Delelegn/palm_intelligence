@@ -25,6 +25,7 @@ import {
   type PriorityFilter,
 } from "@/features/screening/screening-ui";
 import type { ScreeningState } from "@/features/screening/use-screening";
+import { useRecordText, useT } from "@/lib/i18n/language";
 
 interface Props {
   onOpenCare: (palmId: string) => void;
@@ -55,6 +56,8 @@ export function PalmPanel({
   priorityFilter,
   onPriorityFilter,
 }: Props) {
+  const t = useT();
+  const tr = useRecordText();
   const [view, setView] = useState<"overview" | "record" | "method">(
     "overview",
   );
@@ -173,27 +176,30 @@ export function PalmPanel({
       className={`palm-panel ${selected ? "is-detail" : ""} ${mobileOpen ? "mobile-open" : ""}`}
       role={compact && mobileOpen ? "dialog" : "complementary"}
       aria-modal={compact && mobileOpen ? true : undefined}
-      aria-label="Palm records"
+      aria-label={t("Palm records")}
     >
       <div className="sheet-handle" aria-hidden="true" />
       <div className="panel-topline">
         {selected ? (
           <button className="text-button" onClick={() => onSelect(null)}>
             <ArrowLeft size={14} />
-            All palms
+            {t("All palms")}
           </button>
         ) : (
-          <span className="eyebrow">YOUR FARM AT A GLANCE</span>
+          <span className="eyebrow">{t("YOUR FARM AT A GLANCE")}</span>
         )}
         {selected && (
-          <div className="inspector-pagination" aria-label="Palm navigation">
+          <div
+            className="inspector-pagination"
+            aria-label={t("Palm navigation")}
+          >
             <span>
               {String(selectedIndex + 1).padStart(2, "0")} <i>/</i>{" "}
               {String(navigation.length).padStart(2, "0")}
             </span>
             <button
               className="icon-button"
-              aria-label="Previous palm"
+              aria-label={t("Previous palm")}
               disabled={selectedIndex <= 0}
               onClick={() => onSelect(navigation[selectedIndex - 1].palm_id)}
             >
@@ -201,7 +207,7 @@ export function PalmPanel({
             </button>
             <button
               className="icon-button"
-              aria-label="Next palm"
+              aria-label={t("Next palm")}
               disabled={
                 selectedIndex < 0 || selectedIndex >= navigation.length - 1
               }
@@ -214,7 +220,7 @@ export function PalmPanel({
         <button
           className="icon-button mobile-close"
           onClick={onCloseMobile}
-          aria-label="Close palm records"
+          aria-label={t("Close palm records")}
         >
           <X size={19} />
         </button>
@@ -233,23 +239,25 @@ export function PalmPanel({
             </p>
             <div className="inspector-identity">
               <h2 ref={heading} tabIndex={-1}>
-                <span>Palm</span> {selected.label}
+                <span>{t("Palm")}</span> {selected.label}
               </h2>
               <button
                 className="inspector-locate"
                 onClick={() => onLocate(selected)}
-                aria-label="Locate on map"
-                title="Locate on map"
+                aria-label={t("Locate on map")}
+                title={t("Locate on map")}
               >
                 <Crosshair size={17} />
-                <span>Locate</span>
+                <span>{t("Locate")}</span>
               </button>
             </div>
             <p className="inspector-subline">
-              {selected.is_synthetic ? "Sample record" : "Registered palm"}
+              {selected.is_synthetic
+                ? t("Sample record")
+                : t("Registered palm")}
               <span />
               {selected.crown_radius_m == null
-                ? "Crown not measured"
+                ? t("Crown not measured")
                 : `${selected.crown_radius_m.toFixed(1)} m crown radius`}
             </p>
           </header>
@@ -257,7 +265,7 @@ export function PalmPanel({
           <div
             className="inspector-tabs"
             role="tablist"
-            aria-label="Palm detail sections"
+            aria-label={t("Palm detail sections")}
           >
             {(["overview", "record", "method"] as const).map((tab, index) => (
               <button
@@ -292,10 +300,10 @@ export function PalmPanel({
                 }}
               >
                 {tab === "overview"
-                  ? "Overview"
+                  ? t("Overview")
                   : tab === "record"
-                    ? "Palm record"
-                    : "Method"}
+                    ? t("Palm record")
+                    : t("Method")}
               </button>
             ))}
           </div>
@@ -306,7 +314,7 @@ export function PalmPanel({
           >
             <span>
               <HeartPulse size={18} />
-              <strong>Palm care</strong>
+              <strong>{t("Palm care")}</strong>
             </span>
             <small>
               {(() => {
@@ -316,8 +324,8 @@ export function PalmPanel({
                 const current =
                   cases.find((item) => item.state !== "resolved") || cases[0];
                 return current
-                  ? stateLabel[current.state]
-                  : "View investigations";
+                  ? t(stateLabel[current.state])
+                  : t("View investigations");
               })()}
             </small>
             <ArrowUpRight size={17} />
@@ -341,7 +349,7 @@ export function PalmPanel({
             tabIndex={0}
           >
             <div className="inspector-section-label">
-              LOCATION <span>WGS84</span>
+              {t("LOCATION")} <span>{t("WGS84")}</span>
             </div>
             <div className="inspector-coordinates">
               <div>
@@ -357,70 +365,72 @@ export function PalmPanel({
               <button
                 className="icon-button"
                 onClick={copyCoordinates}
-                aria-label={copied ? "Coordinates copied" : "Copy coordinates"}
+                aria-label={
+                  copied ? t("Coordinates copied") : t("Copy coordinates")
+                }
               >
                 {copied ? <Check size={16} /> : <Copy size={16} />}
               </button>
             </div>
             <span className="inspector-copy-status" role="status">
               {copied
-                ? "Copied to clipboard"
+                ? t("Copied to clipboard")
                 : copyError
-                  ? "Select the coordinates to copy them."
+                  ? t("Select the coordinates to copy them.")
                   : ""}
             </span>
             <dl className="inspector-facts">
               <div>
-                <dt>Crown radius</dt>
+                <dt>{t("Crown radius")}</dt>
                 <dd>
                   {selected.crown_radius_m == null
-                    ? "Not recorded"
+                    ? t("Not recorded")
                     : `${selected.crown_radius_m.toFixed(1)} m`}
                 </dd>
               </div>
               <div>
-                <dt>Mapped crown area</dt>
+                <dt>{t("Mapped crown area")}</dt>
                 <dd>
                   {selected.crown_radius_m == null
-                    ? "Not recorded"
+                    ? t("Not recorded")
                     : `${(Math.PI * selected.crown_radius_m ** 2).toFixed(1)} m²`}
                 </dd>
               </div>
               <div>
-                <dt>Measurement</dt>
+                <dt>{t("Measurement")}</dt>
                 <dd className="capitalize">
-                  {selected.crown_radius_source || "Not recorded"}
+                  {selected.crown_radius_source || t("Not recorded")}
                 </dd>
               </div>
               <div>
-                <dt>Variety</dt>
-                <dd>{selected.variety || "Not recorded"}</dd>
+                <dt>{t("Variety")}</dt>
+                <dd>{selected.variety || t("Not recorded")}</dd>
               </div>
               <div>
-                <dt>Age</dt>
+                <dt>{t("Age")}</dt>
                 <dd>
                   {selected.age_years == null
-                    ? "Not recorded"
+                    ? t("Not recorded")
                     : `${selected.age_years} years`}
                 </dd>
               </div>
             </dl>
             <div className="inspector-record-id">
-              <span>RECORD ID</span>
+              <span>{t("RECORD ID")}</span>
               <code>{selected.palm_id}</code>
             </div>
             <button
               className="inspector-map-link"
               onClick={() => onLocate(selected)}
             >
-              Find this palm on the map <ArrowUpRight size={15} />
+              {t("Find this palm on the map")} <ArrowUpRight size={15} />
             </button>
           </section>
         </div>
       ) : (
         <div className="directory-view">
           <h2 ref={heading} tabIndex={-1} className="sr-only">
-            Palm inspection queue
+            {t("Palm inspection queue")}
           </h2>
           <ScreeningOverview
             screening={screening}
@@ -433,13 +443,13 @@ export function PalmPanel({
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Find a palm…"
-              aria-label="Search palms"
+              placeholder={t("Find a palm…")}
+              aria-label={t("Search palms")}
             />
             {search && (
               <button
                 onClick={() => setSearch("")}
-                aria-label="Clear palm search"
+                aria-label={t("Clear palm search")}
               >
                 <X size={15} />
               </button>
@@ -448,14 +458,16 @@ export function PalmPanel({
           <div className="queue-list-heading">
             <span>
               {priorityFilter === "all"
-                ? "All palms · priority order"
-                : priorityLabel[priorityFilter]}
+                ? t("All palms · priority order")
+                : t(priorityLabel[priorityFilter])}
             </span>
-            <span>{filtered.length} results</span>
+            <span>
+              {filtered.length} {t("results")}
+            </span>
           </div>
           <div
             className="directory-list screening-queue"
-            aria-label="Registered palms"
+            aria-label={t("Registered palms")}
           >
             {filtered.map((palm, index) => (
               <button
@@ -474,14 +486,18 @@ export function PalmPanel({
                     {palm.label}
                     <span className="queue-priority-label">
                       {screening.byPalm[palm.palm_id]
-                        ? priorityLabel[screening.byPalm[palm.palm_id].status]
-                        : "Not screened"}
+                        ? t(
+                            priorityLabel[
+                              screening.byPalm[palm.palm_id].status
+                            ],
+                          )
+                        : t("Not screened")}
                     </span>
                   </strong>
                   <span>
-                    {screening.byPalm[palm.palm_id]?.summary ||
+                    {tr(screening.byPalm[palm.palm_id]?.summary) ||
                       (palm.crown_radius_m == null
-                        ? "Crown size not recorded"
+                        ? t("Crown size not recorded")
                         : `${palm.crown_radius_m.toFixed(1)} m crown`)}
                   </span>
                 </span>
@@ -493,17 +509,17 @@ export function PalmPanel({
                 <Search size={24} />
                 <strong>
                   {palms.length
-                    ? "No matching palms"
-                    : "No palms registered yet"}
+                    ? t("No matching palms")
+                    : t("No palms registered yet")}
                 </strong>
                 <p>
                   {palms.length
-                    ? "Try another label or priority filter."
-                    : "Registered palms will appear here."}
+                    ? t("Try another label or priority filter.")
+                    : t("Registered palms will appear here.")}
                 </p>
                 {search && (
                   <button className="text-button" onClick={() => setSearch("")}>
-                    Clear search
+                    {t("Clear search")}
                   </button>
                 )}
                 {priorityFilter !== "all" && (
@@ -511,7 +527,7 @@ export function PalmPanel({
                     className="text-button"
                     onClick={() => onPriorityFilter("all")}
                   >
-                    Show all palms
+                    {t("Show all palms")}
                   </button>
                 )}
               </div>
@@ -521,8 +537,10 @@ export function PalmPanel({
             <Info size={16} />
             <p>
               {palms.length > 0 && palms.every((palm) => palm.is_synthetic)
-                ? "These are sample records, not detected or surveyed trees."
-                : "Priorities guide inspection. Record field observations before deciding on treatment."}
+                ? t("These are sample records, not detected or surveyed trees.")
+                : t(
+                    "Priorities guide inspection. Record field observations before deciding on treatment.",
+                  )}
             </p>
           </div>
         </div>

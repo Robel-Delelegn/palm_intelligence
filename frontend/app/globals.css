@@ -5783,3 +5783,133 @@ textarea:focus-visible {
     justify-content: center;
   }
 }
+
+/* ---- Language: Arabic / English ---- */
+/* Arabic fonts cover Arabic letters only, so Latin labels (P005, NDVI) and digits
+   inside Arabic text keep the app's own typefaces. size-adjust lifts Arabic letters,
+   which sit smaller than Latin at the same pixel size, without touching any layout rule. */
+@font-face {
+  font-family: "PALM Arabic";
+  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 112%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "PALM Arabic";
+  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-500-normal.woff2")
+    format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  size-adjust: 112%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "PALM Arabic";
+  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-600-normal.woff2")
+    format("woff2");
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 112%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "PALM Arabic";
+  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2")
+    format("woff2");
+  font-weight: 700 800;
+  font-display: swap;
+  size-adjust: 112%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFF;
+}
+/* The editorial accent: a classic Naskh, as the English design pairs a serif italic. */
+@font-face {
+  font-family: "PALM Arabic Display";
+  src: url("/fonts/arabic/noto-naskh-arabic-arabic-wght-normal.woff2")
+    format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 108%;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFF;
+}
+:root:lang(ar) {
+  --font-sans: "PALM Arabic", "Manrope Variable", sans-serif;
+  --font-editorial: "PALM Arabic Display", "Newsreader Variable", serif;
+}
+.language-toggle {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fff;
+  font-family: "Manrope Variable", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.language-toggle:hover {
+  border-color: #cfd8c4;
+  background: #eef1e8;
+}
+.language-toggle span[lang="ar"] {
+  font-family: "PALM Arabic", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+}
+/* Arabic letters must stay joined: no letter spacing, and no synthetic italics. */
+:lang(ar) body,
+:lang(ar) body * {
+  letter-spacing: normal !important;
+}
+:lang(ar) em,
+:lang(ar) i {
+  font-style: normal;
+}
+/* Arabic needs a little more room between lines, especially in tight headings. */
+:lang(ar) body {
+  line-height: 1.6;
+}
+:lang(ar) h1,
+:lang(ar) h2,
+:lang(ar) h3 {
+  line-height: 1.35;
+}
+/* Right-to-left: point directional icons the way the reader moves. */
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-arrow-up-right,
+[dir="rtl"] .lucide-chevron-left,
+[dir="rtl"] .lucide-chevron-right {
+  transform: scaleX(-1);
+}
+/* AI findings and farmer messages may be English inside an Arabic page:
+   lay out each paragraph by its own first letter so punctuation stays put. */
+[dir="rtl"] p,
+[dir="rtl"] li,
+[dir="rtl"] blockquote,
+[dir="rtl"] textarea {
+  unicode-bidi: plaintext;
+}
+/* Maps, coordinates and measurements read left to right in both languages. */
+[dir="rtl"] .maplibregl-map,
+[dir="rtl"] .leaflet-container {
+  direction: ltr;
+}

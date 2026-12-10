@@ -11,6 +11,7 @@ import {
   saveDraft,
   type Message,
 } from "@/lib/api/care";
+import { useT } from "@/lib/i18n/language";
 export function CaseConversation({
   farmId,
   caseId,
@@ -24,6 +25,7 @@ export function CaseConversation({
   closed: boolean;
   onSaved: () => void;
 }) {
+  const t = useT();
   const key = `palm.message.${farmId}.${caseId}`;
   const [body, setBody] = useState(() => readDraft<string>(key, ""));
   const [attempt, setAttempt] = useState<{
@@ -72,7 +74,7 @@ export function CaseConversation({
         setError(
           e instanceof Error
             ? e.message
-            : "Message not confirmed. Retry to check and save it safely.",
+            : t("Message not confirmed. Retry to check and save it safely."),
         );
     } finally {
       sending.current = false;
@@ -80,24 +82,27 @@ export function CaseConversation({
     }
   }
   return (
-    <section className="case-conversation" aria-label="Case conversation">
+    <section className="case-conversation" aria-label={t("Case conversation")}>
       <div className="care-section-title">
         <span>
           <MessageCircle size={18} />
-          Conversation
+          {t("Conversation")}
         </span>
-        <small>{messages.length} messages</small>
+        <small>
+          {messages.length} {t("messages")}
+        </small>
       </div>
       <p className="care-muted">
-        Tell us what changed, answer a question, or ask about this palm. The
-        investigator can check its records and update the next step.
+        {t(
+          "Tell us what changed, answer a question, or ask about this palm. The investigator can check its records and update the next step.",
+        )}
       </p>
       <div className="conversation-history">
         {messages.length === 0 ? (
           <div className="conversation-empty">
             <MessageCircle size={24} />
-            <p>A little context can make a difference.</p>
-            <span>Share what you’ve noticed in the field.</span>
+            <p>{t("A little context can make a difference.")}</p>
+            <span>{t("Share what you’ve noticed in the field.")}</span>
           </div>
         ) : (
           messages.map((message) => (
@@ -107,7 +112,9 @@ export function CaseConversation({
             >
               <div>
                 <strong>
-                  {message.sender_role === "farmer" ? "You" : "Investigator"}
+                  {message.sender_role === "farmer"
+                    ? t("You")
+                    : t("Investigator")}
                 </strong>
                 <time>{dateLabel(message.created_at)}</time>
               </div>
@@ -118,7 +125,7 @@ export function CaseConversation({
       </div>
       {closed ? (
         <p className="care-muted">
-          This case is resolved. Its conversation is kept in the record.
+          {t("This case is resolved. Its conversation is kept in the record.")}
         </p>
       ) : (
         <form
@@ -129,7 +136,7 @@ export function CaseConversation({
           className="conversation-composer"
         >
           <label className="sr-only" htmlFor="case-message">
-            Message for this case
+            {t("Message for this case")}
           </label>
           <textarea
             onKeyDown={(e) =>
@@ -141,7 +148,7 @@ export function CaseConversation({
             id="case-message"
             rows={3}
             maxLength={2000}
-            placeholder="Add a note or ask a question…"
+            placeholder={t("Add a note or ask a question…")}
             value={body}
             disabled={busy || voiceBusy || !!attempt}
             onChange={(e) => {
@@ -161,7 +168,7 @@ export function CaseConversation({
             }}
           />
           <p className="composer-shortcut">
-            Enter to send · Shift+Enter for a new line
+            {t("Enter to send · Shift+Enter for a new line")}
           </p>
           <div>
             <span>{body.length}/2000</span>
@@ -173,8 +180,8 @@ export function CaseConversation({
               {busy
                 ? "Investigating…"
                 : attempt
-                  ? "Retry message"
-                  : "Send message"}
+                  ? t("Retry message")
+                  : t("Send message")}
             </button>
           </div>
         </form>
@@ -186,7 +193,9 @@ export function CaseConversation({
       )}
       {sent && (
         <p className="care-success" role="status">
-          Message saved. The investigation and any reply appear in this case.
+          {t(
+            "Message saved. The investigation and any reply appear in this case.",
+          )}
         </p>
       )}
     </section>

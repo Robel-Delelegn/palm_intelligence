@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
+import { useT } from "@/lib/i18n/language";
 
 export function CameraCapture({
   onCapture,
@@ -10,6 +11,7 @@ export function CameraCapture({
   onCapture: (file: File) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const nativeCamera = useRef<HTMLInputElement>(null);
@@ -55,8 +57,12 @@ export function CameraCapture({
         const name = cause instanceof DOMException ? cause.name : "";
         setError(
           name === "NotAllowedError"
-            ? "Camera access wasn’t allowed. Allow camera access in your browser, use your phone’s camera picker, or upload a photo."
-            : "No camera is available right now. Try your phone’s camera picker, or close this and upload a photo.",
+            ? t(
+                "Camera access wasn’t allowed. Allow camera access in your browser, use your phone’s camera picker, or upload a photo.",
+              )
+            : t(
+                "No camera is available right now. Try your phone’s camera picker, or close this and upload a photo.",
+              ),
         );
       }
     }
@@ -109,13 +115,13 @@ export function CameraCapture({
     >
       <header>
         <div>
-          <span className="eyebrow">A closer look</span>
-          <h2 id="camera-title">Photograph your palm.</h2>
+          <span className="eyebrow">{t("A closer look")}</span>
+          <h2 id="camera-title">{t("Photograph your palm.")}</h2>
         </div>
         <button
           type="button"
           className="icon-button"
-          aria-label="Close camera"
+          aria-label={t("Close camera")}
           onClick={onClose}
         >
           <X size={20} />
@@ -127,11 +133,11 @@ export function CameraCapture({
           autoPlay
           muted
           playsInline
-          aria-label="Live camera view"
+          aria-label={t("Live camera view")}
           onCanPlay={() => setReady(true)}
         />
         {!ready && !error && (
-          <p role="status">Allow camera access to see your palm here.</p>
+          <p role="status">{t("Allow camera access to see your palm here.")}</p>
         )}
       </div>
       {error && (
@@ -140,8 +146,9 @@ export function CameraCapture({
         </p>
       )}
       <p className="care-muted">
-        Keep the whole crown in frame. You can review or retake the photo before
-        sending.
+        {t(
+          "Keep the whole crown in frame. You can review or retake the photo before sending.",
+        )}
       </p>
       <footer>
         <input
@@ -150,7 +157,7 @@ export function CameraCapture({
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
           className="sr-only"
-          aria-label="Phone camera photo"
+          aria-label={t("Phone camera photo")}
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) {
@@ -164,7 +171,7 @@ export function CameraCapture({
           className="button"
           onClick={() => nativeCamera.current?.click()}
         >
-          Use phone camera
+          {t("Use phone camera")}
         </button>
         <button
           type="button"
@@ -173,7 +180,7 @@ export function CameraCapture({
           onClick={capture}
         >
           <Camera size={18} />
-          {capturing ? "Capturing…" : "Capture photo"}
+          {capturing ? "Capturing…" : t("Capture photo")}
         </button>
       </footer>
     </dialog>

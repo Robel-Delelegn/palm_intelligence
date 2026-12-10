@@ -30,6 +30,7 @@ import {
 import { sentEvidence } from "./sent-evidence";
 import { EvidenceForm } from "@/features/evidence/evidence-form";
 import { CaseConversation } from "@/features/conversation/case-conversation";
+import { useRecordText, useT } from "@/lib/i18n/language";
 
 export function CaseDetail({
   farmId,
@@ -46,6 +47,8 @@ export function CaseDetail({
   onMap: (palmId: string) => void;
   onChanged: () => void;
 }) {
+  const t = useT();
+  const tr = useRecordText();
   const [record, setRecord] = useState<Case | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -127,7 +130,7 @@ export function CaseDetail({
       } catch (e) {
         if (!controller.signal.aborted)
           setError(
-            e instanceof Error ? e.message : "Could not load this case.",
+            e instanceof Error ? e.message : t("Could not load this case."),
           );
       } finally {
         fetching = false;
@@ -160,7 +163,7 @@ export function CaseDetail({
     } catch (e) {
       if (alive.current) {
         setActionError(
-          e instanceof Error ? e.message : "Could not complete this action.",
+          e instanceof Error ? e.message : t("Could not complete this action."),
         );
         refresh();
       }
@@ -173,21 +176,21 @@ export function CaseDetail({
       <div className="case-detail care-empty" aria-live="polite">
         <button className="care-back" onClick={onBack}>
           <ArrowLeft size={16} />
-          All cases
+          {t("All cases")}
         </button>
         {loading ? (
           <>
             <span className="loading-ring" />
-            <h3>Opening the palm’s story.</h3>
+            <h3>{t("Opening the palm’s story.")}</h3>
           </>
         ) : (
           <>
-            <h3>This case couldn’t be opened.</h3>
+            <h3>{t("This case couldn’t be opened.")}</h3>
             <p className="care-error" role="alert">
               {error}
             </p>
             <button className="button" onClick={refresh}>
-              Try again
+              {t("Try again")}
             </button>
           </>
         )}
@@ -210,36 +213,38 @@ export function CaseDetail({
       <div className="case-detail-top">
         <button className="care-back" onClick={onBack}>
           <ArrowLeft size={16} />
-          All cases
+          {t("All cases")}
         </button>
         <button
           className="care-text-button"
           onClick={() => onMap(record.palm_id)}
         >
           <MapPin size={15} />
-          Locate palm
+          {t("Locate palm")}
           <ArrowUpRight size={14} />
         </button>
       </div>
       <header className="case-header">
         <div>
-          <span className="eyebrow">INVESTIGATION</span>
+          <span className="eyebrow">{t("INVESTIGATION")}</span>
           <h2 ref={heading} tabIndex={-1}>
-            Palm <em>{context?.palm_label || "record"}</em>
+            {t("Palm")} <em>{context?.palm_label || "record"}</em>
           </h2>
-          <p>Started {dateLabel(record.created_at)}</p>
+          <p>
+            {t("Started")} {dateLabel(record.created_at)}
+          </p>
         </div>
         <span className={`care-status ${record.state}`}>
           <i />
-          {stateLabel[record.state]}
+          {t(stateLabel[record.state])}
         </span>
       </header>
-      <div className="case-tabs" role="group" aria-label="Case sections">
+      <div className="case-tabs" role="group" aria-label={t("Case sections")}>
         {[
-          ["overview", "Overview"],
-          ["evidence", `Evidence · ${sent.length}`],
-          ["conversation", `Conversation · ${messages.length}`],
-          ["history", "History"],
+          ["overview", t("Overview")],
+          ["evidence", `${t("Evidence")} · ${sent.length}`],
+          ["conversation", `${t("Conversation")} · ${messages.length}`],
+          ["history", t("History")],
         ].map(([id, label]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
             {label}
@@ -249,20 +254,26 @@ export function CaseDetail({
       {(error || actionError) && (
         <p className="care-error" role="alert">
           {error || actionError}
-          <button onClick={refresh}>Refresh case</button>
+          <button onClick={refresh}>{t("Refresh case")}</button>
         </p>
       )}
       {record.evaluation_pending && (
         <div className="care-pending">
           <Clock3 size={20} />
           <div>
-            <strong>Your update is saved. Review is pending.</strong>
+            <strong>{t("Your update is saved. Review is pending.")}</strong>
             <p>
               {record.last_failure === "OpenAIKeyMissing"
-                ? "AI review is waiting for the server’s OpenAI API key. Your evidence is saved."
+                ? t(
+                    "AI review is waiting for the server’s OpenAI API key. Your evidence is saved.",
+                  )
                 : record.last_failure
-                  ? "The last review could not finish. You can safely try again."
-                  : "The investigation will continue when its review completes."}
+                  ? t(
+                      "The last review could not finish. You can safely try again.",
+                    )
+                  : t(
+                      "The investigation will continue when its review completes.",
+                    )}
             </p>
           </div>
           <button
@@ -270,7 +281,7 @@ export function CaseDetail({
             disabled={!!busy}
             onClick={() => void action(`cases/${caseId}/resume`)}
           >
-            {busy ? "Retrying…" : "Retry review"}
+            {busy ? "Retrying…" : t("Retry review")}
           </button>
         </div>
       )}
@@ -280,11 +291,11 @@ export function CaseDetail({
             <section className="case-resolution">
               <CheckCircle2 size={28} />
               <div>
-                <span className="eyebrow">CASE COMPLETE</span>
-                <h3>Case resolved</h3>
+                <span className="eyebrow">{t("CASE COMPLETE")}</span>
+                <h3>{t("Case resolved")}</h3>
                 <p>
                   {record.resolution_note ||
-                    "This investigation has been marked as handled."}
+                    t("This investigation has been marked as handled.")}
                 </p>
               </div>
             </section>
@@ -301,13 +312,15 @@ export function CaseDetail({
                     )}
                   </span>
                   <div>
-                    <h3>One thing to check</h3>
+                    <h3>{t("One thing to check")}</h3>
                   </div>
                 </div>
-                <p className="request-instructions">{request.instructions}</p>
+                <p className="request-instructions">
+                  {tr(request.instructions)}
+                </p>
                 <details className="care-disclosure request-reason">
-                  <summary>Why this helps</summary>
-                  <p>{request.reason}</p>
+                  <summary>{t("Why this helps")}</summary>
+                  <p>{tr(request.reason)}</p>
                 </details>
                 <EvidenceForm
                   farmId={farmId}
@@ -323,11 +336,13 @@ export function CaseDetail({
             !record.evaluation_pending && (
               <section className="case-request">
                 <Sprout size={26} />
-                <h3>{stateLabel[record.state]}</h3>
-                <p>The case is saved. Refresh to check for its next step.</p>
+                <h3>{t(stateLabel[record.state])}</h3>
+                <p>
+                  {t("The case is saved. Refresh to check for its next step.")}
+                </p>
                 <button className="button" onClick={refresh}>
                   <RefreshCw size={15} />
-                  Refresh
+                  {t("Refresh")}
                 </button>
               </section>
             )}
@@ -336,8 +351,8 @@ export function CaseDetail({
             !record.evaluation_pending &&
             !openRequests.length && (
               <section className="case-next-step">
-                <span className="eyebrow">NEXT STEP</span>
-                <p className="case-advice">{latestFinding.next_action}</p>
+                <span className="eyebrow">{t("NEXT STEP")}</span>
+                <p className="case-advice">{tr(latestFinding.next_action)}</p>
               </section>
             )}
           {!closed && (
@@ -345,7 +360,7 @@ export function CaseDetail({
               className="button case-continue"
               onClick={() => setTab("conversation")}
             >
-              <MessageCircle size={17} /> Continue conversation{" "}
+              <MessageCircle size={17} /> {t("Continue conversation")}{" "}
               <ArrowUpRight size={15} />
             </button>
           )}
@@ -354,7 +369,7 @@ export function CaseDetail({
               <summary className="care-section-title">
                 <span>
                   <FileText size={18} />
-                  Findings & earlier advice
+                  {t("Findings & earlier advice")}
                 </span>
                 <ChevronDown size={16} className="fold-chevron" />
               </summary>
@@ -367,27 +382,27 @@ export function CaseDetail({
                     <time>{dateLabel(finding.created_at)}</time>
                     <span>
                       {finding.flag_event_id === flag?.event_id
-                        ? "Latest alert"
-                        : "Earlier alert"}
+                        ? t("Latest alert")
+                        : t("Earlier alert")}
                     </span>
-                    <b>Unconfirmed</b>
+                    <b>{t("Unconfirmed")}</b>
                   </div>
                   {(finding.observations || []).length > 0 && (
                     <>
-                      <h4>What we know</h4>
+                      <h4>{t("What we know")}</h4>
                       <ul>
                         {finding.observations?.map((item, i) => (
-                          <li key={i}>{item}</li>
+                          <li key={i}>{tr(item)}</li>
                         ))}
                       </ul>
                     </>
                   )}
                   {(finding.hypotheses || []).length > 0 && (
                     <>
-                      <h4>Possible explanations</h4>
+                      <h4>{t("Possible explanations")}</h4>
                       <ul>
                         {finding.hypotheses?.map((item, i) => (
-                          <li key={i}>{item}</li>
+                          <li key={i}>{tr(item)}</li>
                         ))}
                       </ul>
                     </>
@@ -398,15 +413,17 @@ export function CaseDetail({
                     record.evaluation_pending) && (
                     <p className="finding-action">
                       <ArrowUpRight size={17} />
-                      {finding.next_action}
+                      {tr(finding.next_action)}
                     </p>
                   )}
                   {!!finding.limitations?.length && (
                     <details className="care-disclosure">
-                      <summary>What this finding can and can’t tell us</summary>
+                      <summary>
+                        {t("What this finding can and can’t tell us")}
+                      </summary>
                       <ul>
                         {finding.limitations.map((item, i) => (
-                          <li key={i}>{item}</li>
+                          <li key={i}>{tr(item)}</li>
                         ))}
                       </ul>
                     </details>
@@ -418,12 +435,12 @@ export function CaseDetail({
           {latestAgentRun?.steps?.length ? (
             <details
               className="care-agent-activity case-fold"
-              aria-label="Investigation activity"
+              aria-label={t("Investigation activity")}
             >
               <summary className="care-section-title">
                 <span>
                   <CheckCircle2 size={17} />
-                  What I checked
+                  {t("What I checked")}
                 </span>
                 <ChevronDown size={16} className="fold-chevron" />
               </summary>
@@ -431,7 +448,7 @@ export function CaseDetail({
                 {latestAgentRun.steps.map((step, index) => (
                   <li key={index}>
                     <Check size={14} />
-                    {step.summary}
+                    {tr(step.summary)}
                   </li>
                 ))}
               </ul>
@@ -439,7 +456,7 @@ export function CaseDetail({
           ) : null}
           {!closed && (
             <div className="case-close-row">
-              <span>All taken care of?</span>
+              <span>{t("All taken care of?")}</span>
               <button
                 className="button"
                 disabled={
@@ -454,7 +471,7 @@ export function CaseDetail({
                 }}
               >
                 <CheckCircle2 size={16} />
-                Resolve case
+                {t("Resolve case")}
               </button>
             </div>
           )}
@@ -465,24 +482,27 @@ export function CaseDetail({
           <div className="care-section-title">
             <span>
               <Camera size={18} />
-              Field evidence
+              {t("Field evidence")}
             </span>
-            <small>Saved with this palm</small>
+            <small>{t("Saved with this palm")}</small>
           </div>
           {submissionsError && (
             <p className="care-error" role="alert">
-              {submissionsError} <button onClick={refresh}>Try again</button>
+              {submissionsError}{" "}
+              <button onClick={refresh}>{t("Try again")}</button>
             </p>
           )}
           {sent.length === 0 && !submissionsError ? (
             <div className="care-empty small">
               <Camera size={30} />
-              <h3>The field story starts here.</h3>
+              <h3>{t("The field story starts here.")}</h3>
               <p>
-                Answer the request in Overview to add a photo or observation.
+                {t(
+                  "Answer the request in Overview to add a photo or observation.",
+                )}
               </p>
               <button className="button" onClick={() => setTab("overview")}>
-                View request
+                {t("View request")}
               </button>
             </div>
           ) : (
@@ -497,11 +517,13 @@ export function CaseDetail({
                       href={mediaUrl(farmId, item.media?.media_id)}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label="Open original evidence photo"
+                      aria-label={t("Open original evidence photo")}
                     >
                       <img
                         src={mediaUrl(farmId, item.media?.media_id)}
-                        alt={`Palm evidence submitted ${dateLabel(item.submittedAt)}`}
+                        alt={t("Palm evidence submitted {date}", {
+                          date: dateLabel(item.submittedAt),
+                        })}
                         loading="lazy"
                       />
                     </a>
@@ -510,28 +532,30 @@ export function CaseDetail({
                     <div className="finding-meta">
                       <strong>
                         {item.kind === "photo"
-                          ? "Field photo"
+                          ? t("Field photo")
                           : item.kind === "observation"
-                            ? "Field observation"
-                            : "Unable to provide"}
+                            ? t("Field observation")
+                            : t("Unable to provide")}
                       </strong>
                       <span
                         className={`delivery-${item.status === "received" ? "delivered" : item.status === "sending" ? "pending_delivery" : "rejected"}`}
                       >
                         {item.status === "received"
-                          ? "Delivered"
+                          ? t("Delivered")
                           : item.status === "sending"
-                            ? "Saved · delivery pending"
-                            : "Not accepted"}
+                            ? t("Saved · delivery pending")
+                            : t("Not accepted")}
                       </span>
                     </div>
-                    <p>{item.note || "Photo submitted without a note."}</p>
+                    <p>{item.note || t("Photo submitted without a note.")}</p>
                     <time>{dateLabel(item.submittedAt)}</time>
                     {item.status !== "received" && (
                       <p className="care-muted">
                         {item.status === "rejected"
                           ? item.rejectionReason
-                          : "Your response is saved. Retry delivery when the service is available."}
+                          : t(
+                              "Your response is saved. Retry delivery when the service is available.",
+                            )}
                       </p>
                     )}
                     {item.status === "sending" && saved && (
@@ -550,7 +574,7 @@ export function CaseDetail({
                         }
                       >
                         <RefreshCw size={14} />
-                        Retry delivery
+                        {t("Retry delivery")}
                       </button>
                     )}
                   </div>
@@ -562,7 +586,7 @@ export function CaseDetail({
       )}
       {tab === "conversation" && messagesError && (
         <p className="care-error" role="alert">
-          {messagesError} <button onClick={refresh}>Try again</button>
+          {messagesError} <button onClick={refresh}>{t("Try again")}</button>
         </p>
       )}
       {tab === "conversation" && !messagesError && (
@@ -579,18 +603,18 @@ export function CaseDetail({
           {flag && (
             <details className="case-snapshot case-fold">
               <summary className="care-section-title">
-                <span>Original measurements</span>
+                <span>{t("Original measurements")}</span>
                 <ChevronDown size={16} className="fold-chevron" />
               </summary>
               <p className="care-muted">
-                Recorded {dateLabel(flag.flagged_at)}
+                {t("Recorded")} {dateLabel(flag.flagged_at)}
               </p>
               <p className="care-muted">
                 {flag.status.replaceAll("_", " ")} ·{" "}
                 {context?.source_kind?.replaceAll("_", " ") ||
-                  "Source not recorded"}
+                  t("Source not recorded")}
                 {context?.measurement_stale
-                  ? " · Measurements need updating"
+                  ? t(" · Measurements need updating")
                   : ""}
               </p>
               <div className="case-indices">
@@ -605,34 +629,43 @@ export function CaseDetail({
               </div>
               {!!flag.rule_evidence?.some((rule) => rule.triggered) && (
                 <div className="case-rule-reasons">
-                  <strong>Why it was flagged</strong>
+                  <strong>{t("Why it was flagged")}</strong>
                   <ul>
                     {flag.rule_evidence
                       .filter((rule) => rule.triggered)
                       .map((rule, index) => (
                         <li key={index}>
-                          {String(rule.index || "Index").toUpperCase()}{" "}
-                          {typeof rule.value === "number"
-                            ? rule.value.toFixed(3)
-                            : "—"}{" "}
-                          crossed the{" "}
-                          {String(rule.priority || "screening").replaceAll(
-                            "_",
-                            " ",
-                          )}{" "}
-                          threshold (
-                          {typeof rule.threshold === "number"
-                            ? rule.threshold.toFixed(3)
-                            : "—"}
-                          ).
+                          {t(
+                            "{index} {value} crossed the {priority} threshold ({threshold}).",
+                            {
+                              index: String(
+                                rule.index || t("Index"),
+                              ).toUpperCase(),
+                              value:
+                                typeof rule.value === "number"
+                                  ? rule.value.toFixed(3)
+                                  : "—",
+                              priority: t(
+                                String(rule.priority || "screening").replaceAll(
+                                  "_",
+                                  " ",
+                                ),
+                              ),
+                              threshold:
+                                typeof rule.threshold === "number"
+                                  ? rule.threshold.toFixed(3)
+                                  : "—",
+                            },
+                          )}
                         </li>
                       ))}
                   </ul>
                 </div>
               )}
               <p className="care-muted">
-                These measurements belong to this flag and stay unchanged when
-                the farm is processed again.
+                {t(
+                  "These measurements belong to this flag and stay unchanged when the farm is processed again.",
+                )}
               </p>
             </details>
           )}
@@ -640,9 +673,9 @@ export function CaseDetail({
           <div className="care-section-title">
             <span>
               <History size={18} />
-              Case history
+              {t("Case history")}
             </span>
-            <small>Newest first</small>
+            <small>{t("Newest first")}</small>
           </div>
           {[...(record.history || [])].reverse().map((item, index) => (
             <article key={`${item.at}-${index}`}>
@@ -650,12 +683,14 @@ export function CaseDetail({
               <div>
                 <time>{dateLabel(item.at)}</time>
                 <h4>{item.kind.replaceAll("_", " ")}</h4>
-                <p>{item.summary}</p>
+                <p>{tr(item.summary)}</p>
               </div>
             </article>
           ))}
           <details className="care-disclosure">
-            <summary>Screening flag snapshots · {record.flags.length}</summary>
+            <summary>
+              {t("Screening flag snapshots ·")} {record.flags.length}
+            </summary>
             {[...record.flags].reverse().map((item) => (
               <div className="flag-history" key={item.event_id}>
                 <strong>
@@ -668,10 +703,10 @@ export function CaseDetail({
                       ([name, value]) =>
                         `${name.toUpperCase()} ${typeof value === "number" ? value.toFixed(3) : "—"}`,
                     )
-                    .join(" · ") || "Measurements unavailable"}
+                    .join(" · ") || t("Measurements unavailable")}
                 </p>
                 <small>
-                  {item.profile_id} · version {item.profile_version}
+                  {item.profile_id} {t("· version")} {item.profile_version}
                 </small>
               </div>
             ))}
@@ -696,38 +731,41 @@ export function CaseDetail({
           <button
             type="button"
             className="icon-button"
-            aria-label="Cancel resolution"
+            aria-label={t("Cancel resolution")}
             disabled={!!busy}
             onClick={() => setResolveOpen(false)}
           >
             <X size={20} />
           </button>
           <CheckCircle2 size={32} />
-          <h2>Close the loop.</h2>
+          <h2>{t("Close the loop.")}</h2>
           <p>
-            Mark Palm {context?.palm_label || "record"}’s case as handled. Its
-            findings and evidence will stay in the record. Open evidence
-            requests will close.
+            {t("Mark Palm")} {context?.palm_label || "record"}
+            {t(
+              "’s case as handled. Its findings and evidence will stay in the record. Open evidence requests will close.",
+            )}
           </p>
           <label className="care-field">
-            What was done? <small>(optional)</small>
+            {t("What was done?")} <small>{t("(optional)")}</small>
             <textarea
               rows={4}
               maxLength={2000}
               value={resolution}
               onChange={(e) => setResolution(e.target.value)}
-              placeholder="Record the action taken in the field…"
+              placeholder={t("Record the action taken in the field…")}
               disabled={!!busy}
             />
           </label>
           {actionError && (
             <p className="care-error" role="alert">
-              {actionError} Close this dialog and review the updated case before
-              retrying.
+              {actionError}{" "}
+              {t(
+                "Close this dialog and review the updated case before retrying.",
+              )}
             </p>
           )}
           <button className="button primary" disabled={!!busy || !!actionError}>
-            {busy ? "Saving…" : "Mark as resolved"}
+            {busy ? "Saving…" : t("Mark as resolved")}
           </button>
         </form>
       </dialog>

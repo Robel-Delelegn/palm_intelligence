@@ -8,10 +8,12 @@ import {
   priorityColor,
   priorityLabel,
 } from "@/features/screening/screening-ui";
+import { activeLanguage, translate, useT } from "@/lib/i18n/language";
 
 /** Same farm records and imagery, drawn with image tiles and SVG when WebGL is unavailable. */
 export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
   function CompatibilityFarmMap(props, ref) {
+    const t = useT();
     const container = useRef<HTMLDivElement>(null);
     const map = useRef<L.Map | null>(null);
     const latest = useRef(props);
@@ -66,7 +68,7 @@ export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
         label.hidden = !current.showLabels;
         item.button.setAttribute(
           "aria-label",
-          `Select palm ${label.textContent}${result ? `, ${priorityLabel[result.status]}` : ""}`,
+          `${translate(activeLanguage(), "Select palm {label}", { label: label.textContent ?? "" })}${result ? `, ${translate(activeLanguage(), priorityLabel[result.status])}` : ""}`,
         );
         if (visible && !instance.hasLayer(item.marker))
           item.marker.addTo(instance);
@@ -218,7 +220,9 @@ export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
           ref={container}
           className="map-canvas compatibility-map"
           role="region"
-          aria-label="Interactive farm map. Use arrow keys to pan, plus or minus to zoom, or select a palm from the directory."
+          aria-label={t(
+            "Interactive farm map. Use arrow keys to pan, plus or minus to zoom, or select a palm from the directory.",
+          )}
         />
       </div>
     );

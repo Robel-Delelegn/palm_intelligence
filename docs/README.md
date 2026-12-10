@@ -2,6 +2,8 @@
 
 PALM Intelligence has one farmer web app and one modular FastAPI backend. Each module owns a distinct responsibility and can be developed against fixtures; they share application wiring rather than requiring separate servers.
 
+For a visual introduction to the farmer's journey, read the [illustrated walkthrough in Arabic and English (PDF)](PALM-Check-in-2.pdf).
+
 ## From a farm to an action
 
 ```mermaid

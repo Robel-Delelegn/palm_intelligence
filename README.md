@@ -6,7 +6,7 @@ PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm 
 
 ![Farm Explorer showing registered palm crowns, satellite imagery and the inspection queue](docs/images/farm-explorer.jpg)
 
-[How it works](#how-it-works) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)
+[How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)
 
 ## How it works
 
@@ -15,6 +15,16 @@ PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm 
 3. **Add field evidence.** Take or upload a photo, type an observation, or record speech and review its transcription before sending.
 4. **Investigate together.** The AI can retrieve saved case and measurement history, inspect regions of submitted photos, ask follow-up questions and revise findings when new information arrives.
 5. **Keep the record.** Questions, evidence, replies and findings persist across restarts. Mark the case resolved when it has been handled; its history remains available.
+
+### An illustrated walkthrough
+
+**[Read the guide in Arabic and English (PDF · 2 pages)](docs/PALM-Check-in-2.pdf)**
+
+Follow Salem from registering his farm and marking its palms to visiting a flagged tree, sharing a closer photo and continuing the investigation on his next visit.
+
+[![English page of the illustrated PALM guide: register the farm, identify each palm, prioritize an inspection, answer a question, share a closer photo and keep the record for the next visit](docs/images/how-palm-works.jpg)](docs/PALM-Check-in-2.pdf)
+
+*English page shown above. Open the PDF for both العربية and English.*
 
 ## Explore the interfaces
 

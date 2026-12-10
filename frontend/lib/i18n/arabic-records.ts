@@ -73,9 +73,13 @@ export const arabicRecords: Record<string, string> = {
     "أقل من 50٪ من بكسلات التاج صالحة",
 
   // Notifications (Module 6)
-  "Evidence needed for {label}": "مطلوب دليل للنخلة {label}",
-  "Next step for {label}": "الخطوة التالية للنخلة {label}",
-  "New reply about {label}": "رد جديد بشأن النخلة {label}",
+  // The backend writes "palm P005", or "a palm" when the label is unknown.
+  "Evidence needed for palm {label}": "مطلوب دليل للنخلة {label}",
+  "Next step for palm {label}": "الخطوة التالية للنخلة {label}",
+  "New reply about palm {label}": "رد جديد بشأن النخلة {label}",
+  "Evidence needed for a palm": "مطلوب دليل لإحدى النخيل",
+  "Next step for a palm": "الخطوة التالية لإحدى النخيل",
+  "New reply about a palm": "رد جديد بشأن إحدى النخيل",
 
   // Case history (Module 5)
   "Opened from a {status} screening flag.":

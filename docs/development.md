@@ -11,7 +11,7 @@ uv run palm init-db
 uv run palm serve
 ```
 
-API documentation: <http://127.0.0.1:8000/docs>. The backend automatically reads `backend/.env`; existing shell variables take precedence. Copy `backend/.env.example` there and set `OPENAI_API_KEY` for photo investigation. The key stays on the server and `.env` is ignored by Git. `PALM_INVESTIGATOR=openai` is the default; `OPENAI_MODEL` defaults to `gpt-4.1-mini` and can be changed to another vision/structured-output model. Restart the backend after changing these values. Without a key, evidence is saved and review stays pending; there is no automatic fake answer. Use `PALM_INVESTIGATOR=fake` explicitly for offline tests. `init-db` creates missing tables; it does not migrate existing schemas.
+API documentation: <http://127.0.0.1:8000/docs>. The backend automatically reads `backend/.env`; existing shell variables take precedence. Copy `backend/.env.example` there and set `OPENAI_API_KEY` for AI investigation and voice transcription. The key stays on the server and `.env` is ignored by Git. `PALM_INVESTIGATOR=openai` is the default; `OPENAI_MODEL` defaults to `gpt-6-luna` and can be changed to another vision/structured-output model. Restart the backend after changing these values. Without a key, evidence is saved and review stays pending; there is no automatic fake answer. Use `PALM_INVESTIGATOR=fake` explicitly for offline tests. `init-db` creates missing tables; it does not migrate existing schemas.
 
 ## Frontend
 
@@ -22,6 +22,8 @@ npm run dev
 ```
 
 Open <http://127.0.0.1:3000> and register a development farm. Saved records persist locally. Both servers use localhost; shared deployment needs authentication and farm authorization.
+
+Voice recording and browser camera access require HTTPS or localhost and browser permission. For a phone demo, use a trusted HTTPS origin to enable recording. Typed answers and photo uploads also work over local-network HTTP. The registration map requires WebGL.
 
 ## Checks
 

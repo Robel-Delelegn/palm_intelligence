@@ -26,6 +26,7 @@ MAX_PIXELS = 40_000_000
 TILE_SIZE = 640
 TILE_STEP = 544
 MAX_TILES = 24
+MAX_REVIEW_TILES = 64
 MIN_CONFIDENCE = 0.45
 GEOD = Geod(ellps="WGS84")
 
@@ -105,10 +106,15 @@ class PalmSuggestion(BaseModel):
     confidence: float = Field(ge=0, le=1)
 
 
-class ImagePreview(BaseModel):
+class ImageTile(BaseModel):
     data_url: str
     # MapLibre image-source order: top left, top right, bottom right, bottom left.
     corners: list[tuple[Longitude, Latitude]] = Field(min_length=4, max_length=4)
+
+
+class ImagePreview(ImageTile):
+    # Native-resolution windows let a farmer inspect crowns after zooming in.
+    review_tiles: list[ImageTile] = Field(max_length=MAX_REVIEW_TILES)
 
 
 class SuggestionResult(BaseModel):
@@ -202,11 +208,6 @@ def suggest_palms(
             out_shape=(3, preview_height, preview_width),
             resampling=Resampling.bilinear,
         )
-        preview = ImagePreview(
-            data_url="data:image/jpeg;base64," + base64.b64encode(_jpeg(preview_rgb, 75)).decode(),
-            corners=corners,
-        )
-
         tiles: list[tuple[int, int, int, int, bytes]] = []
         for row in rows:
             for column in columns:
@@ -231,6 +232,39 @@ def suggest_palms(
                     )
                 tile = raster.read([1, 2, 3], window=Window(column, row, width, height))
                 tiles.append((column, row, width, height, _jpeg(tile)))
+
+        # Review windows never overlap, so the map's opacity stays consistent.
+        review_tiles: list[ImageTile] = []
+        for row in range(0, raster.height, TILE_SIZE):
+            for column in range(0, raster.width, TILE_SIZE):
+                width = min(TILE_SIZE, raster.width - column)
+                height = min(TILE_SIZE, raster.height - row)
+                tile_corners = [
+                    _point(raster.transform, projection, c, r)
+                    for c, r in (
+                        (column, row),
+                        (column + width, row),
+                        (column + width, row + height),
+                        (column, row + height),
+                    )
+                ]
+                if not Polygon(tile_corners).intersects(farm):
+                    continue
+                if len(review_tiles) >= MAX_REVIEW_TILES:
+                    raise SuggestionError("Farm area needs too many review tiles; split the image")
+                rgb = raster.read([1, 2, 3], window=Window(column, row, width, height))
+                review_tiles.append(
+                    ImageTile(
+                        data_url="data:image/jpeg;base64," + base64.b64encode(_jpeg(rgb)).decode(),
+                        corners=tile_corners,
+                    )
+                )
+
+        preview = ImagePreview(
+            data_url="data:image/jpeg;base64," + base64.b64encode(_jpeg(preview_rgb, 75)).decode(),
+            corners=corners,
+            review_tiles=review_tiles,
+        )
 
         candidates: list[PalmSuggestion] = []
         # Read TIFF windows serially; only hosted calls run concurrently.

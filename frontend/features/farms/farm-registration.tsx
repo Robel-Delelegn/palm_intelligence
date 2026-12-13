@@ -113,6 +113,7 @@ export function FarmRegistration({
   const [imagePreview, setImagePreview] = useState<
     PalmSuggestionResult["preview"] | null
   >(null);
+  const [previewOpacity, setPreviewOpacity] = useState(0.65);
   const [suggestions, setSuggestions] = useState<PalmSuggestion[]>([]);
   const [selectedSuggestionId, setSelectedSuggestionId] = useState<
     string | null
@@ -695,6 +696,30 @@ export function FarmRegistration({
                           ` ${t("Check uncovered land manually.")}`}
                       </p>
                     )}
+                    {imagePreview && (
+                      <div className="preview-opacity-control">
+                        <label htmlFor="preview-opacity">
+                          {t("Uploaded image visibility")} ·{" "}
+                          {Math.round(previewOpacity * 100)}%
+                        </label>
+                        <input
+                          id="preview-opacity"
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value={previewOpacity}
+                          onChange={(event) =>
+                            setPreviewOpacity(Number(event.target.value))
+                          }
+                        />
+                        <p className="field-hint">
+                          {t(
+                            "Compare the uploaded image with the map before accepting palms. Zoom in to inspect crowns.",
+                          )}
+                        </p>
+                      </div>
+                    )}
                     {!!suggestions.length && (
                       <>
                         <div className="suggestion-actions">
@@ -805,7 +830,7 @@ export function FarmRegistration({
                             ? t("Circle in progress")
                             : selectedSuggestion
                               ? `${Math.round(selectedSuggestion.confidence * 100)}% ${t("model confidence")}`
-                              : t("Manual marking")}
+                              : t("Palm marking")}
                         </span>
                       </div>
                       <label htmlFor="palm-radius">
@@ -1019,6 +1044,7 @@ export function FarmRegistration({
               suggestions={suggestions}
               selectedSuggestionId={selectedSuggestionId}
               imagePreview={imagePreview}
+              previewOpacity={previewOpacity}
               selectedId={selectedId}
               drawing={drawing}
               pending={pending}

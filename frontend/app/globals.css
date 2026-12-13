@@ -2156,53 +2156,6 @@ img {
 .registration-center[hidden] {
   display: none;
 }
-.registration-palm {
-  position: relative;
-  color: #eaffbf;
-  font-size: 10px;
-  font-weight: 800;
-  text-shadow: 0 1px 4px #000;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  white-space: nowrap;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  padding-bottom: 22px;
-}
-.registration-palm::after {
-  content: "";
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  top: 7px;
-  left: 7px;
-  background: #e3f3ac;
-  border: 1px solid #2d4b2b;
-  border-radius: 50%;
-}
-.registration-palm.selected::after {
-  background: white;
-  border-color: #284d39;
-  box-shadow: 0 0 0 3px #ffffff55;
-}
-.registration-suggestion {
-  min-width: 27px;
-  height: 27px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #bd6b20;
-  color: white;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 2px 8px #1a241b88;
-  cursor: pointer;
-}
-.registration-suggestion.selected {
-  background: #663808;
-  outline: 3px solid #ffcf81;
-}
 .registration-crosshair {
   position: absolute;
   top: 50%;
@@ -2289,6 +2242,18 @@ img {
 }
 .suggestion-records {
   max-height: 150px;
+}
+.preview-opacity-control {
+  margin-top: 12px;
+}
+.preview-opacity-control label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+.preview-opacity-control input {
+  width: 100%;
+  margin: 8px 0 4px;
 }
 .registration-tools button {
   display: flex;

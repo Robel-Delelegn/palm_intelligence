@@ -48,17 +48,19 @@ export type PalmSuggestion = {
   confidence: number;
 };
 
+export type PalmReviewTile = {
+  data_url: string;
+  corners: [
+    [number, number],
+    [number, number],
+    [number, number],
+    [number, number],
+  ];
+};
+
 export type PalmSuggestionResult = {
   suggestions: PalmSuggestion[];
-  preview: {
-    data_url: string;
-    corners: [
-      [number, number],
-      [number, number],
-      [number, number],
-      [number, number],
-    ];
-  };
+  preview: PalmReviewTile & { review_tiles: PalmReviewTile[] };
   model_id: string;
   coverage_percent: number;
   tile_count: number;

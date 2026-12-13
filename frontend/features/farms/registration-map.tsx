@@ -22,7 +22,7 @@ import type {
 } from "@/lib/api/client";
 import type { Coordinate } from "@/lib/maps/registration-geometry";
 import { farmBounds } from "@/lib/maps/geometry";
-import { activeLanguage, translate, useT } from "@/lib/i18n/language";
+import { useT } from "@/lib/i18n/language";
 
 export interface RegistrationMapHandle {
   fit: () => void;
@@ -38,6 +38,7 @@ interface Props {
   suggestions: PalmSuggestion[];
   selectedSuggestionId: string | null;
   imagePreview: PalmSuggestionResult["preview"] | null;
+  previewOpacity: number;
   selectedId: string | null;
   drawing: boolean;
   pending: { center: Coordinate; radius: number } | null;
@@ -54,8 +55,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
     const container = useRef<HTMLDivElement>(null);
     const map = useRef<LibreMap | null>(null);
     const centerMarker = useRef<Marker | null>(null);
-    const markers = useRef<Marker[]>([]);
-    const suggestionMarkers = useRef<Marker[]>([]);
+    const reviewTileCount = useRef(0);
     const latest = useRef(props);
     latest.current = props;
     const [ready, setReady] = useState(false);
@@ -113,6 +113,14 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                 data: { type: "FeatureCollection", features: [] },
               },
               suggestions: {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+              },
+              "palm-points": {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+              },
+              "suggestion-points": {
                 type: "geojson",
                 data: { type: "FeatureCollection", features: [] },
               },
@@ -211,6 +219,51 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                   "line-dasharray": [3, 2],
                 },
               },
+              {
+                id: "palm-markers",
+                type: "circle",
+                source: "palm-points",
+                paint: {
+                  "circle-radius": ["case", ["get", "selected"], 6, 4],
+                  "circle-color": [
+                    "case",
+                    ["get", "selected"],
+                    "#ffffff",
+                    "#e3f3ac",
+                  ],
+                  "circle-stroke-color": "#284d39",
+                  "circle-stroke-width": 1.5,
+                },
+              },
+              {
+                id: "suggestion-markers",
+                type: "circle",
+                source: "suggestion-points",
+                paint: {
+                  "circle-radius": [
+                    "interpolate",
+                    ["linear"],
+                    ["zoom"],
+                    17,
+                    5,
+                    20,
+                    13,
+                  ],
+                  "circle-color": [
+                    "case",
+                    ["get", "selected"],
+                    "#663808",
+                    "#bd6b20",
+                  ],
+                  "circle-stroke-color": [
+                    "case",
+                    ["get", "selected"],
+                    "#ffcf81",
+                    "#ffffff",
+                  ],
+                  "circle-stroke-width": ["case", ["get", "selected"], 3, 2],
+                },
+              },
             ],
           },
           bounds: bounds(),
@@ -235,7 +288,9 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         new maplibregl.AttributionControl({ compact: true }),
         "bottom-right",
       );
-      instance.on("load", () => setReady(true));
+      // Style layers are usable before reference imagery finishes loading.
+      instance.on("style.load", () => setReady(true));
+      if (instance.getSource("boundary")) setReady(true);
       instance.on("error", (e) => {
         if (
           ("sourceId" in e && e.sourceId === "imagery") ||
@@ -243,9 +298,20 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         )
           setImageryFailed(true);
       });
-      instance.on("click", (e) =>
-        latest.current.onPoint([e.lngLat.lng, e.lngLat.lat]),
-      );
+      instance.on("click", (e) => {
+        const layers = ["suggestion-markers", "palm-markers"].filter((id) =>
+          instance.getLayer(id),
+        );
+        const feature = instance.queryRenderedFeatures(e.point, { layers })[0];
+        const id = feature?.properties?.id;
+        if (typeof id === "string") {
+          if (feature.source === "suggestion-points")
+            latest.current.onSelectSuggestion(id);
+          else latest.current.onSelect(id);
+          return;
+        }
+        latest.current.onPoint([e.lngLat.lng, e.lngLat.lat]);
+      });
       instance.on("mousemove", (e) =>
         latest.current.onMove([e.lngLat.lng, e.lngLat.lat]),
       );
@@ -271,10 +337,6 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
       observer.observe(container.current);
       return () => {
         observer.disconnect();
-        markers.current.forEach((m) => m.remove());
-        markers.current = [];
-        suggestionMarkers.current.forEach((m) => m.remove());
-        suggestionMarkers.current = [];
         marker.remove();
         instance.remove();
         map.current = null;
@@ -324,29 +386,28 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         ),
       };
       (map.current.getSource("crowns") as GeoJSONSource).setData(data);
-      markers.current.forEach((marker) => marker.remove());
-      markers.current = props.palms.map((p) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `registration-palm${p.palm_id === props.selectedId ? " selected" : ""}`;
-        button.setAttribute(
-          "aria-label",
-          translate(activeLanguage(), "Edit palm {label}", { label: p.label }),
-        );
-        button.textContent = p.label;
-        button.addEventListener("click", (e) => {
-          e.stopPropagation();
-          latest.current.onSelect(p.palm_id);
-        });
-        return new maplibregl.Marker({ element: button, anchor: "center" })
-          .setLngLat([p.longitude, p.latitude])
-          .addTo(map.current!);
+      (map.current.getSource("palm-points") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: props.palms.map((p) => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [p.longitude, p.latitude] },
+          properties: {
+            id: p.palm_id,
+            selected: p.palm_id === props.selectedId,
+          },
+        })),
       });
-    }, [ready, props.palms, props.selectedId, props.drawing, props.step, t]);
+    }, [ready, props.palms, props.selectedId]);
 
     useEffect(() => {
       if (!ready || !map.current) return;
       const instance = map.current;
+      for (let index = 0; index < reviewTileCount.current; index++) {
+        const id = `uploaded-review-${index}`;
+        if (instance.getLayer(id)) instance.removeLayer(id);
+        if (instance.getSource(id)) instance.removeSource(id);
+      }
+      reviewTileCount.current = 0;
       if (instance.getLayer("uploaded-preview"))
         instance.removeLayer("uploaded-preview");
       if (instance.getSource("uploaded-preview"))
@@ -362,12 +423,48 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             id: "uploaded-preview",
             type: "raster",
             source: "uploaded-preview",
-            paint: { "raster-opacity": 0.95 },
+            maxzoom: 19,
+            paint: { "raster-opacity": props.previewOpacity },
           },
           "area-fill",
         );
+        props.imagePreview.review_tiles.forEach((tile, index) => {
+          const id = `uploaded-review-${index}`;
+          instance.addSource(id, {
+            type: "image",
+            url: tile.data_url,
+            coordinates: tile.corners,
+          });
+          instance.addLayer(
+            {
+              id,
+              type: "raster",
+              source: id,
+              minzoom: 19,
+              paint: { "raster-opacity": props.previewOpacity },
+            },
+            "area-fill",
+          );
+        });
+        reviewTileCount.current = props.imagePreview.review_tiles.length;
       }
     }, [ready, props.imagePreview, props.step]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
+      const instance = map.current;
+      if (instance.getLayer("uploaded-preview"))
+        instance.setPaintProperty(
+          "uploaded-preview",
+          "raster-opacity",
+          props.previewOpacity,
+        );
+      for (let index = 0; index < reviewTileCount.current; index++) {
+        const id = `uploaded-review-${index}`;
+        if (instance.getLayer(id))
+          instance.setPaintProperty(id, "raster-opacity", props.previewOpacity);
+      }
+    }, [ready, props.previewOpacity, props.imagePreview, props.step]);
 
     useEffect(() => {
       if (!ready || !map.current) return;
@@ -383,25 +480,19 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         ),
       };
       (map.current.getSource("suggestions") as GeoJSONSource).setData(data);
-      suggestionMarkers.current.forEach((marker) => marker.remove());
-      suggestionMarkers.current = props.suggestions.map((item, index) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `registration-suggestion${item.suggestion_id === props.selectedSuggestionId ? " selected" : ""}`;
-        button.textContent = String(index + 1);
-        button.setAttribute(
-          "aria-label",
-          translate(activeLanguage(), "Review suggestion {number}", {
-            number: index + 1,
-          }),
-        );
-        button.addEventListener("click", (event) => {
-          event.stopPropagation();
-          latest.current.onSelectSuggestion(item.suggestion_id);
-        });
-        return new maplibregl.Marker({ element: button, anchor: "center" })
-          .setLngLat([item.longitude, item.latitude])
-          .addTo(map.current!);
+      (map.current.getSource("suggestion-points") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: props.suggestions.map((item) => ({
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: [item.longitude, item.latitude],
+          },
+          properties: {
+            id: item.suggestion_id,
+            selected: item.suggestion_id === props.selectedSuggestionId,
+          },
+        })),
       });
     }, [ready, props.suggestions, props.selectedSuggestionId]);
 
@@ -439,7 +530,9 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                   "The map needs WebGL to start. Reopen this page in a browser with WebGL enabled.",
                 )
               : t(
-                  "Satellite imagery could not load. Check your connection before marking palms.",
+                  props.imagePreview
+                    ? "The reference map could not load. You can review the uploaded image, but cannot check its alignment here."
+                    : "Satellite imagery could not load. Check your connection before marking palms.",
                 )}
           </div>
         )}

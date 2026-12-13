@@ -69,6 +69,11 @@ def test_suggestions_are_geolocated_previewed_and_not_saved(service, database_ur
         assert result["coverage_percent"] == 100
         assert result["preview"]["data_url"].startswith("data:image/jpeg;base64,")
         assert len(result["preview"]["corners"]) == 4
+        assert len(result["preview"]["review_tiles"]) == 1
+        review_jpeg = base64.b64decode(
+            result["preview"]["review_tiles"][0]["data_url"].split(",")[1]
+        )
+        assert Image.open(io.BytesIO(review_jpeg)).size == (120, 120)
         assert len(result["suggestions"]) == 1
         palm = result["suggestions"][0]
         assert abs(palm["longitude"] - 53.7505) < 0.00001
@@ -147,6 +152,56 @@ def test_overlap_boxes_become_one_palm(farm_document):
     )
     assert result.tile_count == 2
     assert len(result.suggestions) == 1
+    assert len(result.preview.review_tiles) == 2
+    sizes = [
+        Image.open(io.BytesIO(base64.b64decode(tile.data_url.split(",")[1]))).size
+        for tile in result.preview.review_tiles
+    ]
+    assert sizes == [(640, 640), (60, 640)]
+    assert result.preview.review_tiles[0].corners[1] == result.preview.review_tiles[1].corners[0]
+
+
+def test_large_preview_keeps_native_resolution_review_windows():
+    width, height = 1500, 700
+    with MemoryFile() as memory:
+        with memory.open(
+            driver="GTiff",
+            width=width,
+            height=height,
+            count=3,
+            dtype="uint8",
+            crs="EPSG:4326",
+            transform=from_origin(53.75, 23.101, 0.0000005, 0.0000005),
+        ) as raster:
+            raster.write(np.zeros((3, height, width), dtype=np.uint8))
+        image = memory.read()
+
+    class EmptyDetector:
+        model_id = "empty/1"
+
+        def detect(self, _jpeg):
+            return []
+
+    boundary = Boundary(
+        coordinates=[
+            [
+                (53.75, 23.101),
+                (53.75075, 23.101),
+                (53.75075, 23.10065),
+                (53.75, 23.10065),
+                (53.75, 23.101),
+            ]
+        ]
+    )
+    result = suggest_palms(image, boundary, EmptyDetector())
+    preview_jpeg = base64.b64decode(result.preview.data_url.split(",")[1])
+    assert Image.open(io.BytesIO(preview_jpeg)).size[0] == 1400
+    assert len(result.preview.review_tiles) == 6
+    sizes = [
+        Image.open(io.BytesIO(base64.b64decode(tile.data_url.split(",")[1]))).size
+        for tile in result.preview.review_tiles
+    ]
+    assert sizes == [(640, 640), (640, 640), (220, 640), (640, 60), (640, 60), (220, 60)]
 
 
 def test_hosted_adapter_keeps_key_in_header_and_reads_prediction(monkeypatch):

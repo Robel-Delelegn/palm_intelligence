@@ -931,6 +931,18 @@ export interface components {
                 number,
                 number
             ][];
+            /** Review Tiles */
+            review_tiles: components["schemas"]["ImageTile"][];
+        };
+        /** ImageTile */
+        ImageTile: {
+            /** Data Url */
+            data_url: string;
+            /** Corners */
+            corners: [
+                number,
+                number
+            ][];
         };
         /** IndexResult */
         IndexResult: {

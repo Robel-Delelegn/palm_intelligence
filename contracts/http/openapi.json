@@ -6,6 +6,34 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/v1/farms/palm-suggestions": {
+      "post": {
+        "tags": [
+          "Farm registration"
+        ],
+        "summary": "Palm Suggestions",
+        "description": "Send a licensed GeoTIFF for review; this never changes saved registration.",
+        "operationId": "palm_suggestions_v1_farms_palm_suggestions_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Image too large"
+          },
+          "503": {
+            "description": "Detector unavailable"
+          }
+        }
+      }
+    },
     "/v1/farms": {
       "post": {
         "tags": [
@@ -2743,6 +2771,43 @@
         ],
         "title": "HistoryEntry"
       },
+      "ImagePreview": {
+        "properties": {
+          "data_url": {
+            "type": "string",
+            "title": "Data Url"
+          },
+          "corners": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "maximum": 180.0,
+                  "minimum": -180.0
+                },
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Corners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_url",
+          "corners"
+        ],
+        "title": "ImagePreview"
+      },
       "IndexResult": {
         "properties": {
           "observation_id": {
@@ -3775,6 +3840,48 @@
         ],
         "title": "PalmRecord"
       },
+      "PalmSuggestion": {
+        "properties": {
+          "suggestion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Suggestion Id"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "crown_radius_m": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.5,
+            "title": "Crown Radius M"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion_id",
+          "longitude",
+          "latitude",
+          "crown_radius_m",
+          "confidence"
+        ],
+        "title": "PalmSuggestion"
+      },
       "PointGeometry": {
         "properties": {
           "type": {
@@ -4548,6 +4655,43 @@
         ],
         "title": "SubmissionRecord",
         "description": "Saved evidence. `delivered` means the investigation accepted it, not that the request\nis satisfied; `rejected` is final and carries the investigation's reason."
+      },
+      "SuggestionResult": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/PalmSuggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/ImagePreview"
+          },
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "coverage_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Coverage Percent"
+          },
+          "tile_count": {
+            "type": "integer",
+            "title": "Tile Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions",
+          "preview",
+          "model_id",
+          "coverage_percent",
+          "tile_count"
+        ],
+        "title": "SuggestionResult"
       },
       "SyncResult": {
         "properties": {

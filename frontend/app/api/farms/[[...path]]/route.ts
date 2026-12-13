@@ -125,7 +125,12 @@ export async function GET(
   }
 }
 
-type Write = { path: string; slow?: boolean; ownedCase?: string };
+type Write = {
+  path: string;
+  slow?: boolean;
+  ownedCase?: string;
+  image?: boolean;
+};
 
 function writeRoute(method: string, path: string[]): Write | null {
   const [farm, section, id, action] = path;
@@ -134,6 +139,8 @@ function writeRoute(method: string, path: string[]): Write | null {
       ? { path: `/v1/farms/${farm}/registration` }
       : null;
   if (path.length === 0) return { path: "/v1/farms" };
+  if (path.length === 1 && farm === "palm-suggestions")
+    return { path: "/v1/farms/palm-suggestions", slow: true, image: true };
   if (!isId(farm)) return null;
   if (path.length === 2 && ["analysis", "screening"].includes(section))
     return { path: `/v1/farms/${farm}/${section}`, slow: true };
@@ -170,6 +177,65 @@ async function writeFarmData(
       { detail: "Cross-origin writes are not allowed" },
       { status: 403 },
     );
+  if (route.image) {
+    if (request.headers.get("content-type")?.split(";")[0] !== "image/tiff")
+      return NextResponse.json(
+        { detail: "Upload a GeoTIFF image" },
+        { status: 415 },
+      );
+    const boundary = request.headers.get("x-palm-boundary") || "";
+    if (boundary.length > 16000)
+      return NextResponse.json(
+        { detail: "Farm boundary is too large" },
+        { status: 422 },
+      );
+    try {
+      JSON.parse(boundary);
+    } catch {
+      return NextResponse.json(
+        { detail: "Invalid farm boundary" },
+        { status: 422 },
+      );
+    }
+    const limit = 32_000_000;
+    const data = new Uint8Array(limit);
+    const reader = request.body?.getReader();
+    if (!reader)
+      return NextResponse.json({ detail: "Choose a GeoTIFF" }, { status: 422 });
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (size + value.length > limit)
+        return NextResponse.json(
+          { detail: "GeoTIFF exceeds 32 MB" },
+          { status: 413 },
+        );
+      data.set(value, size);
+      size += value.length;
+    }
+    try {
+      const result = await fetch(`${upstream()}${route.path}`, {
+        method: "POST",
+        headers: { "Content-Type": "image/tiff", "X-Palm-Boundary": boundary },
+        body: data.buffer.slice(0, size),
+        cache: "no-store",
+        signal: AbortSignal.timeout(180000),
+      });
+      return NextResponse.json(await result.json(), {
+        status: result.status,
+        headers: noStore,
+      });
+    } catch {
+      return NextResponse.json(
+        {
+          detail:
+            "Palm detection is unavailable. Keep your markings and try again.",
+        },
+        { status: 503 },
+      );
+    }
+  }
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return NextResponse.json(
       { detail: "Send the request as JSON" },

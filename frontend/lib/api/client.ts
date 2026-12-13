@@ -40,6 +40,54 @@ export function getPalms(data: FarmMapData): Palm[] {
 export type Registration = components["schemas"]["FarmImport"];
 export type DraftPalm = Registration["palms"][number];
 
+export type PalmSuggestion = {
+  suggestion_id: string;
+  longitude: number;
+  latitude: number;
+  crown_radius_m: number;
+  confidence: number;
+};
+
+export type PalmSuggestionResult = {
+  suggestions: PalmSuggestion[];
+  preview: {
+    data_url: string;
+    corners: [
+      [number, number],
+      [number, number],
+      [number, number],
+      [number, number],
+    ];
+  };
+  model_id: string;
+  coverage_percent: number;
+  tile_count: number;
+};
+
+export async function findPalmSuggestions(
+  file: File,
+  boundary: Farm["boundary"],
+): Promise<PalmSuggestionResult> {
+  if (file.size > 32_000_000)
+    throw new Error("Choose a GeoTIFF smaller than 32 MB.");
+  const response = await fetch("/api/farms/palm-suggestions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "image/tiff",
+      "X-Palm-Boundary": JSON.stringify(boundary),
+    },
+    body: file,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok)
+    throw new Error(
+      typeof result?.detail === "string"
+        ? result.detail
+        : "Palm suggestions could not be generated. Try again.",
+    );
+  return result as PalmSuggestionResult;
+}
+
 export async function saveRegistration(
   data: Registration,
   revision?: number,

@@ -14,7 +14,12 @@ import maplibregl, {
 } from "maplibre-gl";
 import circle from "@turf/circle";
 import type { FeatureCollection } from "geojson";
-import type { DraftPalm, Farm } from "@/lib/api/client";
+import type {
+  DraftPalm,
+  Farm,
+  PalmSuggestion,
+  PalmSuggestionResult,
+} from "@/lib/api/client";
 import type { Coordinate } from "@/lib/maps/registration-geometry";
 import { farmBounds } from "@/lib/maps/geometry";
 import { activeLanguage, translate, useT } from "@/lib/i18n/language";
@@ -30,12 +35,16 @@ interface Props {
   center: Coordinate;
   step: "area" | "palms";
   palms: DraftPalm[];
+  suggestions: PalmSuggestion[];
+  selectedSuggestionId: string | null;
+  imagePreview: PalmSuggestionResult["preview"] | null;
   selectedId: string | null;
   drawing: boolean;
   pending: { center: Coordinate; radius: number } | null;
   onPoint: (point: Coordinate) => void;
   onMove: (point: Coordinate) => void;
   onSelect: (id: string) => void;
+  onSelectSuggestion: (id: string) => void;
   onCenter: (point: Coordinate) => void;
 }
 
@@ -46,6 +55,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
     const map = useRef<LibreMap | null>(null);
     const centerMarker = useRef<Marker | null>(null);
     const markers = useRef<Marker[]>([]);
+    const suggestionMarkers = useRef<Marker[]>([]);
     const latest = useRef(props);
     latest.current = props;
     const [ready, setReady] = useState(false);
@@ -102,6 +112,10 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                 type: "geojson",
                 data: { type: "FeatureCollection", features: [] },
               },
+              suggestions: {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+              },
               pending: {
                 type: "geojson",
                 data: { type: "FeatureCollection", features: [] },
@@ -153,6 +167,32 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                     3,
                     1.8,
                   ],
+                },
+              },
+              {
+                id: "suggestion-fill",
+                type: "fill",
+                source: "suggestions",
+                paint: { "fill-color": "#ffbc5b", "fill-opacity": 0.18 },
+              },
+              {
+                id: "suggestion-line",
+                type: "line",
+                source: "suggestions",
+                paint: {
+                  "line-color": [
+                    "case",
+                    ["==", ["get", "selected"], true],
+                    "#ffffff",
+                    "#ffbc5b",
+                  ],
+                  "line-width": [
+                    "case",
+                    ["==", ["get", "selected"], true],
+                    3,
+                    2,
+                  ],
+                  "line-dasharray": [3, 2],
                 },
               },
               {
@@ -233,6 +273,8 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         observer.disconnect();
         markers.current.forEach((m) => m.remove());
         markers.current = [];
+        suggestionMarkers.current.forEach((m) => m.remove());
+        suggestionMarkers.current = [];
         marker.remove();
         instance.remove();
         map.current = null;
@@ -304,6 +346,67 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
 
     useEffect(() => {
       if (!ready || !map.current) return;
+      const instance = map.current;
+      if (instance.getLayer("uploaded-preview"))
+        instance.removeLayer("uploaded-preview");
+      if (instance.getSource("uploaded-preview"))
+        instance.removeSource("uploaded-preview");
+      if (props.imagePreview && props.step === "palms") {
+        instance.addSource("uploaded-preview", {
+          type: "image",
+          url: props.imagePreview.data_url,
+          coordinates: props.imagePreview.corners,
+        });
+        instance.addLayer(
+          {
+            id: "uploaded-preview",
+            type: "raster",
+            source: "uploaded-preview",
+            paint: { "raster-opacity": 0.95 },
+          },
+          "area-fill",
+        );
+      }
+    }, [ready, props.imagePreview, props.step]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
+      const data: FeatureCollection = {
+        type: "FeatureCollection",
+        features: props.suggestions.map((item) =>
+          circle([item.longitude, item.latitude], item.crown_radius_m / 1000, {
+            steps: 64,
+            properties: {
+              selected: item.suggestion_id === props.selectedSuggestionId,
+            },
+          }),
+        ),
+      };
+      (map.current.getSource("suggestions") as GeoJSONSource).setData(data);
+      suggestionMarkers.current.forEach((marker) => marker.remove());
+      suggestionMarkers.current = props.suggestions.map((item, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `registration-suggestion${item.suggestion_id === props.selectedSuggestionId ? " selected" : ""}`;
+        button.textContent = String(index + 1);
+        button.setAttribute(
+          "aria-label",
+          translate(activeLanguage(), "Review suggestion {number}", {
+            number: index + 1,
+          }),
+        );
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          latest.current.onSelectSuggestion(item.suggestion_id);
+        });
+        return new maplibregl.Marker({ element: button, anchor: "center" })
+          .setLngLat([item.longitude, item.latitude])
+          .addTo(map.current!);
+      });
+    }, [ready, props.suggestions, props.selectedSuggestionId]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
       (map.current.getSource("pending") as GeoJSONSource).setData({
         type: "FeatureCollection",
         features: props.pending
@@ -326,7 +429,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             "Registration map. Use arrow keys to pan and plus or minus to zoom. Use the map center button to place a palm with the keyboard.",
           )}
         />
-        {props.step === "palms" && (
+        {props.step === "palms" && props.drawing && (
           <div className="registration-crosshair" aria-hidden="true" />
         )}
         {(failed || imageryFailed) && (

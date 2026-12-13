@@ -4,8 +4,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from app.modules.farm_registration.schemas.records import (
+    Boundary,
     FarmImport,
     FarmMap,
     FarmRecord,
@@ -13,6 +16,13 @@ from app.modules.farm_registration.schemas.records import (
     RegistrationUpdate,
 )
 from app.modules.farm_registration.services.registration import RegistrationService
+from app.modules.farm_registration.services.suggestions import (
+    MAX_UPLOAD_BYTES,
+    DetectorUnavailable,
+    SuggestionError,
+    SuggestionResult,
+    suggest_palms,
+)
 
 router = APIRouter(prefix="/v1/farms", tags=["Farm registration"])
 
@@ -24,6 +34,45 @@ def get_service(request: Request) -> RegistrationService:
 Service = Annotated[RegistrationService, Depends(get_service)]
 Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=1000)]
+
+
+@router.post(
+    "/palm-suggestions",
+    response_model=SuggestionResult,
+    responses={
+        413: {"description": "Image too large"},
+        503: {"description": "Detector unavailable"},
+    },
+)
+async def palm_suggestions(request: Request):
+    """Send a licensed GeoTIFF for review; this never changes saved registration."""
+    if request.headers.get("content-type", "").split(";")[0] not in (
+        "image/tiff",
+        "application/octet-stream",
+    ):
+        raise HTTPException(415, "Send a GeoTIFF as image/tiff")
+    header = request.headers.get("x-palm-boundary", "")
+    if len(header) > 16_000:
+        raise HTTPException(422, "Farm boundary is too large")
+    try:
+        boundary = Boundary.model_validate_json(header)
+    except ValidationError as exc:
+        raise HTTPException(422, "Supply a valid GeoJSON farm boundary") from exc
+    chunks = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "GeoTIFF exceeds 32 MB")
+        chunks.append(chunk)
+    try:
+        return await run_in_threadpool(
+            suggest_palms, b"".join(chunks), boundary, request.app.state.palm_detector
+        )
+    except SuggestionError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except DetectorUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 @router.post(

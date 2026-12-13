@@ -2187,6 +2187,22 @@ img {
   border-color: #284d39;
   box-shadow: 0 0 0 3px #ffffff55;
 }
+.registration-suggestion {
+  min-width: 27px;
+  height: 27px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #bd6b20;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px #1a241b88;
+  cursor: pointer;
+}
+.registration-suggestion.selected {
+  background: #663808;
+  outline: 3px solid #ffcf81;
+}
 .registration-crosshair {
   position: absolute;
   top: 50%;
@@ -2224,6 +2240,55 @@ img {
   border-radius: 9px;
   padding: 4px;
   gap: 4px;
+}
+.registration-suggestions {
+  border: 1px solid #dce4d3;
+  border-radius: 11px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: #fff;
+}
+.registration-suggestions > .field-hint {
+  margin: 8px 0;
+}
+.registration-suggestions input[type="file"] {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  margin: 10px 0;
+}
+.suggestion-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+.suggestion-consent input {
+  margin-top: 2px;
+}
+.suggestion-find {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+.suggestion-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.suggestion-actions button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #7a4a17;
+  text-decoration: underline;
+}
+.suggestion-records {
+  max-height: 150px;
 }
 .registration-tools button {
   display: flex;

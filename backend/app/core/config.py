@@ -19,6 +19,8 @@ class Settings:
     investigator_provider: str = "openai"
     openai_api_key: str = field(default="", repr=False)
     openai_model: str = "gpt-6-luna"
+    palm_detector_api_key: str = field(default="", repr=False)
+    palm_detector_model_id: str = "date-palm-crown/4"
 
     openai_transcription_model: str = "gpt-transcribe"
 
@@ -34,6 +36,8 @@ class Settings:
             investigator_provider=os.environ.get("PALM_INVESTIGATOR", "openai"),
             openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip(),
             openai_model=os.environ.get("OPENAI_MODEL", "gpt-6-luna"),
+            palm_detector_api_key=os.environ.get("ROBOFLOW_API_KEY", "").strip(),
+            palm_detector_model_id=os.environ.get("PALM_DETECTOR_MODEL_ID", "date-palm-crown/4"),
             openai_transcription_model=os.environ.get(
                 "OPENAI_TRANSCRIPTION_MODEL", "gpt-transcribe"
             ),

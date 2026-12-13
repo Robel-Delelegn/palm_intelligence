@@ -1,6 +1,6 @@
 # Module 1 — Farm and Palm Registration
 
-**Status:** working local prototype. Farm creation/editing, manual palm marking, JSON import, persistent IDs and map reads are implemented.
+**Status:** working local prototype. Farm creation/editing, manual palm marking, assisted suggestions from a georeferenced image, JSON import, persistent IDs and map reads are implemented.
 
 ## Why this module exists
 
@@ -13,6 +13,12 @@ Every measurement, investigation and farmer submission must refer to the same re
 - **Farm ownership:** connect registration to the shared identity/membership system when implemented, so farmers can access only their own records.
 
 ## How it connects
+
+### Assisted registration
+
+The farmer can upload a **licensed, map-aligned GeoTIFF** with an embedded CRS and 8-bit RGB in bands 1–3. The image must be at most 32 MB, 40 megapixels and 24 detector tiles over the selected farm; larger farms can be split into smaller images. The registration screen asks for permission before sending image tiles to the hosted detector. Set `ROBOFLOW_API_KEY` in `backend/.env`; `PALM_DETECTOR_MODEL_ID` defaults to `date-palm-crown/4` and can be changed to a compatible hosted palm detector. The backend processes the GeoTIFF in memory, transforms model boxes into WGS84 centers and estimated crown radii, filters detections outside the boundary, and removes duplicate boxes from overlapping tiles. It returns a small georeferenced image preview for review. It does not save the source image or any suggestion.
+
+`POST /v1/farms/palm-suggestions` takes the GeoTIFF as an `image/tiff` body and the validated GeoJSON polygon as JSON in `X-Palm-Boundary`. It returns suggestions, preview, model ID, tile count and approximate coverage. The user must accept or reject candidates before saving; accepted palms go through the existing revision-checked registration save. The model's confidence is a ranking cue, not a validated probability of correctness in Liwa. Manual marking remains available for missed palms. A real farm image and local ground truth are still needed to measure precision and recall.
 
 | Connection                     | Information exchanged                                                                                                                  |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |

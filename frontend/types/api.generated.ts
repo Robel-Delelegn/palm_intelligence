@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/v1/farms/palm-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Palm Suggestions
+         * @description Send a licensed GeoTIFF for review; this never changes saved registration.
+         */
+        post: operations["palm_suggestions_v1_farms_palm_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/farms": {
         parameters: {
             query?: never;
@@ -902,6 +922,16 @@ export interface components {
             /** To State */
             to_state?: ("opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved") | null;
         };
+        /** ImagePreview */
+        ImagePreview: {
+            /** Data Url */
+            data_url: string;
+            /** Corners */
+            corners: [
+                number,
+                number
+            ][];
+        };
         /** IndexResult */
         IndexResult: {
             /**
@@ -1345,6 +1375,22 @@ export interface components {
              */
             registered_at: string;
         };
+        /** PalmSuggestion */
+        PalmSuggestion: {
+            /**
+             * Suggestion Id
+             * Format: uuid
+             */
+            suggestion_id: string;
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+            /** Crown Radius M */
+            crown_radius_m: number;
+            /** Confidence */
+            confidence: number;
+        };
         /** PointGeometry */
         PointGeometry: {
             /**
@@ -1675,6 +1721,18 @@ export interface components {
             /** Rejection Reason */
             rejection_reason?: string | null;
         };
+        /** SuggestionResult */
+        SuggestionResult: {
+            /** Suggestions */
+            suggestions: components["schemas"]["PalmSuggestion"][];
+            preview: components["schemas"]["ImagePreview"];
+            /** Model Id */
+            model_id: string;
+            /** Coverage Percent */
+            coverage_percent: number;
+            /** Tile Count */
+            tile_count: number;
+        };
         /** SyncResult */
         SyncResult: {
             /** Opened */
@@ -1726,6 +1784,40 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    palm_suggestions_v1_farms_palm_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionResult"];
+                };
+            };
+            /** @description Image too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Detector unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_farms_v1_farms_get: {
         parameters: {
             query?: {

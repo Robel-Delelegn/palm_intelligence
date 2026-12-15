@@ -1,4 +1,4 @@
 :HL["/palm_intelligence/_next/static/css/1c57501cd9d6a077.css","style"]
 :HL["/palm_intelligence/_next/static/css/0e86a31719eda8f9.css","style"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"mMqGFYHIY7mH-KjiPoI9g","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"hbIu2NShBRo3D9-HKm70H","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

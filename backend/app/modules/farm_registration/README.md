@@ -1,6 +1,6 @@
 # Module 1 — Farm and Palm Registration
 
-**Status:** working local prototype. Farm creation/editing, manual palm marking, JSON import, persistent IDs and map reads are implemented.
+**Status:** working local prototype. Farm creation/editing, manual palm marking, assisted suggestions from a georeferenced image, JSON import, persistent IDs and map reads are implemented.
 
 ## Why this module exists
 
@@ -13,6 +13,16 @@ Every measurement, investigation and farmer submission must refer to the same re
 - **Farm ownership:** connect registration to the shared identity/membership system when implemented, so farmers can access only their own records.
 
 ## How it connects
+
+### Assisted registration
+
+Manual marking works without a detector. For **Find palms from an image**, set `ROBOFLOW_API_KEY` in `backend/.env` and restart the backend. The default `PALM_DETECTOR_MODEL_ID` is `date-palm-crown/4`. Use imagery you have permission to share. The registration UI asks before sending RGB tiles to Roboflow. Pixels outside the boundary are masked.
+
+- **Upload** a georeferenced 8-bit RGB GeoTIFF (bands 1–3, up to 40 MB). The upload is processed in memory.
+- **Reuse a scene** imported with `palm import-imagery manifest.json`. The manifest must map red, green and blue in addition to the required near-infrared band. PALM verifies the file checksum, crops to the farm and renders the mapped bands for detection. The original calibration and measurements stay intact.
+- **Review** the circles against the image. Adjust radii, reject misplaced circles and redraw them by hand. Only accepted and manually marked palms enter the registration save. Model confidence helps order suggestions. Validate accuracy with local ground truth.
+
+`GET /v1/farms/palm-suggestions` returns detector availability and compatible scenes. POST to the same URL with `image/tiff` and a GeoJSON polygon in `X-Palm-Boundary`, or POST the polygon as JSON to `/v1/farms/palm-suggestions/{acquisition_id}`. Both return a preview, coverage and suggestions without changing farm records. Limit each upload or cropped scene to 40 megapixels and 36 overlapping detection tiles (640 px each). Split larger images and review them in sequence.
 
 | Connection                     | Information exchanged                                                                                                                  |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |

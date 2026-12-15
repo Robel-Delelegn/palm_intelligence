@@ -4,6 +4,47 @@
  */
 
 export interface paths {
+    "/v1/farms/palm-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detection Options
+         * @description Offer imported RGB-capable imagery without disclosing paths or credentials.
+         */
+        get: operations["detection_options_v1_farms_palm_suggestions_get"];
+        put?: never;
+        /**
+         * Palm Suggestions
+         * @description Send a licensed GeoTIFF for review; this never changes saved registration.
+         */
+        post: operations["palm_suggestions_v1_farms_palm_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/farms/palm-suggestions/{acquisition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Imported Suggestions */
+        post: operations["imported_suggestions_v1_farms_palm_suggestions__acquisition_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/farms": {
         parameters: {
             query?: never;
@@ -585,6 +626,13 @@ export interface components {
             /** Radius M */
             radius_m: number | null;
         };
+        /** DetectionOptions */
+        DetectionOptions: {
+            /** Configured */
+            configured: boolean;
+            /** Images */
+            images: components["schemas"]["ImageOption"][];
+        };
         /** EvidenceRecord */
         EvidenceRecord: {
             /**
@@ -901,6 +949,38 @@ export interface components {
             from_state?: ("opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved") | null;
             /** To State */
             to_state?: ("opened" | "evaluating" | "awaiting_farmer" | "recommendation_ready" | "inconclusive" | "specialist_needed" | "resolved") | null;
+        };
+        /** ImageOption */
+        ImageOption: {
+            /**
+             * Acquisition Id
+             * Format: uuid
+             */
+            acquisition_id: string;
+            /** Name */
+            name: string;
+        };
+        /** ImagePreview */
+        ImagePreview: {
+            /** Data Url */
+            data_url: string;
+            /** Corners */
+            corners: [
+                number,
+                number
+            ][];
+            /** Review Tiles */
+            review_tiles: components["schemas"]["ImageTile"][];
+        };
+        /** ImageTile */
+        ImageTile: {
+            /** Data Url */
+            data_url: string;
+            /** Corners */
+            corners: [
+                number,
+                number
+            ][];
         };
         /** IndexResult */
         IndexResult: {
@@ -1345,6 +1425,22 @@ export interface components {
              */
             registered_at: string;
         };
+        /** PalmSuggestion */
+        PalmSuggestion: {
+            /**
+             * Suggestion Id
+             * Format: uuid
+             */
+            suggestion_id: string;
+            /** Longitude */
+            longitude: number;
+            /** Latitude */
+            latitude: number;
+            /** Crown Radius M */
+            crown_radius_m: number;
+            /** Confidence */
+            confidence: number;
+        };
         /** PointGeometry */
         PointGeometry: {
             /**
@@ -1675,6 +1771,18 @@ export interface components {
             /** Rejection Reason */
             rejection_reason?: string | null;
         };
+        /** SuggestionResult */
+        SuggestionResult: {
+            /** Suggestions */
+            suggestions: components["schemas"]["PalmSuggestion"][];
+            preview: components["schemas"]["ImagePreview"];
+            /** Model Id */
+            model_id: string;
+            /** Coverage Percent */
+            coverage_percent: number;
+            /** Tile Count */
+            tile_count: number;
+        };
         /** SyncResult */
         SyncResult: {
             /** Opened */
@@ -1726,6 +1834,102 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    detection_options_v1_farms_palm_suggestions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectionOptions"];
+                };
+            };
+        };
+    };
+    palm_suggestions_v1_farms_palm_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionResult"];
+                };
+            };
+            /** @description Image too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Detector unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    imported_suggestions_v1_farms_palm_suggestions__acquisition_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                acquisition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Boundary"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Detector unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_farms_v1_farms_get: {
         parameters: {
             query?: {

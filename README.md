@@ -10,7 +10,7 @@ PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm 
 
 ## How it works
 
-1. **Register the farm.** Enter its coordinates, choose an area of roughly 1 km², and manually mark each palm’s centre and crown radius. PALM saves the boundary, tree coordinates and permanent IDs.
+1. **Register the farm.** Enter its coordinates, choose an area of roughly 1 km², and mark palms by hand or review suggestions from an uploaded or imported image. You can combine both methods. PALM saves the boundary, tree coordinates and permanent IDs.
 2. **Measure and screen.** Process imagery for the marked crowns, inspect the measurements and sort palms into inspection priorities. A flag opens a care case for that palm.
 3. **Add field evidence.** Take or upload a photo, type an observation, or record speech and review its transcription before sending.
 4. **Investigate together.** The AI can retrieve saved case and measurement history, inspect regions of submitted photos, ask follow-up questions and revise findings when new information arrives.

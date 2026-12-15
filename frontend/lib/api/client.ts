@@ -40,6 +40,70 @@ export function getPalms(data: FarmMapData): Palm[] {
 export type Registration = components["schemas"]["FarmImport"];
 export type DraftPalm = Registration["palms"][number];
 
+export type PalmSuggestion = {
+  suggestion_id: string;
+  longitude: number;
+  latitude: number;
+  crown_radius_m: number;
+  confidence: number;
+};
+
+export type PalmReviewTile = {
+  data_url: string;
+  corners: [
+    [number, number],
+    [number, number],
+    [number, number],
+    [number, number],
+  ];
+};
+
+export type PalmSuggestionResult = {
+  suggestions: PalmSuggestion[];
+  preview: PalmReviewTile & { review_tiles: PalmReviewTile[] };
+  model_id: string;
+  coverage_percent: number;
+  tile_count: number;
+};
+
+export type DetectionOptions = components["schemas"]["DetectionOptions"];
+
+export function detectionOptions(signal: AbortSignal) {
+  return request<DetectionOptions>("/palm-suggestions", signal);
+}
+
+export async function findPalmSuggestions(
+  file: File | string,
+  boundary: Farm["boundary"],
+): Promise<PalmSuggestionResult> {
+  const imported = typeof file === "string";
+  if (!imported && file.size > 40_000_000)
+    throw new Error("Choose a GeoTIFF up to 40 MB.");
+  const path = imported ? "/" + encodeURIComponent(file) : "";
+  const response = await fetch("/api/farms/palm-suggestions" + path, {
+    method: "POST",
+    headers: imported
+      ? { "Content-Type": "application/json" }
+      : {
+          "Content-Type": "image/tiff",
+          "X-Palm-Boundary": JSON.stringify(boundary),
+        },
+    body: imported ? JSON.stringify(boundary) : file,
+  }).catch(() => null);
+  if (!response || response.status >= 500)
+    throw new Error(
+      "Detection is unavailable. Try again or mark palms manually.",
+    );
+  const result = await response.json().catch(() => null);
+  if (!response.ok)
+    throw new Error(
+      typeof result?.detail === "string"
+        ? result.detail
+        : "Palm suggestions could not be generated. Try again.",
+    );
+  return result as PalmSuggestionResult;
+}
+
 export async function saveRegistration(
   data: Registration,
   revision?: number,

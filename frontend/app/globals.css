@@ -2156,37 +2156,6 @@ img {
 .registration-center[hidden] {
   display: none;
 }
-.registration-palm {
-  position: relative;
-  color: #eaffbf;
-  font-size: 10px;
-  font-weight: 800;
-  text-shadow: 0 1px 4px #000;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  white-space: nowrap;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  padding-bottom: 22px;
-}
-.registration-palm::after {
-  content: "";
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  top: 7px;
-  left: 7px;
-  background: #e3f3ac;
-  border: 1px solid #2d4b2b;
-  border-radius: 50%;
-}
-.registration-palm.selected::after {
-  background: white;
-  border-color: #284d39;
-  box-shadow: 0 0 0 3px #ffffff55;
-}
 .registration-crosshair {
   position: absolute;
   top: 50%;
@@ -2224,6 +2193,90 @@ img {
   border-radius: 9px;
   padding: 4px;
   gap: 4px;
+}
+.registration-suggestions {
+  border: 1px solid #dce4d3;
+  border-radius: 11px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: #fff;
+}
+.suggestion-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: start;
+}
+.suggestion-toggle svg:last-child {
+  margin-inline-start: auto;
+}
+.suggestion-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.registration-suggestions select {
+  margin-top: 12px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #dce4d3;
+  width: 100%;
+  font-size: 13px;
+}
+.registration-suggestions > .field-hint {
+  margin: 8px 0;
+}
+.registration-suggestions input[type="file"] {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  margin: 10px 0;
+}
+.suggestion-consent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 8px 0;
+}
+.suggestion-consent input {
+  margin-top: 2px;
+}
+.suggestion-find {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+.suggestion-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.suggestion-actions button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #7a4a17;
+  text-decoration: underline;
+}
+.suggestion-records {
+  max-height: 150px;
+}
+.preview-opacity-control {
+  margin-top: 12px;
+}
+.preview-opacity-control label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+.preview-opacity-control input {
+  width: 100%;
+  margin: 8px 0 4px;
 }
 .registration-tools button {
   display: flex;

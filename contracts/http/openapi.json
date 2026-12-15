@@ -6,6 +6,110 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/v1/farms/palm-suggestions": {
+      "get": {
+        "tags": [
+          "Farm registration"
+        ],
+        "summary": "Detection Options",
+        "description": "Offer imported RGB-capable imagery without disclosing paths or credentials.",
+        "operationId": "detection_options_v1_farms_palm_suggestions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectionOptions"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Farm registration"
+        ],
+        "summary": "Palm Suggestions",
+        "description": "Send a licensed GeoTIFF for review; this never changes saved registration.",
+        "operationId": "palm_suggestions_v1_farms_palm_suggestions_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Image too large"
+          },
+          "503": {
+            "description": "Detector unavailable"
+          }
+        }
+      }
+    },
+    "/v1/farms/palm-suggestions/{acquisition_id}": {
+      "post": {
+        "tags": [
+          "Farm registration"
+        ],
+        "summary": "Imported Suggestions",
+        "operationId": "imported_suggestions_v1_farms_palm_suggestions__acquisition_id__post",
+        "parameters": [
+          {
+            "name": "acquisition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Acquisition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Boundary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Detector unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/farms": {
       "post": {
         "tags": [
@@ -1943,6 +2047,27 @@
         ],
         "title": "CrownGeometry"
       },
+      "DetectionOptions": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageOption"
+            },
+            "type": "array",
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "images"
+        ],
+        "title": "DetectionOptions"
+      },
       "EvidenceRecord": {
         "properties": {
           "submission_id": {
@@ -2742,6 +2867,108 @@
           "summary"
         ],
         "title": "HistoryEntry"
+      },
+      "ImageOption": {
+        "properties": {
+          "acquisition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Acquisition Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "acquisition_id",
+          "name"
+        ],
+        "title": "ImageOption"
+      },
+      "ImagePreview": {
+        "properties": {
+          "data_url": {
+            "type": "string",
+            "title": "Data Url"
+          },
+          "corners": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "maximum": 180.0,
+                  "minimum": -180.0
+                },
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Corners"
+          },
+          "review_tiles": {
+            "items": {
+              "$ref": "#/components/schemas/ImageTile"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Review Tiles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_url",
+          "corners",
+          "review_tiles"
+        ],
+        "title": "ImagePreview"
+      },
+      "ImageTile": {
+        "properties": {
+          "data_url": {
+            "type": "string",
+            "title": "Data Url"
+          },
+          "corners": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "maximum": 180.0,
+                  "minimum": -180.0
+                },
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Corners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_url",
+          "corners"
+        ],
+        "title": "ImageTile"
       },
       "IndexResult": {
         "properties": {
@@ -3775,6 +4002,48 @@
         ],
         "title": "PalmRecord"
       },
+      "PalmSuggestion": {
+        "properties": {
+          "suggestion_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Suggestion Id"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "crown_radius_m": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.5,
+            "title": "Crown Radius M"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestion_id",
+          "longitude",
+          "latitude",
+          "crown_radius_m",
+          "confidence"
+        ],
+        "title": "PalmSuggestion"
+      },
       "PointGeometry": {
         "properties": {
           "type": {
@@ -4548,6 +4817,43 @@
         ],
         "title": "SubmissionRecord",
         "description": "Saved evidence. `delivered` means the investigation accepted it, not that the request\nis satisfied; `rejected` is final and carries the investigation's reason."
+      },
+      "SuggestionResult": {
+        "properties": {
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/PalmSuggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/ImagePreview"
+          },
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "coverage_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Coverage Percent"
+          },
+          "tile_count": {
+            "type": "integer",
+            "title": "Tile Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions",
+          "preview",
+          "model_id",
+          "coverage_percent",
+          "tile_count"
+        ],
+        "title": "SuggestionResult"
       },
       "SyncResult": {
         "properties": {

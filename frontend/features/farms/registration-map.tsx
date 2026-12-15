@@ -9,17 +9,27 @@ import {
 } from "react";
 import maplibregl, {
   type GeoJSONSource,
+  type ImageSource,
   type Map as LibreMap,
   type Marker,
 } from "maplibre-gl";
 import circle from "@turf/circle";
 import type { FeatureCollection } from "geojson";
-import type { DraftPalm, Farm } from "@/lib/api/client";
-import type { Coordinate } from "@/lib/maps/registration-geometry";
+import type {
+  DraftPalm,
+  Farm,
+  PalmSuggestion,
+  PalmSuggestionResult,
+} from "@/lib/api/client";
+import {
+  visibleSuggestionIds,
+  type Coordinate,
+} from "@/lib/maps/registration-geometry";
 import { farmBounds } from "@/lib/maps/geometry";
-import { activeLanguage, translate, useT } from "@/lib/i18n/language";
+import { useT } from "@/lib/i18n/language";
 
 export interface RegistrationMapHandle {
+  visibleSuggestions: () => Set<string>;
   fit: () => void;
   zoom: (delta: number) => void;
   center: () => Coordinate | null;
@@ -30,12 +40,19 @@ interface Props {
   center: Coordinate;
   step: "area" | "palms";
   palms: DraftPalm[];
+  suggestions: PalmSuggestion[];
+  selectedSuggestionId: string | null;
+  imagePreview: PalmSuggestionResult["preview"] | null;
+  previewOpacity: number;
   selectedId: string | null;
   drawing: boolean;
   pending: { center: Coordinate; radius: number } | null;
+  onMapReady: (value: boolean) => void;
+  onReviewReady: (value: boolean) => void;
   onPoint: (point: Coordinate) => void;
   onMove: (point: Coordinate) => void;
   onSelect: (id: string) => void;
+  onSelectSuggestion: (id: string) => void;
   onCenter: (point: Coordinate) => void;
 }
 
@@ -45,7 +62,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
     const container = useRef<HTMLDivElement>(null);
     const map = useRef<LibreMap | null>(null);
     const centerMarker = useRef<Marker | null>(null);
-    const markers = useRef<Marker[]>([]);
+    const reviewTileCount = useRef(0);
     const latest = useRef(props);
     latest.current = props;
     const [ready, setReady] = useState(false);
@@ -66,6 +83,28 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
       center: () => {
         const point = map.current?.getCenter();
         return point ? [point.lng, point.lat] : null;
+      },
+      visibleSuggestions: () => {
+        const instance = map.current;
+        if (
+          !instance ||
+          !ready ||
+          failed ||
+          instance.isMoving() ||
+          !instance.getLayer("suggestion-markers") ||
+          !instance.isSourceLoaded("suggestion-points")
+        )
+          return new Set<string>();
+        const canvas = instance.getCanvas();
+        return visibleSuggestionIds(
+          instance
+            .queryRenderedFeatures({ layers: ["suggestion-markers"] })
+            .map((f) => f.properties?.id),
+          latest.current.suggestions,
+          (point) => instance.project(point),
+          canvas.clientWidth,
+          canvas.clientHeight,
+        );
       },
       locate: (point) =>
         map.current?.easeTo({ center: point, zoom: 20, duration: 400 }),
@@ -99,6 +138,18 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                 },
               },
               crowns: {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+              },
+              suggestions: {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+              },
+              "palm-points": {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: [] },
+              },
+              "suggestion-points": {
                 type: "geojson",
                 data: { type: "FeatureCollection", features: [] },
               },
@@ -156,6 +207,32 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                 },
               },
               {
+                id: "suggestion-fill",
+                type: "fill",
+                source: "suggestions",
+                paint: { "fill-color": "#ffbc5b", "fill-opacity": 0.18 },
+              },
+              {
+                id: "suggestion-line",
+                type: "line",
+                source: "suggestions",
+                paint: {
+                  "line-color": [
+                    "case",
+                    ["==", ["get", "selected"], true],
+                    "#ffffff",
+                    "#ffbc5b",
+                  ],
+                  "line-width": [
+                    "case",
+                    ["==", ["get", "selected"], true],
+                    3,
+                    2,
+                  ],
+                  "line-dasharray": [3, 2],
+                },
+              },
+              {
                 id: "pending-fill",
                 type: "fill",
                 source: "pending",
@@ -169,6 +246,51 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                   "line-color": "#ffffff",
                   "line-width": 2,
                   "line-dasharray": [3, 2],
+                },
+              },
+              {
+                id: "palm-markers",
+                type: "circle",
+                source: "palm-points",
+                paint: {
+                  "circle-radius": ["case", ["get", "selected"], 6, 4],
+                  "circle-color": [
+                    "case",
+                    ["get", "selected"],
+                    "#ffffff",
+                    "#e3f3ac",
+                  ],
+                  "circle-stroke-color": "#284d39",
+                  "circle-stroke-width": 1.5,
+                },
+              },
+              {
+                id: "suggestion-markers",
+                type: "circle",
+                source: "suggestion-points",
+                paint: {
+                  "circle-radius": [
+                    "interpolate",
+                    ["linear"],
+                    ["zoom"],
+                    17,
+                    5,
+                    20,
+                    13,
+                  ],
+                  "circle-color": [
+                    "case",
+                    ["get", "selected"],
+                    "#663808",
+                    "#bd6b20",
+                  ],
+                  "circle-stroke-color": [
+                    "case",
+                    ["get", "selected"],
+                    "#ffcf81",
+                    "#ffffff",
+                  ],
+                  "circle-stroke-width": ["case", ["get", "selected"], 3, 2],
                 },
               },
             ],
@@ -195,7 +317,11 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         new maplibregl.AttributionControl({ compact: true }),
         "bottom-right",
       );
-      instance.on("load", () => setReady(true));
+      // Style layers are usable before reference imagery finishes loading.
+      instance.on("style.load", () => setReady(true));
+      if (instance.getSource("boundary")) setReady(true);
+      instance.on("webglcontextlost", () => setFailed(true));
+      instance.on("webglcontextrestored", () => setFailed(false));
       instance.on("error", (e) => {
         if (
           ("sourceId" in e && e.sourceId === "imagery") ||
@@ -203,9 +329,24 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         )
           setImageryFailed(true);
       });
-      instance.on("click", (e) =>
-        latest.current.onPoint([e.lngLat.lng, e.lngLat.lat]),
-      );
+      instance.on("click", (e) => {
+        if (latest.current.step === "area" || latest.current.pending) {
+          latest.current.onPoint([e.lngLat.lng, e.lngLat.lat]);
+          return;
+        }
+        const layers = ["suggestion-markers", "palm-markers"].filter((id) =>
+          instance.getLayer(id),
+        );
+        const feature = instance.queryRenderedFeatures(e.point, { layers })[0];
+        const id = feature?.properties?.id;
+        if (typeof id === "string") {
+          if (feature.source === "suggestion-points")
+            latest.current.onSelectSuggestion(id);
+          else latest.current.onSelect(id);
+          return;
+        }
+        latest.current.onPoint([e.lngLat.lng, e.lngLat.lat]);
+      });
       instance.on("mousemove", (e) =>
         latest.current.onMove([e.lngLat.lng, e.lngLat.lat]),
       );
@@ -231,8 +372,6 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
       observer.observe(container.current);
       return () => {
         observer.disconnect();
-        markers.current.forEach((m) => m.remove());
-        markers.current = [];
         marker.remove();
         instance.remove();
         map.current = null;
@@ -266,8 +405,13 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
 
     useEffect(() => {
       if (!ready || !map.current) return;
+      props.onMapReady(!failed);
       map.current.getCanvas().style.cursor =
         props.drawing || props.step === "area" ? "crosshair" : "grab";
+    }, [ready, failed, props.drawing, props.step, props.onMapReady]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
       const data: FeatureCollection = {
         type: "FeatureCollection",
         features: props.palms.flatMap((p) =>
@@ -282,25 +426,139 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         ),
       };
       (map.current.getSource("crowns") as GeoJSONSource).setData(data);
-      markers.current.forEach((marker) => marker.remove());
-      markers.current = props.palms.map((p) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `registration-palm${p.palm_id === props.selectedId ? " selected" : ""}`;
-        button.setAttribute(
-          "aria-label",
-          translate(activeLanguage(), "Edit palm {label}", { label: p.label }),
-        );
-        button.textContent = p.label;
-        button.addEventListener("click", (e) => {
-          e.stopPropagation();
-          latest.current.onSelect(p.palm_id);
-        });
-        return new maplibregl.Marker({ element: button, anchor: "center" })
-          .setLngLat([p.longitude, p.latitude])
-          .addTo(map.current!);
+      (map.current.getSource("palm-points") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: props.palms.map((p) => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [p.longitude, p.latitude] },
+          properties: {
+            id: p.palm_id,
+            selected: p.palm_id === props.selectedId,
+          },
+        })),
       });
-    }, [ready, props.palms, props.selectedId, props.drawing, props.step, t]);
+    }, [ready, props.palms, props.selectedId]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
+      const instance = map.current;
+      props.onReviewReady(false);
+      if (failed) return;
+      for (let index = 0; index < reviewTileCount.current; index++) {
+        const id = `uploaded-review-${index}`;
+        if (instance.getLayer(id)) instance.removeLayer(id);
+        if (instance.getSource(id)) instance.removeSource(id);
+      }
+      reviewTileCount.current = 0;
+      if (instance.getLayer("uploaded-preview"))
+        instance.removeLayer("uploaded-preview");
+      if (instance.getSource("uploaded-preview"))
+        instance.removeSource("uploaded-preview");
+      if (props.imagePreview && props.step === "palms") {
+        instance.addSource("uploaded-preview", {
+          type: "image",
+          url: props.imagePreview.data_url,
+          coordinates: props.imagePreview.corners,
+        });
+        instance.addLayer(
+          {
+            id: "uploaded-preview",
+            type: "raster",
+            source: "uploaded-preview",
+            maxzoom: 19,
+            paint: { "raster-opacity": props.previewOpacity },
+          },
+          "area-fill",
+        );
+        props.imagePreview.review_tiles.forEach((tile, index) => {
+          const id = `uploaded-review-${index}`;
+          instance.addSource(id, {
+            type: "image",
+            url: tile.data_url,
+            coordinates: tile.corners,
+          });
+          instance.addLayer(
+            {
+              id,
+              type: "raster",
+              source: id,
+              minzoom: 19,
+              paint: { "raster-opacity": props.previewOpacity },
+            },
+            "area-fill",
+          );
+        });
+        reviewTileCount.current = props.imagePreview.review_tiles.length;
+        const sources = [
+          "uploaded-preview",
+          ...props.imagePreview.review_tiles.map(
+            (_, i) => "uploaded-review-" + i,
+          ),
+        ];
+        const checkImages = () => {
+          if (
+            sources.every(
+              (id) =>
+                instance.isSourceLoaded(id) &&
+                instance.getSource<ImageSource>(id)?.image,
+            )
+          ) {
+            props.onReviewReady(true);
+            instance.off("render", checkImages);
+          }
+        };
+        instance.on("render", checkImages);
+        return () => {
+          instance.off("render", checkImages);
+        };
+      }
+    }, [ready, failed, props.imagePreview, props.step, props.onReviewReady]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
+      const instance = map.current;
+      if (instance.getLayer("uploaded-preview"))
+        instance.setPaintProperty(
+          "uploaded-preview",
+          "raster-opacity",
+          props.previewOpacity,
+        );
+      for (let index = 0; index < reviewTileCount.current; index++) {
+        const id = `uploaded-review-${index}`;
+        if (instance.getLayer(id))
+          instance.setPaintProperty(id, "raster-opacity", props.previewOpacity);
+      }
+    }, [ready, props.previewOpacity, props.imagePreview, props.step]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
+      const data: FeatureCollection = {
+        type: "FeatureCollection",
+        features: props.suggestions.map((item) =>
+          circle([item.longitude, item.latitude], item.crown_radius_m / 1000, {
+            steps: 64,
+            properties: {
+              selected: item.suggestion_id === props.selectedSuggestionId,
+            },
+          }),
+        ),
+      };
+      (map.current.getSource("suggestions") as GeoJSONSource).setData(data);
+      (map.current.getSource("suggestion-points") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: props.suggestions.map((item) => ({
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: [item.longitude, item.latitude],
+          },
+          properties: {
+            id: item.suggestion_id,
+            selected: item.suggestion_id === props.selectedSuggestionId,
+          },
+        })),
+      });
+    }, [ready, props.suggestions, props.selectedSuggestionId]);
 
     useEffect(() => {
       if (!ready || !map.current) return;
@@ -326,7 +584,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             "Registration map. Use arrow keys to pan and plus or minus to zoom. Use the map center button to place a palm with the keyboard.",
           )}
         />
-        {props.step === "palms" && (
+        {props.step === "palms" && props.drawing && (
           <div className="registration-crosshair" aria-hidden="true" />
         )}
         {(failed || imageryFailed) && (
@@ -336,7 +594,9 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                   "The map needs WebGL to start. Reopen this page in a browser with WebGL enabled.",
                 )
               : t(
-                  "Satellite imagery could not load. Check your connection before marking palms.",
+                  props.imagePreview
+                    ? "The reference map could not load. You can still review your image."
+                    : "Satellite imagery could not load. Check your connection before marking palms.",
                 )}
           </div>
         )}

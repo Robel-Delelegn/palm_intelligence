@@ -17,13 +17,20 @@ import {
   SquareDashed,
   Trash2,
   TreePalm,
+  ScanSearch,
+  ChevronDown,
   X,
 } from "lucide-react";
 import {
+  findPalmSuggestions,
+  detectionOptions,
+  type DetectionOptions,
   saveRegistration,
   type DraftPalm,
   type Farm,
   type Palm,
+  type PalmSuggestion,
+  type PalmSuggestionResult,
   type Registration,
 } from "@/lib/api/client";
 import {
@@ -104,6 +111,24 @@ export function FarmRegistration({
     radius: number;
   } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [options, setOptions] = useState<DetectionOptions | null>(null);
+  const [assisted, setAssisted] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const [reviewReady, setReviewReady] = useState(false);
+  const [acquisitionId, setAcquisitionId] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [allowExternal, setAllowExternal] = useState(false);
+  const [imagePreview, setImagePreview] = useState<
+    PalmSuggestionResult["preview"] | null
+  >(null);
+  const [previewOpacity, setPreviewOpacity] = useState(0.65);
+  const [suggestions, setSuggestions] = useState<PalmSuggestion[]>([]);
+  const [selectedSuggestionId, setSelectedSuggestionId] = useState<
+    string | null
+  >(null);
+  const [detectorInfo, setDetectorInfo] = useState("");
+  const [coveragePercent, setCoveragePercent] = useState<number | null>(null);
+  const [finding, setFinding] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -118,6 +143,9 @@ export function FarmRegistration({
     ),
   );
   const selected = palms.find((p) => p.palm_id === selectedId);
+  const selectedSuggestion = suggestions.find(
+    (item) => item.suggestion_id === selectedSuggestionId,
+  );
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -142,9 +170,37 @@ export function FarmRegistration({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  useEffect(() => {
+    if (!assisted || options) return;
+    const controller = new AbortController();
+    detectionOptions(controller.signal)
+      .then(setOptions)
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setAssisted(false);
+          setError(
+            "Detection is unavailable. Try again or mark palms manually.",
+          );
+        }
+      });
+    return () => controller.abort();
+  }, [assisted, options]);
+
+  function resetImage() {
+    setAllowExternal(false);
+    setImageFile(null);
+    setImagePreview(null);
+    setReviewReady(false);
+    setSuggestions([]);
+    setSelectedSuggestionId(null);
+    setCoveragePercent(null);
+    setDetectorInfo("");
+    setError("");
+  }
+
   function close() {
-    if (saving) return;
-    if (dirty || pending) setConfirmClose(true);
+    if (saving || finding) return;
+    if (dirty || pending || suggestions.length) setConfirmClose(true);
     else onClose();
   }
   function changeArea(nextCenter: Coordinate, nextArea: number) {
@@ -159,6 +215,8 @@ export function FarmRegistration({
       setCenter(nextCenter);
       setAreaKm2(nextArea);
       setBoundary(next);
+      resetImage();
+      setAcquisitionId("");
       setCoordinateInput(
         `${nextCenter[1].toFixed(7)}, ${nextCenter[0].toFixed(7)}`,
       );
@@ -228,7 +286,7 @@ export function FarmRegistration({
     setError("");
   }
   function markPoint(point: Coordinate) {
-    if (saving) return;
+    if (saving || finding) return;
     if (step === "area") {
       changeArea(point, areaKm2);
       return;
@@ -241,13 +299,22 @@ export function FarmRegistration({
     else {
       setPending({ center: point, radius: 3 });
       setSelectedId(null);
+      setSelectedSuggestionId(null);
       setError("");
     }
   }
   function changeRadius(radius: number) {
     if (!Number.isFinite(radius) || radius < 0.5 || radius > 20) return;
     if (pending) setPending({ ...pending, radius });
-    else if (selected) {
+    else if (selectedSuggestion) {
+      setSuggestions((current) =>
+        current.map((item) =>
+          item.suggestion_id === selectedSuggestionId
+            ? { ...item, crown_radius_m: radius }
+            : item,
+        ),
+      );
+    } else if (selected) {
       setPalms((current) =>
         current.map((p) =>
           p.palm_id === selectedId
@@ -260,11 +327,135 @@ export function FarmRegistration({
   }
   function selectPalm(id: string) {
     setSelectedId(id);
+    setSelectedSuggestionId(null);
     setPending(null);
     setDrawing(false);
     setError("");
     const palm = palms.find((p) => p.palm_id === id);
     if (palm) map.current?.locate([palm.longitude, palm.latitude]);
+  }
+  function selectSuggestion(id: string) {
+    setAssisted(true);
+    setSelectedSuggestionId(id);
+    setSelectedId(null);
+    setPending(null);
+    setDrawing(false);
+    setError("");
+    const item = suggestions.find(
+      (candidate) => candidate.suggestion_id === id,
+    );
+    if (item) map.current?.locate([item.longitude, item.latitude]);
+  }
+  async function findSuggestions() {
+    const source = acquisitionId || imageFile;
+    if (!source || pending || !mapReady || suggestions.length) {
+      setError("Choose a permitted, georeferenced RGB GeoTIFF first.");
+      return;
+    }
+    if (!allowExternal) {
+      setError("Confirm you may send this image to the hosted detector.");
+      return;
+    }
+    setFinding(true);
+    setError("");
+    try {
+      const result = await findPalmSuggestions(source, boundary);
+      const fresh = result.suggestions.filter(
+        (item) =>
+          !palms.some(
+            (palm) =>
+              distanceMeters(
+                [item.longitude, item.latitude],
+                [palm.longitude, palm.latitude],
+              ) <
+              Math.max(
+                1,
+                Math.min(item.crown_radius_m, palm.crown_radius_m ?? 3),
+              ),
+          ),
+      );
+      setReviewReady(false);
+      setSuggestions(fresh);
+      setSelectedSuggestionId(null);
+      setSelectedId(null);
+      setPending(null);
+      setDrawing(false);
+      setImagePreview(result.preview);
+      setDetectorInfo(result.model_id);
+      setCoveragePercent(result.coverage_percent);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setFinding(false);
+    }
+  }
+  function acceptSuggestions(id?: string) {
+    if (!mapReady || !reviewReady || pending) return;
+    const visible = map.current?.visibleSuggestions() ?? new Set<string>();
+    if (!visible.size || (id && !visible.has(id))) {
+      setError(
+        "Bring the suggestions into view and wait for the image to load.",
+      );
+      return;
+    }
+    const requested = id ? new Set([id]) : visible;
+    const chosen = suggestions.filter((item) =>
+      requested.has(item.suggestion_id),
+    );
+    const next = [...palms];
+    const added: DraftPalm[] = [];
+    const processed = new Set<string>();
+    let limitReached = false;
+    for (const item of chosen) {
+      if (next.length >= 10000) {
+        limitReached = true;
+        break;
+      }
+      if (
+        next.some(
+          (palm) =>
+            distanceMeters(
+              [item.longitude, item.latitude],
+              [palm.longitude, palm.latitude],
+            ) <
+            Math.max(
+              1,
+              Math.min(item.crown_radius_m, palm.crown_radius_m ?? 3),
+            ),
+        )
+      ) {
+        processed.add(item.suggestion_id);
+        continue;
+      }
+      sequence.current += 1;
+      const palm: DraftPalm = {
+        palm_id: createId(),
+        label: `P${String(sequence.current).padStart(3, "0")}`,
+        longitude: item.longitude,
+        latitude: item.latitude,
+        crown_radius_m: item.crown_radius_m,
+        crown_radius_source: "estimated",
+      };
+      next.push(palm);
+      added.push(palm);
+      processed.add(item.suggestion_id);
+    }
+    setPalms(next);
+    setSuggestions((current) =>
+      current.filter((item) => !processed.has(item.suggestion_id)),
+    );
+    setSelectedSuggestionId(null);
+    if (added.length) {
+      setSelectedId(added[0].palm_id);
+      setDirty(true);
+    }
+    if (limitReached)
+      setError(
+        "A farm can contain up to 10,000 palms. Review the remaining suggestions.",
+      );
+    else if (!added.length)
+      setError("These suggestions overlap existing palms or the farm is full.");
+    else setError("");
   }
   async function save() {
     if (!name.trim()) {
@@ -274,6 +465,13 @@ export function FarmRegistration({
     }
     if (pending) {
       setError("Finish or cancel the current circle before saving.");
+      return;
+    }
+    if (suggestions.length) {
+      setAssisted(true);
+      setError(
+        "Accept, reject, or dismiss the remaining suggestions before saving.",
+      );
       return;
     }
     setSaving(true);
@@ -297,7 +495,11 @@ export function FarmRegistration({
       setSaving(false);
     }
   }
-  const currentRadius = pending?.radius ?? selected?.crown_radius_m ?? 3;
+  const currentRadius =
+    pending?.radius ??
+    selectedSuggestion?.crown_radius_m ??
+    selected?.crown_radius_m ??
+    3;
 
   return (
     <dialog
@@ -327,8 +529,10 @@ export function FarmRegistration({
               onClick={() => {
                 setStep("area");
                 setPending(null);
+                setAllowExternal(false);
+                setImageFile(null);
               }}
-              disabled={saving}
+              disabled={saving || finding}
             >
               <span>{step === "palms" ? <Check size={14} /> : "1"}</span>{" "}
               {t("Farm area")}
@@ -337,7 +541,7 @@ export function FarmRegistration({
             <button
               aria-current={step === "palms" ? "step" : undefined}
               onClick={nextStep}
-              disabled={saving}
+              disabled={saving || finding}
             >
               <span>2</span> {t("Mark palms")}
             </button>
@@ -346,7 +550,7 @@ export function FarmRegistration({
             className="icon-button"
             aria-label={t("Close registration")}
             onClick={close}
-            disabled={saving}
+            disabled={saving || finding}
           >
             <X size={21} />
           </button>
@@ -378,7 +582,10 @@ export function FarmRegistration({
                     )}
               </p>
             </div>
-            <fieldset className="registration-fields" disabled={saving}>
+            <fieldset
+              className="registration-fields"
+              disabled={saving || finding}
+            >
               {step === "area" ? (
                 <>
                   <label
@@ -482,6 +689,7 @@ export function FarmRegistration({
                         setDrawing(true);
                         setPending(null);
                         setSelectedId(null);
+                        setSelectedSuggestionId(null);
                       }}
                     >
                       <CirclePlus size={18} /> {t("Mark palms")}
@@ -516,21 +724,31 @@ export function FarmRegistration({
                           ? t(
                               "Click a palm’s center on the map. Drag to pan; scroll or pinch to zoom.",
                             )
-                          : t(
-                              "Select a marked palm to adjust its radius or remove it.",
-                            )}
+                          : suggestions.length
+                            ? t(
+                                "Select a suggestion to check its radius, accept it or reject it.",
+                              )
+                            : t(
+                                "Select a marked palm to adjust its radius or remove it.",
+                              )}
                     </p>
                   </div>
-                  {(pending || selected) && (
+                  {(pending || selected || selectedSuggestion) && (
                     <div className="radius-card">
                       <div className="radius-title">
                         <strong>
-                          {pending ? t("New palm") : selected?.label}
+                          {pending
+                            ? t("New palm")
+                            : selectedSuggestion
+                              ? t("Suggested palm")
+                              : selected?.label}
                         </strong>
                         <span>
                           {pending
                             ? t("Circle in progress")
-                            : t("Manual marking")}
+                            : selectedSuggestion
+                              ? `${Math.round(selectedSuggestion.confidence * 100)}% ${t("model confidence")}`
+                              : t("Palm marking")}
                         </span>
                       </div>
                       <label htmlFor="palm-radius">
@@ -597,6 +815,34 @@ export function FarmRegistration({
                             {t("Cancel circle")}
                           </button>
                         </div>
+                      ) : selectedSuggestion ? (
+                        <div className="pending-actions">
+                          <button
+                            className="button primary"
+                            disabled={!mapReady || !reviewReady}
+                            onClick={() =>
+                              acceptSuggestions(
+                                selectedSuggestion.suggestion_id,
+                              )
+                            }
+                          >
+                            <Check size={16} /> {t("Accept palm")}
+                          </button>
+                          <button
+                            className="text-button"
+                            onClick={() => {
+                              setSuggestions((current) =>
+                                current.filter(
+                                  (item) =>
+                                    item.suggestion_id !== selectedSuggestionId,
+                                ),
+                              );
+                              setSelectedSuggestionId(null);
+                            }}
+                          >
+                            {t("Reject")}
+                          </button>
+                        </div>
                       ) : (
                         selected && (
                           <>
@@ -622,6 +868,229 @@ export function FarmRegistration({
                       )}
                     </div>
                   )}
+                  <div className="registration-suggestions">
+                    <button
+                      className="suggestion-toggle"
+                      aria-expanded={assisted}
+                      onClick={() => setAssisted(!assisted)}
+                    >
+                      <ScanSearch size={18} />{" "}
+                      {suggestions.length
+                        ? t("Review suggestions ({count})", {
+                            count: suggestions.length,
+                          })
+                        : t("Find palms from an image")}
+                      <ChevronDown size={16} />
+                    </button>
+                    {assisted &&
+                      (!options ? (
+                        <p role="status" className="field-hint">
+                          {t("Checking availability…")}
+                        </p>
+                      ) : !options.configured ? (
+                        <p className="field-hint">
+                          {t(
+                            "Roboflow isn’t configured. You can still mark palms manually.",
+                          )}
+                        </p>
+                      ) : !mapReady && !imagePreview ? (
+                        <p className="field-hint">
+                          {t(
+                            "The map must load before you can review suggestions.",
+                          )}
+                        </p>
+                      ) : (
+                        <>
+                          {!imagePreview && (
+                            <>
+                              {!!options.images.length && (
+                                <select
+                                  aria-label={t("Image source")}
+                                  value={acquisitionId}
+                                  onChange={(event) => {
+                                    resetImage();
+                                    setAcquisitionId(event.target.value);
+                                  }}
+                                >
+                                  <option value="">
+                                    {t("Upload a GeoTIFF")}
+                                  </option>
+                                  {options.images.map((image) => (
+                                    <option
+                                      key={image.acquisition_id}
+                                      value={image.acquisition_id}
+                                    >
+                                      {image.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                              {acquisitionId ? (
+                                <p className="field-hint">
+                                  {t(
+                                    "Use the color bands of this imported image.",
+                                  )}
+                                </p>
+                              ) : (
+                                <>
+                                  <p className="field-hint">
+                                    {t(
+                                      "Choose a georeferenced 8-bit RGB GeoTIFF up to 40 MB.",
+                                    )}
+                                  </p>
+                                  <input
+                                    type="file"
+                                    accept=".tif,.tiff,image/tiff"
+                                    aria-label={t(
+                                      "Choose a GeoTIFF of this farm",
+                                    )}
+                                    onChange={(event) => {
+                                      resetImage();
+                                      setImageFile(
+                                        event.target.files?.[0] ?? null,
+                                      );
+                                    }}
+                                  />
+                                </>
+                              )}
+                              <label className="suggestion-consent">
+                                <input
+                                  type="checkbox"
+                                  checked={allowExternal}
+                                  onChange={(event) =>
+                                    setAllowExternal(event.target.checked)
+                                  }
+                                />
+                                <span>
+                                  {t(
+                                    "I may send this image to Roboflow for palm detection.",
+                                  )}
+                                </span>
+                              </label>
+                              <button
+                                className="button suggestion-find"
+                                onClick={findSuggestions}
+                                disabled={
+                                  (!imageFile && !acquisitionId) ||
+                                  !allowExternal ||
+                                  finding ||
+                                  !!pending
+                                }
+                              >
+                                <ScanSearch size={16} />
+                                {finding
+                                  ? t("Finding palms…")
+                                  : t("Find palm suggestions")}
+                              </button>
+                            </>
+                          )}
+                          {detectorInfo && (
+                            <p className="field-hint" role="status">
+                              {t(
+                                "{count} suggestions to review · {coverage}% of farm covered · model {model}",
+                                {
+                                  count: suggestions.length,
+                                  coverage: coveragePercent ?? 0,
+                                  model: detectorInfo,
+                                },
+                              )}
+                              {!!suggestions.length && !reviewReady && (
+                                <>
+                                  {" "}
+                                  {t(
+                                    "Waiting for the image to load. You can dismiss suggestions and mark palms manually.",
+                                  )}
+                                </>
+                              )}
+                              {(coveragePercent ?? 0) < 99 &&
+                                ` ${t("Check uncovered land manually.")}`}
+                            </p>
+                          )}
+                          {imagePreview && (
+                            <div className="preview-opacity-control">
+                              <label htmlFor="preview-opacity">
+                                {t("Image visibility")} ·{" "}
+                                {Math.round(previewOpacity * 100)}%
+                              </label>
+                              <input
+                                id="preview-opacity"
+                                type="range"
+                                min="0"
+                                max="1"
+                                step="0.05"
+                                value={previewOpacity}
+                                onChange={(event) =>
+                                  setPreviewOpacity(Number(event.target.value))
+                                }
+                              />
+                              <p className="field-hint">
+                                {t(
+                                  "Zoom in to check each crown before accepting it.",
+                                )}
+                              </p>
+                            </div>
+                          )}
+                          {!!suggestions.length && (
+                            <>
+                              <div className="suggestion-actions">
+                                <button
+                                  disabled={
+                                    !mapReady || !reviewReady || !!pending
+                                  }
+                                  onClick={() => acceptSuggestions()}
+                                >
+                                  <Check size={15} /> {t("Accept all visible")}
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setSuggestions([]);
+                                    setSelectedSuggestionId(null);
+                                  }}
+                                >
+                                  {t("Dismiss remaining")}
+                                </button>
+                              </div>
+                              <div className="registration-records suggestion-records">
+                                {suggestions.map((item, index) => (
+                                  <button
+                                    disabled={!!pending}
+                                    key={item.suggestion_id}
+                                    className={
+                                      selectedSuggestionId ===
+                                      item.suggestion_id
+                                        ? "selected"
+                                        : ""
+                                    }
+                                    onClick={() =>
+                                      selectSuggestion(item.suggestion_id)
+                                    }
+                                  >
+                                    <TreePalm size={16} />
+                                    <strong>
+                                      {t("Suggestion {number}", {
+                                        number: index + 1,
+                                      })}
+                                    </strong>
+                                    <span>
+                                      {Math.round(item.confidence * 100)}%
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+
+                          {imagePreview && !suggestions.length && (
+                            <button
+                              className="text-button"
+                              onClick={resetImage}
+                            >
+                              {t("Clear image")}
+                            </button>
+                          )}
+                        </>
+                      ))}
+                  </div>
                   <div className="registration-palm-list">
                     <div className="registration-list-heading">
                       <strong>{t("Your marked palms")}</strong>
@@ -660,7 +1129,7 @@ export function FarmRegistration({
             </fieldset>
             {error && (
               <p className="registration-error" role="alert">
-                {error}
+                {t(error)}
               </p>
             )}
             <footer className="registration-sidebar-footer">
@@ -668,7 +1137,7 @@ export function FarmRegistration({
                 <button
                   className="button primary registration-next"
                   onClick={nextStep}
-                  disabled={saving}
+                  disabled={saving || finding}
                 >
                   {t("Continue to palms")} <TreePalm size={18} />
                 </button>
@@ -677,7 +1146,7 @@ export function FarmRegistration({
                   <button
                     className="button primary registration-next"
                     onClick={save}
-                    disabled={saving || !!pending}
+                    disabled={saving || finding || !!pending}
                   >
                     <Save size={17} />
                     {saving
@@ -705,15 +1174,21 @@ export function FarmRegistration({
           </aside>
           <section
             className="registration-map-panel"
-            inert={saving}
+            inert={saving || finding}
             aria-label={t("Choose your farm and palms")}
           >
             <RegistrationMap
               ref={map}
+              onMapReady={setMapReady}
+              onReviewReady={setReviewReady}
               boundary={boundary}
               center={center}
               step={step}
               palms={palms}
+              suggestions={suggestions}
+              selectedSuggestionId={selectedSuggestionId}
+              imagePreview={imagePreview}
+              previewOpacity={previewOpacity}
               selectedId={selectedId}
               drawing={drawing}
               pending={pending}
@@ -728,6 +1203,7 @@ export function FarmRegistration({
                 }
               }}
               onSelect={selectPalm}
+              onSelectSuggestion={selectSuggestion}
               onCenter={(point) => changeArea(point, areaKm2)}
             />
             <div className="registration-map-badge">
@@ -737,7 +1213,9 @@ export function FarmRegistration({
                 <small>
                   {step === "area"
                     ? t("Selected monitoring area")
-                    : `${palms.length} ${palms.length === 1 ? "palm" : "palms"} marked`}
+                    : palms.length === 1
+                      ? t("1 palm marked")
+                      : t("{count} palms marked", { count: palms.length })}
                 </small>
               </span>
             </div>
@@ -773,7 +1251,9 @@ export function FarmRegistration({
                 </button>
               )}
               <span>
-                {t("Esri satellite imagery · acquisition date unknown")}
+                {imagePreview
+                  ? t("Image overlay · check suggestions against this image")
+                  : t("Esri satellite imagery · acquisition date unknown")}
               </span>
             </div>
           </section>

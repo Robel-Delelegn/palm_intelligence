@@ -127,3 +127,22 @@ export function insideBoundary(
     !boundary.coordinates.slice(1).some(inRing)
   );
 }
+
+/** MapLibre can include duplicates and markers whose edges only graze the viewport. */
+export function visibleSuggestionIds(
+  rendered: unknown[],
+  suggestions: { suggestion_id: string; longitude: number; latitude: number }[],
+  project: (point: Coordinate) => { x: number; y: number },
+  width: number,
+  height: number,
+) {
+  const features = new Set(rendered);
+  const visible = new Set<string>();
+  for (const item of suggestions) {
+    if (!features.has(item.suggestion_id)) continue;
+    const { x, y } = project([item.longitude, item.latitude]);
+    if (x >= 0 && x < width && y >= 0 && y < height)
+      visible.add(item.suggestion_id);
+  }
+  return visible;
+}

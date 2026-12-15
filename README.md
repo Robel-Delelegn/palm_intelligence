@@ -2,11 +2,15 @@
 
 **Know which palms need attention. Keep every investigation connected to the tree.**
 
-**[Open the live demo](https://robel-delelegn.github.io/palm_intelligence/)** · **[Watch the explainer on YouTube](https://youtu.be/uhL-lU34weM)**
+PALM helps date palm farmers in Al Dhafra, Abu Dhabi, decide which trees to inspect first. Each palm has its own record with image measurements, field photos, notes and an AI-assisted investigation.
 
-PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm mapping, image measurements, inspection priorities and AI-assisted investigation into one workspace. Farmers can move from a marked palm on the map to its photos, observations, conversation and next action without rebuilding the context each time.
+### 🌐 [Open the website](https://robel-delelegn.github.io/palm_intelligence/)
 
-The demo opens on 43 mapped palms in Al Dhafra. Select a palm to explore its measurements, or choose **Register farm** to map your own.
+Explore 43 palms on the Al Dhafra farm map. Select a palm to see its measurements and open **Palm Care**, or choose **Register farm** to map your own.
+
+---
+
+### ▶ [Watch the demo on YouTube](https://youtu.be/uhL-lU34weM)
 
 [![Watch the PALM Intelligence explainer on YouTube](docs/images/palm-launch.jpg)](https://youtu.be/uhL-lU34weM)
 

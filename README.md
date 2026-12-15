@@ -4,7 +4,9 @@
 
 PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm mapping, image measurements, inspection priorities and AI-assisted investigation into one workspace. Farmers can move from a marked palm on the map to its photos, observations, conversation and next action without rebuilding the context each time.
 
-![Farm Explorer showing registered palm crowns, satellite imagery and the inspection queue](docs/images/farm-explorer.jpg)
+**[▶ Watch PALM in action (1:22 · 720p)](https://raw.githubusercontent.com/Robel-Delelegn/palm_intelligence/main/docs/PALM-launch-720p.mp4)** · [Video file on GitHub](docs/PALM-launch-720p.mp4)
+
+[![PALM Intelligence launch video showing farm registration, palm screening and a field investigation](docs/images/palm-launch.jpg)](https://raw.githubusercontent.com/Robel-Delelegn/palm_intelligence/main/docs/PALM-launch-720p.mp4)
 
 [How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)
 
@@ -29,6 +31,8 @@ Follow Salem from registering his farm and marking its palms to visiting a flagg
 ### Farm Explorer — from the whole farm to one palm
 
 The map connects each registered tree to its inspection priority and image measurements. Select a palm to inspect its crown coverage, usable pixels and calculated indices. The measurement method is available alongside the result.
+
+![Farm Explorer showing registered palm crowns, satellite imagery and the inspection queue](docs/images/farm-explorer.jpg)
 
 ![Individual palm selected on satellite imagery with its measurement values and crown coverage](docs/images/palm-measurements.jpg)
 

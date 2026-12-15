@@ -1,10 +1,10 @@
 # Farmer web application
 
-**Working:** farm registration, manual palm marking, reviewable palm suggestions from an uploaded GeoTIFF, interactive map, saved measurements, experimental screening, investigation cases, field evidence, conversation and notifications. These share one responsive farmer app.
+**Working:** farm registration, manual palm marking, reviewable palm suggestions from uploaded or imported imagery, interactive map, saved measurements, experimental screening, investigation cases, field evidence, conversation and notifications. These share one responsive farmer app.
 
 ## Assisted palm registration
 
-In **Register farm → Mark palms**, upload a permitted georeferenced 8-bit RGB GeoTIFF and confirm that its image tiles may be sent to Roboflow. The map overlays the uploaded image, with native-resolution review windows when zoomed in; the image visibility slider helps compare its alignment with the reference map. Suggested palm centers and crowns can be adjusted, accepted or rejected. Accepted palms receive stable IDs through the normal registration save. Nothing is saved by detection alone; manual marking fills gaps. The map renders palm and suggestion markers as map layers to handle larger farms without creating one HTML marker per tree. Configure `ROBOFLOW_API_KEY` in `backend/.env` and use `PALM_DETECTOR_MODEL_ID` to change the hosted model. The feature is tested with a fake detector and synthetic GeoTIFFs but still needs a licensed farm image, API key and field review to measure accuracy in Al Dhafra.
+Use **Mark palms** to draw crowns manually. To combine this with assisted marking, open **Find palms from an image**, select a compatible imported scene or upload an RGB GeoTIFF and confirm permission to send tiles to Roboflow. Review individual crowns or accept those visible on the map. Dismiss the rest before saving. [Detector setup and limits](../backend/app/modules/farm_registration/README.md#assisted-registration).
 
 ## How it connects
 

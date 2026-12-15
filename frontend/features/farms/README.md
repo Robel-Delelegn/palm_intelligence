@@ -1,6 +1,6 @@
 # Farms and map
 
-**Status:** working. Farmers register a boundary, mark individual palm crowns or review AI suggestions from a licensed GeoTIFF, save edits and reopen the stored farm.
+**Status:** working. Farmers register a boundary, mark individual palm crowns or review AI suggestions from licensed imagery, save edits and reopen the stored farm.
 
 ## Why this feature exists
 
@@ -14,7 +14,7 @@ The map defines which farm and palms the system monitors. It gives the farmer a 
 
 ## How it connects
 
-In registration, upload a georeferenced 8-bit RGB GeoTIFF and confirm that it may be sent to Roboflow. Suggestions appear over a preview of that same image. Review each crown, adjust its radius, accept or reject it, and manually add anything missed. Suggestions are never saved automatically. The backend key belongs in `backend/.env`; no key or source image belongs in the frontend or repository. Detection needs a real permitted image and API key; the automated tests use a fake detector.
+Use **Mark palms** to draw crowns manually. To combine this with assisted marking, open **Find palms from an image**, select a compatible imported scene or upload an RGB GeoTIFF and confirm permission to send tiles to Roboflow. Review individual crowns or accept those visible on the map. Dismiss the rest before saving. [Detector setup and limits](../../../backend/app/modules/farm_registration/README.md#assisted-registration).
 
 The feature sends registration data and revision-checked edits through the [API client](../../lib/api/client.ts) to Module 1. Saved IDs and GeoJSON drive the normal map. The current farm/palm selection connects the map to [palm details](../palms/README.md); Module 4 results drive screening colors and filters. Geometry edits make previous measurements stale.
 

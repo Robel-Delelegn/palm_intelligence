@@ -152,6 +152,18 @@ class AnalysisService:
         found = self.satellite.acquisition(acquisition_id)
         return found[0] if found else None
 
+    def verified_source(self, acquisition_id: UUID) -> tuple[AcquisitionRecord, Path]:
+        saved = self.satellite.acquisition(acquisition_id)
+        if saved is None:
+            raise ImageryError("This acquisition has not been imported")
+        acquisition, path = saved
+        source_path = Path(path)
+        if not source_path.is_file() or checksum(source_path) != acquisition.source_sha256:
+            raise ImageryError(
+                "The source file has changed or is missing; import a new acquisition"
+            )
+        return acquisition, source_path
+
     def process(self, farm_id: UUID, request: AnalysisRequest) -> FarmAnalysis:
         palms = self.registration.list_palms(farm_id, limit=10000)
         if not palms:
@@ -169,15 +181,7 @@ class AnalysisService:
                 manifest = build_rgb_acquisition(palms, staging)
                 acquisition, source_path = inspect_acquisition(manifest, staging)
             else:
-                saved = self.satellite.acquisition(request.acquisition_id)
-                if saved is None:
-                    raise ImageryError("This acquisition has not been imported")
-                acquisition, path = saved
-                source_path = Path(path)
-                if not source_path.is_file() or checksum(source_path) != acquisition.source_sha256:
-                    raise ImageryError(
-                        "The source file has changed or is missing; import a new acquisition"
-                    )
+                acquisition, source_path = self.verified_source(request.acquisition_id)
             observations, results = [], []
             with rasterio.open(source_path) as source:
                 for palm in palms:

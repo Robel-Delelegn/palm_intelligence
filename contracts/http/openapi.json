@@ -7,6 +7,26 @@
   },
   "paths": {
     "/v1/farms/palm-suggestions": {
+      "get": {
+        "tags": [
+          "Farm registration"
+        ],
+        "summary": "Detection Options",
+        "description": "Offer imported RGB-capable imagery without disclosing paths or credentials.",
+        "operationId": "detection_options_v1_farms_palm_suggestions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectionOptions"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Farm registration"
@@ -30,6 +50,62 @@
           },
           "503": {
             "description": "Detector unavailable"
+          }
+        }
+      }
+    },
+    "/v1/farms/palm-suggestions/{acquisition_id}": {
+      "post": {
+        "tags": [
+          "Farm registration"
+        ],
+        "summary": "Imported Suggestions",
+        "operationId": "imported_suggestions_v1_farms_palm_suggestions__acquisition_id__post",
+        "parameters": [
+          {
+            "name": "acquisition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Acquisition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Boundary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Detector unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -1971,6 +2047,27 @@
         ],
         "title": "CrownGeometry"
       },
+      "DetectionOptions": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageOption"
+            },
+            "type": "array",
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "images"
+        ],
+        "title": "DetectionOptions"
+      },
       "EvidenceRecord": {
         "properties": {
           "submission_id": {
@@ -2770,6 +2867,25 @@
           "summary"
         ],
         "title": "HistoryEntry"
+      },
+      "ImageOption": {
+        "properties": {
+          "acquisition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Acquisition Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "acquisition_id",
+          "name"
+        ],
+        "title": "ImageOption"
       },
       "ImagePreview": {
         "properties": {

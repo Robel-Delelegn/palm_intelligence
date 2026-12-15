@@ -30,6 +30,11 @@ function readRoute(path: string[]): Read | null {
   const [farm, section, id, child] = path;
   if (path.length === 0)
     return { path: "/v1/farms", missing: "Farm not found" };
+  if (path.length === 1 && farm === "palm-suggestions")
+    return {
+      path: "/v1/farms/palm-suggestions",
+      missing: "Detector unavailable",
+    };
   if (!isId(farm)) return null;
   const farmPath = `/v1/farms/${farm}`;
   if (path.length === 1) return { path: farmPath, missing: "Farm not found" };
@@ -139,6 +144,8 @@ function writeRoute(method: string, path: string[]): Write | null {
       ? { path: `/v1/farms/${farm}/registration` }
       : null;
   if (path.length === 0) return { path: "/v1/farms" };
+  if (path.length === 2 && farm === "palm-suggestions" && isId(section))
+    return { path: `/v1/farms/palm-suggestions/${section}`, slow: true };
   if (path.length === 1 && farm === "palm-suggestions")
     return { path: "/v1/farms/palm-suggestions", slow: true, image: true };
   if (!isId(farm)) return null;
@@ -197,8 +204,16 @@ async function writeFarmData(
         { status: 422 },
       );
     }
-    const limit = 32_000_000;
-    const data = new Uint8Array(limit);
+    const limit = 40_000_000;
+    const declared = Number(request.headers.get("content-length"));
+    if (declared > limit)
+      return NextResponse.json(
+        { detail: "GeoTIFF exceeds 40 MB" },
+        { status: 413 },
+      );
+    const data = new Uint8Array(
+      Number.isSafeInteger(declared) && declared > 0 ? declared : limit,
+    );
     const reader = request.body?.getReader();
     if (!reader)
       return NextResponse.json({ detail: "Choose a GeoTIFF" }, { status: 422 });
@@ -206,9 +221,9 @@ async function writeFarmData(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (size + value.length > limit)
+      if (size + value.length > data.byteLength)
         return NextResponse.json(
-          { detail: "GeoTIFF exceeds 32 MB" },
+          { detail: "GeoTIFF exceeds 40 MB" },
           { status: 413 },
         );
       data.set(value, size);
@@ -218,7 +233,7 @@ async function writeFarmData(
       const result = await fetch(`${upstream()}${route.path}`, {
         method: "POST",
         headers: { "Content-Type": "image/tiff", "X-Palm-Boundary": boundary },
-        body: data.buffer.slice(0, size),
+        body: data.subarray(0, size),
         cache: "no-store",
         signal: AbortSignal.timeout(180000),
       });

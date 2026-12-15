@@ -2201,6 +2201,29 @@ img {
   margin-bottom: 16px;
   background: #fff;
 }
+.suggestion-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: start;
+}
+.suggestion-toggle svg:last-child {
+  margin-inline-start: auto;
+}
+.suggestion-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.registration-suggestions select {
+  margin-top: 12px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #dce4d3;
+  width: 100%;
+  font-size: 13px;
+}
 .registration-suggestions > .field-hint {
   margin: 8px 0;
 }

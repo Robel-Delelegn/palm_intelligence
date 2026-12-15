@@ -14,10 +14,15 @@ const output = ts.transpileModule(source, {
     target: ts.ScriptTarget.ES2022,
   },
 }).outputText;
-const { parseCoordinates, squareBoundary, distanceMeters, insideBoundary } =
-  await import(
-    `data:text/javascript;base64,${Buffer.from(output).toString("base64")}`
-  );
+const {
+  visibleSuggestionIds,
+  parseCoordinates,
+  squareBoundary,
+  distanceMeters,
+  insideBoundary,
+} = await import(
+  `data:text/javascript;base64,${Buffer.from(output).toString("base64")}`
+);
 
 test("the supplied DMS location and decimal input map to longitude, latitude without swapping axes", () => {
   const expected = [54 + 6 / 60 + 28.2 / 3600, 23 + 4 / 60 + 41.8 / 3600];
@@ -68,4 +73,30 @@ test("crown distance is measured in metres and holes are excluded from a farm", 
   outer.coordinates.push(inner.coordinates[0]);
   assert.equal(insideBoundary(center, outer), false);
   assert.equal(insideBoundary([54, 23.003], outer), true);
+});
+
+test("bulk review includes only rendered palm centers inside the viewport", () => {
+  const suggestions = [
+    { suggestion_id: "in", longitude: 10, latitude: 10 },
+    { suggestion_id: "hidden", longitude: 30, latitude: 40 },
+    { suggestion_id: "edge", longitude: -1, latitude: 50 },
+    { suggestion_id: "off", longitude: 30, latitude: 100 },
+  ];
+  const project = ([x, y]) => ({ x, y });
+  assert.deepEqual(
+    [
+      ...visibleSuggestionIds(
+        ["in", "in", "edge", "off", "stale"],
+        suggestions,
+        project,
+        100,
+        100,
+      ),
+    ],
+    ["in"],
+  );
+  assert.equal(
+    visibleSuggestionIds([], suggestions, project, 100, 100).size,
+    0,
+  );
 });

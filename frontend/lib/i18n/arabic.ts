@@ -4,6 +4,103 @@
 export const arabic: Record<string, string> = {
   Notifications: "الإشعارات",
   "Notifications, {count} unread": "الإشعارات، {count} غير مقروءة",
+  "1 palm marked": "تم تحديد نخلة واحدة",
+  "{count} palms marked": "عدد النخيل المحدد {count}",
+  // Assisted palm registration
+  "Waiting for the image to load. You can dismiss suggestions and mark palms manually.":
+    "جارٍ تحميل الصورة. يمكنك تجاهل الاقتراحات وتحديد النخيل يدوياً.",
+  "Select a suggestion to check its radius, accept it or reject it.":
+    "اختر نخلة مقترحة للتحقق من نصف قطر تاجها وقبولها أو رفضها.",
+  "Review suggestions ({count})": "مراجعة الاقتراحات ({count})",
+  "Find palms from an image": "البحث عن النخيل في صورة",
+  "Checking availability…": "جارٍ التحقق من توفر الخدمة…",
+  "Roboflow isn’t configured. You can still mark palms manually.":
+    "لم يتم إعداد Roboflow بعد. يمكنك تحديد النخيل يدوياً.",
+  "The map must load before you can review suggestions.":
+    "انتظر تحميل الخريطة لمراجعة الاقتراحات.",
+  "Upload a GeoTIFF": "رفع ملف GeoTIFF",
+  "Use the color bands of this imported image.":
+    "استخدم نطاقات الألوان في الصورة المستوردة.",
+  "Choose a georeferenced 8-bit RGB GeoTIFF up to 40 MB.":
+    "اختر صورة GeoTIFF ذات إحداثيات جغرافية وألوان RGB بعمق 8 بت وحجم لا يتجاوز 40 ميغابايت.",
+  "Choose a GeoTIFF of this farm": "اختر صورة GeoTIFF لهذه المزرعة",
+  "I may send this image to Roboflow for palm detection.":
+    "لديّ إذن بإرسال هذه الصورة إلى Roboflow لتحديد مواقع النخيل.",
+  "Finding palms…": "جارٍ البحث عن النخيل…",
+  "Find palm suggestions": "اقتراح مواقع النخيل",
+  "{count} suggestions to review · {coverage}% of farm covered · model {model}":
+    "{count} اقتراح للمراجعة · تغطية المزرعة {coverage}٪ · النموذج {model}",
+  "Check uncovered land manually.": "تحقق يدوياً من المناطق خارج نطاق الصورة.",
+  "Image visibility": "وضوح الصورة",
+  "Zoom in to check each crown before accepting it.":
+    "كبّر الصورة للتحقق من تاج كل نخلة قبل قبولها.",
+  "Accept all visible": "قبول كل ما يظهر على الخريطة",
+  "Dismiss remaining": "تجاهل الباقي",
+  "Suggestion {number}": "اقتراح {number}",
+  "Clear image": "إزالة الصورة",
+  "Image overlay · check suggestions against this image":
+    "طبقة الصورة · تحقق من الاقتراحات بمقارنتها بهذه الصورة",
+  "Suggested palm": "نخلة مقترحة",
+  "model confidence": "ثقة النموذج",
+  "Accept palm": "قبول النخلة",
+  Reject: "رفض",
+  "The reference map could not load. You can still review your image.":
+    "تعذّر تحميل الخريطة المرجعية. لا يزال بإمكانك مراجعة صورتك.",
+  "Detection is unavailable. Try again or mark palms manually.":
+    "خدمة تحديد النخيل غير متاحة. حاول مرة أخرى أو حدّد النخيل يدوياً.",
+  "Choose a GeoTIFF up to 40 MB.":
+    "اختر ملف GeoTIFF بحجم لا يتجاوز 40 ميغابايت.",
+  "Palm suggestions could not be generated. Try again.":
+    "تعذّر اقتراح مواقع النخيل. حاول مرة أخرى.",
+  "Bring the suggestions into view and wait for the image to load.":
+    "حرّك الخريطة لإظهار الاقتراحات وانتظر تحميل الصورة.",
+  "Choose a permitted, georeferenced RGB GeoTIFF first.":
+    "اختر أولاً صورة GeoTIFF ملوّنة ذات إحداثيات جغرافية ومصرّح باستخدامها.",
+  "Confirm you may send this image to the hosted detector.":
+    "أكّد أن لديك إذناً بإرسال هذه الصورة إلى خدمة تحديد النخيل.",
+  "A farm can contain up to 10,000 palms. Review the remaining suggestions.":
+    "الحد الأقصى للمزرعة 10,000 نخلة. راجع الاقتراحات المتبقية.",
+  "These suggestions overlap existing palms or the farm is full.":
+    "هذه الاقتراحات تتداخل مع نخيل محدد مسبقاً أو بلغت المزرعة الحد الأقصى.",
+  "Accept, reject, or dismiss the remaining suggestions before saving.":
+    "اقبل الاقتراحات المتبقية أو ارفضها أو تجاهلها قبل الحفظ.",
+  "The file is not a readable GeoTIFF": "تعذّرت قراءة الملف بصيغة GeoTIFF",
+  "Upload a georeferenced GeoTIFF with a valid CRS":
+    "ارفع ملف GeoTIFF بنظام إحداثيات جغرافية صالح",
+  "The GeoTIFF must have 8-bit RGB in bands 1, 2 and 3":
+    "يجب أن تحتوي النطاقات الثلاثة الأولى على ألوان RGB بعمق 8 بت",
+  "GeoTIFF bands 1, 2 and 3 are not marked as RGB":
+    "النطاقات الثلاثة الأولى غير معرّفة كألوان RGB",
+  "The image does not overlap the selected farm area":
+    "الصورة لا تتقاطع مع منطقة المزرعة المحددة",
+  "Image exceeds 40 megapixels; split it into farm-sized images":
+    "تتجاوز الصورة 40 ميغابكسل. قسّمها إلى صور أصغر.",
+  "Image coordinates cannot be transformed to WGS84":
+    "تعذّر تحويل إحداثيات الصورة إلى WGS84",
+  "Farm area needs too many detector tiles; split the image":
+    "مساحة الصورة كبيرة جداً للكشف عن النخيل. قسّمها إلى صور أصغر.",
+  "Farm area needs too many review tiles; split the image":
+    "مساحة الصورة كبيرة جداً للمراجعة. قسّمها إلى صور أصغر.",
+  "No usable RGB pixels inside this farm":
+    "لا توجد بيانات ألوان صالحة داخل المزرعة",
+  "The source file has changed or is missing; import a new acquisition":
+    "تغيّر الملف الأصلي أو فُقد. استورد صورة جديدة.",
+  "This acquisition has not been imported": "لم يتم استيراد هذه الصورة",
+  "Choose a multispectral image with mapped red, green and blue bands":
+    "اختر صورة متعددة الأطياف بنطاقات محددة للأحمر والأخضر والأزرق",
+  "Finish or cancel the current circle before saving.":
+    "أكمل الدائرة الحالية أو ألغها قبل الحفظ.",
+  "Mark the palm inside your chosen farm area.":
+    "حدّد النخلة داخل منطقة المزرعة المختارة.",
+  "Choose a palm inside the outlined farm area.":
+    "اختر نخلة داخل حدود المزرعة.",
+  "Choose a crown radius between 0.5 and 20 metres. Zoom in to mark the edge accurately.":
+    "اختر نصف قطر بين 0.5 و20 متراً. كبّر الخريطة لتحديد الحافة بدقة.",
+  "There is already a palm at this center. Select its marker to adjust the radius.":
+    "توجد نخلة هنا بالفعل. اختر علامتها لتعديل نصف القطر.",
+  "A farm can contain up to 10,000 marked palms.":
+    "يمكن تحديد 10,000 نخلة كحد أقصى في المزرعة.",
+
   // Language
   "Switch language to {language}": "تغيير اللغة إلى {language}",
 

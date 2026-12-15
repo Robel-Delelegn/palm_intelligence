@@ -9,6 +9,7 @@ import {
 } from "react";
 import maplibregl, {
   type GeoJSONSource,
+  type ImageSource,
   type Map as LibreMap,
   type Marker,
 } from "maplibre-gl";
@@ -20,11 +21,15 @@ import type {
   PalmSuggestion,
   PalmSuggestionResult,
 } from "@/lib/api/client";
-import type { Coordinate } from "@/lib/maps/registration-geometry";
+import {
+  visibleSuggestionIds,
+  type Coordinate,
+} from "@/lib/maps/registration-geometry";
 import { farmBounds } from "@/lib/maps/geometry";
 import { useT } from "@/lib/i18n/language";
 
 export interface RegistrationMapHandle {
+  visibleSuggestions: () => Set<string>;
   fit: () => void;
   zoom: (delta: number) => void;
   center: () => Coordinate | null;
@@ -42,6 +47,8 @@ interface Props {
   selectedId: string | null;
   drawing: boolean;
   pending: { center: Coordinate; radius: number } | null;
+  onMapReady: (value: boolean) => void;
+  onReviewReady: (value: boolean) => void;
   onPoint: (point: Coordinate) => void;
   onMove: (point: Coordinate) => void;
   onSelect: (id: string) => void;
@@ -76,6 +83,28 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
       center: () => {
         const point = map.current?.getCenter();
         return point ? [point.lng, point.lat] : null;
+      },
+      visibleSuggestions: () => {
+        const instance = map.current;
+        if (
+          !instance ||
+          !ready ||
+          failed ||
+          instance.isMoving() ||
+          !instance.getLayer("suggestion-markers") ||
+          !instance.isSourceLoaded("suggestion-points")
+        )
+          return new Set<string>();
+        const canvas = instance.getCanvas();
+        return visibleSuggestionIds(
+          instance
+            .queryRenderedFeatures({ layers: ["suggestion-markers"] })
+            .map((f) => f.properties?.id),
+          latest.current.suggestions,
+          (point) => instance.project(point),
+          canvas.clientWidth,
+          canvas.clientHeight,
+        );
       },
       locate: (point) =>
         map.current?.easeTo({ center: point, zoom: 20, duration: 400 }),
@@ -291,6 +320,8 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
       // Style layers are usable before reference imagery finishes loading.
       instance.on("style.load", () => setReady(true));
       if (instance.getSource("boundary")) setReady(true);
+      instance.on("webglcontextlost", () => setFailed(true));
+      instance.on("webglcontextrestored", () => setFailed(false));
       instance.on("error", (e) => {
         if (
           ("sourceId" in e && e.sourceId === "imagery") ||
@@ -299,6 +330,10 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
           setImageryFailed(true);
       });
       instance.on("click", (e) => {
+        if (latest.current.step === "area" || latest.current.pending) {
+          latest.current.onPoint([e.lngLat.lng, e.lngLat.lat]);
+          return;
+        }
         const layers = ["suggestion-markers", "palm-markers"].filter((id) =>
           instance.getLayer(id),
         );
@@ -370,8 +405,13 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
 
     useEffect(() => {
       if (!ready || !map.current) return;
+      props.onMapReady(!failed);
       map.current.getCanvas().style.cursor =
         props.drawing || props.step === "area" ? "crosshair" : "grab";
+    }, [ready, failed, props.drawing, props.step, props.onMapReady]);
+
+    useEffect(() => {
+      if (!ready || !map.current) return;
       const data: FeatureCollection = {
         type: "FeatureCollection",
         features: props.palms.flatMap((p) =>
@@ -402,6 +442,8 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
     useEffect(() => {
       if (!ready || !map.current) return;
       const instance = map.current;
+      props.onReviewReady(false);
+      if (failed) return;
       for (let index = 0; index < reviewTileCount.current; index++) {
         const id = `uploaded-review-${index}`;
         if (instance.getLayer(id)) instance.removeLayer(id);
@@ -447,8 +489,30 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
           );
         });
         reviewTileCount.current = props.imagePreview.review_tiles.length;
+        const sources = [
+          "uploaded-preview",
+          ...props.imagePreview.review_tiles.map(
+            (_, i) => "uploaded-review-" + i,
+          ),
+        ];
+        const checkImages = () => {
+          if (
+            sources.every(
+              (id) =>
+                instance.isSourceLoaded(id) &&
+                instance.getSource<ImageSource>(id)?.image,
+            )
+          ) {
+            props.onReviewReady(true);
+            instance.off("render", checkImages);
+          }
+        };
+        instance.on("render", checkImages);
+        return () => {
+          instance.off("render", checkImages);
+        };
       }
-    }, [ready, props.imagePreview, props.step]);
+    }, [ready, failed, props.imagePreview, props.step, props.onReviewReady]);
 
     useEffect(() => {
       if (!ready || !map.current) return;
@@ -531,7 +595,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
                 )
               : t(
                   props.imagePreview
-                    ? "The reference map could not load. You can review the uploaded image, but cannot check its alignment here."
+                    ? "The reference map could not load. You can still review your image."
                     : "Satellite imagery could not load. Check your connection before marking palms.",
                 )}
           </div>

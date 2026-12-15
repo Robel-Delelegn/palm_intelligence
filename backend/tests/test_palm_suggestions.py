@@ -173,7 +173,7 @@ def test_large_preview_keeps_native_resolution_review_windows():
             crs="EPSG:4326",
             transform=from_origin(53.75, 23.101, 0.0000005, 0.0000005),
         ) as raster:
-            raster.write(np.zeros((3, height, width), dtype=np.uint8))
+            raster.write(np.full((3, height, width), 120, dtype=np.uint8))
         image = memory.read()
 
     class EmptyDetector:
@@ -226,3 +226,119 @@ def test_hosted_adapter_keeps_key_in_header_and_reads_prediction(monkeypatch):
     assert captured["url"] == "https://serverless.roboflow.com/date-palm-crown/4"
     assert captured["headers"]["Authorization"] == "Bearer test-secret"
     assert captured["content"] == base64.b64encode(b"jpeg")
+
+
+def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
+    service, database_url, farm_document, tmp_path
+):
+    import rasterio
+    from sqlalchemy.orm import Session
+
+    from app.modules.satellite_processing.adapters.geotiff import inspect_acquisition
+    from app.modules.satellite_processing.schemas.records import AcquisitionManifest
+
+    path = tmp_path / "scene.tif"
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=350,
+        height=350,
+        count=8,
+        dtype="uint16",
+        crs="EPSG:4326",
+        transform=from_origin(53.749, 23.102, 0.00001, 0.00001),
+    ) as dataset:
+        for index, value in enumerate([0, 400, 1600, 0, 6400, 0, 10000, 0], start=1):
+            dataset.write(np.full((350, 350), value, dtype=np.uint16), index)
+    manifest = AcquisitionManifest(
+        name="Farm scene",
+        provider="test",
+        sensor="test",
+        acquired_at="2026-01-01T00:00:00Z",
+        processing_level="surface_reflectance",
+        native_resolution_m=1,
+        calibration_reference="test",
+        raster_path=path.name,
+        bands={
+            name: dict(index=index, scale=0.0001, offset=0)
+            for name, index in [("red", 5), ("green", 3), ("blue", 2), ("nir", 7)]
+        },
+    )
+    record, source = inspect_acquisition(manifest, tmp_path)
+
+    class ColorDetector(FakeDetector):
+        def detect(self, jpeg):
+            image = Image.open(io.BytesIO(jpeg))
+            assert 100 <= image.width <= 102 and 100 <= image.height <= 102
+            np.testing.assert_allclose(image.getpixel((50, 50)), [204, 102, 51], atol=3)
+            return super().detect(jpeg)
+
+    app = create_app(Settings(database_url))
+    with TestClient(app) as client:
+        app.state.analysis_service.initialize()
+        endpoint = "/v1/farms/palm-suggestions"
+        assert client.get(endpoint).json() == {"configured": False, "images": []}
+        with Session(app.state.engine) as session:
+            app.state.analysis_service.satellite.save_acquisition(session, record, str(source))
+            session.commit()
+        app.state.palm_detector = ColorDetector()
+        assert client.get(endpoint).json() == {
+            "configured": True,
+            "images": [{"acquisition_id": str(record.acquisition_id), "name": record.name}],
+        }
+        boundary = farm_document["farm"]["boundary"]
+        url = f"{endpoint}/{record.acquisition_id}"
+        response = client.post(url, json=boundary)
+        assert response.status_code == 200, response.text
+        (palm,) = response.json()["suggestions"]
+        assert abs(palm["longitude"] - 53.7505) < 0.00002
+        assert abs(palm["latitude"] - 23.1005) < 0.00002
+        assert client.get("/v1/farms").json() == []
+        source.write_bytes(b"changed")
+        assert client.post(url, json=boundary).status_code == 422
+
+
+def test_farm_scale_rgb_upload_and_no_pixels_outside_farm():
+    side = 3334
+    with MemoryFile() as memory:
+        with memory.open(
+            driver="GTiff",
+            width=side,
+            height=side,
+            count=3,
+            dtype="uint8",
+            crs="EPSG:4326",
+            transform=from_origin(53.75, 23.101, 0.000003, 0.0000027),
+        ) as raster:
+            raster.write(np.full((3, side, side), 150, dtype=np.uint8))
+        data = memory.read()
+    assert len(data) > 32_000_000
+    boundary = Boundary(
+        coordinates=[
+            [
+                [53.75025, 23.101],
+                [53.761, 23.101],
+                [53.761, 23.091],
+                [53.75025, 23.091],
+                [53.75025, 23.101],
+            ]
+        ]
+    )
+
+    class MaskDetector:
+        model_id = "mask/1"
+
+        def __init__(self):
+            self.edges = []
+
+        def detect(self, jpeg):
+            image = Image.open(io.BytesIO(jpeg))
+            self.edges.append(image.getpixel((0, 100))[0])
+            assert image.getpixel((320, 320))[0] > 140
+            return []
+
+    detector = MaskDetector()
+    result = suggest_palms(data, boundary, detector)
+    assert result.tile_count == 36
+    assert detector.edges.count(0) == 6

@@ -2,13 +2,15 @@
 
 **Know which palms need attention. Keep every investigation connected to the tree.**
 
+**[Open the live demo](https://robel-delelegn.github.io/palm_intelligence/)** · **[Watch the explainer on YouTube](https://youtu.be/uhL-lU34weM)**
+
 PALM is a web app for date-palm farmers in Al Dhafra, Abu Dhabi. It brings farm mapping, image measurements, inspection priorities and AI-assisted investigation into one workspace. Farmers can move from a marked palm on the map to its photos, observations, conversation and next action without rebuilding the context each time.
 
-**[▶ Watch PALM in action (1:22 · 720p)](https://raw.githubusercontent.com/Robel-Delelegn/palm_intelligence/main/docs/PALM-launch-720p.mp4)** · [Video file on GitHub](docs/PALM-launch-720p.mp4)
+The demo opens on 43 mapped palms in Al Dhafra. Select a palm to explore its measurements, or choose **Register farm** to map your own.
 
-[![PALM Intelligence launch video showing farm registration, palm screening and a field investigation](docs/images/palm-launch.jpg)](https://raw.githubusercontent.com/Robel-Delelegn/palm_intelligence/main/docs/PALM-launch-720p.mp4)
+[![Watch the PALM Intelligence explainer on YouTube](docs/images/palm-launch.jpg)](https://youtu.be/uhL-lU34weM)
 
-[How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)
+[How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Launch video (MP4)](docs/PALM-launch-720p.mp4) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)
 
 ## How it works
 
@@ -64,7 +66,7 @@ The connected mapping, analysis, screening, investigation and farmer-interaction
 
 - **Current map-based calculations use RGB channel substitutions.** Values labelled NDVI, NDRE and other indices in this mode are experimental proxies, not true infrared measurements or proof of disease, pests or water stress.
 - **A multispectral import path exists** for calibrated imagery and metadata. Validation using suitable real imagery, source-matched screening thresholds and field observations remains to be done. See [measurement methodology](docs/measurements.md).
-- **Deployment remains a development setup.** Authentication, farm access controls and production hosting are still needed before shared production use. Reviewed agricultural knowledge retrieval and durable background review jobs are also future work.
+- **The public demo runs on GitHub Pages and Cloudflare Workers.** Each visitor gets a separate workspace. Demo changes expire 24 hours after the last edit.
 
 ## Run locally
 

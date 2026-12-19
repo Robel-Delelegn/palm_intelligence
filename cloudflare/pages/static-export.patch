@@ -1,0 +1,428 @@
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -5843,7 +5843,7 @@
+    which sit smaller than Latin at the same pixel size, without touching any layout rule. */
+ @font-face {
+   font-family: "PALM Arabic";
+-  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2")
++  src: url("../public/fonts/arabic/ibm-plex-sans-arabic-arabic-400-normal.woff2")
+     format("woff2");
+   font-weight: 400;
+   font-display: swap;
+@@ -5854,7 +5854,7 @@
+ }
+ @font-face {
+   font-family: "PALM Arabic";
+-  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-500-normal.woff2")
++  src: url("../public/fonts/arabic/ibm-plex-sans-arabic-arabic-500-normal.woff2")
+     format("woff2");
+   font-weight: 500;
+   font-display: swap;
+@@ -5865,7 +5865,7 @@
+ }
+ @font-face {
+   font-family: "PALM Arabic";
+-  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-600-normal.woff2")
++  src: url("../public/fonts/arabic/ibm-plex-sans-arabic-arabic-600-normal.woff2")
+     format("woff2");
+   font-weight: 600;
+   font-display: swap;
+@@ -5876,7 +5876,7 @@
+ }
+ @font-face {
+   font-family: "PALM Arabic";
+-  src: url("/fonts/arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2")
++  src: url("../public/fonts/arabic/ibm-plex-sans-arabic-arabic-700-normal.woff2")
+     format("woff2");
+   font-weight: 700 800;
+   font-display: swap;
+@@ -5888,7 +5888,7 @@
+ /* The editorial accent: a classic Naskh, as the English design pairs a serif italic. */
+ @font-face {
+   font-family: "PALM Arabic Display";
+-  src: url("/fonts/arabic/noto-naskh-arabic-arabic-wght-normal.woff2")
++  src: url("../public/fonts/arabic/noto-naskh-arabic-arabic-wght-normal.woff2")
+     format("woff2");
+   font-weight: 400 700;
+   font-display: swap;
+@@ -5966,3 +5966,16 @@
+ [dir="rtl"] .leaflet-container {
+   direction: ltr;
+ }
++.demo-info {
++  margin: 0 0 14px;
++  border-inline-start: 3px solid #82a56c;
++  padding: 9px 12px;
++  background: #eff5e9;
++  color: #224337;
++  font-size: .875rem;
++  line-height: 1.5;
++}
++@media (max-width:760px) {
++  .workspace-footer {flex-wrap:wrap;gap:10px;height:auto;}
++  .workspace-footer span {width:100%;font-size:.78rem;}
++}
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,22 +1,18 @@
+ import type { Metadata, Viewport } from "next";
+-import { cookies } from "next/headers";
++
+ import "@fontsource-variable/manrope";
+ import "@fontsource-variable/newsreader";
+ import "maplibre-gl/dist/maplibre-gl.css";
+ import "leaflet/dist/leaflet.css";
+ import "./globals.css";
+ import { LanguageProvider } from "@/lib/i18n/language";
+-import {
+-  LANGUAGE_COOKIE,
+-  directionOf,
+-  resolveLanguage,
+-} from "@/lib/i18n/languages";
++import { directionOf } from "@/lib/i18n/languages";
+
+ export const metadata: Metadata = {
+   title: "PALM — Your farm, in focus",
+   description:
+     "A clear view of your farm. Explore palm locations and individual tree records with PALM Intelligence.",
+-  icons: { icon: "/icon.svg" },
++  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/icon.svg` },
+ };
+
+ export const viewport: Viewport = {
+@@ -28,9 +24,7 @@
+ export default async function RootLayout({
+   children,
+ }: Readonly<{ children: React.ReactNode }>) {
+-  // Render the saved language on the server, so Arabic never flashes as English.
+-  const saved = (await cookies()).get(LANGUAGE_COOKIE)?.value;
+-  const language = resolveLanguage(saved);
++  const language = "en";
+   return (
+     <html lang={language} dir={directionOf(language)}>
+       <body>
+--- a/features/farms/farm-map.tsx
++++ b/features/farms/farm-map.tsx
+@@ -16,8 +16,6 @@
+ import {
+   crownFeatures,
+   farmBounds,
+-  PROVIDED_FARM_ID,
+-  PROVIDED_FARM_CENTER,
+ } from "@/lib/maps/geometry";
+ import { CompatibilityFarmMap } from "./compatibility-farm-map";
+ import { activeLanguage, translate, useT } from "@/lib/i18n/language";
+@@ -378,21 +376,6 @@
+         .addTo(instance);
+       markers.current.set(palm.palm_id, { marker, element: button });
+     }
+-    if (farm.farm_id === PROVIDED_FARM_ID) {
+-      const pin = document.createElement("div");
+-      pin.className = "farm-center-pin";
+-      pin.setAttribute(
+-        "aria-label",
+-        "User-provided farm location: 23.078278 north, 54.107833 east",
+-      );
+-      pin.innerHTML =
+-        '<span class="farm-center-dot"></span><span class="farm-center-label">Farm location</span>';
+-      new maplibregl.Marker({ element: pin })
+-        .setLngLat(PROVIDED_FARM_CENTER)
+-        .addTo(instance);
+-      pin.setAttribute("role", "img");
+-      pin.tabIndex = -1;
+-    }
+     let narrow = container.current.clientWidth < 500;
+     const observer = new ResizeObserver(() => {
+       instance.resize();
+--- a/features/farms/farm-workspace.tsx
++++ b/features/farms/farm-workspace.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+
++import { demoRequest } from "@/lib/api/demo";
+ import dynamic from "next/dynamic";
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import {
+@@ -88,7 +89,7 @@
+   const [selectedId, setSelectedId] = useState<string | null>(null);
+   const [view, setView] = useState<MapView>("satellite");
+   const [showCrowns, setShowCrowns] = useState(true);
+-  const [showLabels, setShowLabels] = useState(true);
++  const [showLabels, setShowLabels] = useState(false);
+   const [layersOpen, setLayersOpen] = useState(false);
+   const [mobilePanel, setMobilePanel] = useState(false);
+   const [helpOpen, setHelpOpen] = useState(false);
+@@ -181,18 +182,13 @@
+           setFarmId("");
+         } else
+           setFarmId((current) => {
+-            let remembered = "";
+-            try {
+-              remembered =
+-                new URLSearchParams(window.location.search).get("farm") ||
+-                localStorage.getItem("palm.active-farm") ||
+-                "";
+-            } catch {
+-              /* Storage can be disabled. */
+-            }
++            // A direct farm link and an in-progress selection take precedence
++            // over the pinned Al Dhafra map at the public home address.
++            const linked = new URLSearchParams(window.location.search).get("farm");
+             return (
+               registered.find((item) => item.farm_id === current) ||
+-              registered.find((item) => item.farm_id === remembered) ||
++              registered.find((item) => item.farm_id === linked) ||
++              registered.find((item) => item.farm_id === PROVIDED_FARM_ID) ||
+               registered[0]
+             ).farm_id;
+           });
+@@ -205,11 +201,6 @@
+
+   useEffect(() => {
+     if (!farmId || !farms.length) return;
+-    try {
+-      localStorage.setItem("palm.active-farm", farmId);
+-    } catch {
+-      /* Records use the database, not browser storage. */
+-    }
+     const controller = new AbortController();
+     setStatus("loading");
+     setData(null);
+@@ -298,7 +289,7 @@
+         {t("Skip to farm workspace")}
+       </a>
+       <nav className="side-rail" aria-label={t("Workspace navigation")}>
+-        <a className="brand-symbol" href="/" aria-label={t("PALM home")}>
++        <a className="brand-symbol" href="./" aria-label={t("PALM home")}>
+           <PalmMark />
+         </a>
+         <div className="rail-main">
+@@ -352,12 +343,12 @@
+       </nav>
+       <div className="main-shell">
+         <header className="topbar">
+-          <a className="wordmark" href="/">
++          <a className="wordmark" href="./">
+             {t("PALM")}
+             <span>{t("INTELLIGENCE")}</span>
+           </a>
+           <div className="topbar-breadcrumb">
+-            <span>{t("Workspace")}</span>
++            <span>{t("Interactive demo")}</span>
+             <span className="breadcrumb-slash">/</span>
+             <strong>
+               {section === "map" ? t("Farm explorer") : t("Palm care")}
+@@ -366,9 +357,9 @@
+           <div className="topbar-actions">
+             <LanguageToggle />
+             <NotificationCenter farmId={farmId} care={care} onOpen={openCase} />
+-            {farm?.is_synthetic && (
++            {farm && (
+               <button className="demo-pill" onClick={() => setHelpOpen(true)}>
+-                <FlaskConical size={14} /> {t("Demo layout")}
++                <FlaskConical size={14} /> {t("Demo")}
+               </button>
+             )}
+             <button
+@@ -814,12 +805,28 @@
+           <footer className="workspace-footer">
+             <span>
+               <FlaskConical size={13} />
+-              {farm?.farm_id === PROVIDED_FARM_ID
+-                ? t("Farm center supplied · boundary & palms are demo records")
+-                : farm?.is_synthetic
+-                  ? t("Demonstration workspace · synthetic records")
+-                  : t("Farmer workspace")}
++              {t("Demo · 24-hour workspace")}
+             </span>
++            <button
++              className="text-button"
++              onClick={async () => {
++                if (
++                  confirm(t("Clear this demo workspace and reset your changes?"))
++                ) {
++                  const reset=await demoRequest("/api/session",{method:"DELETE"}).catch(()=>null);
++                  if (!reset?.ok) {
++                    alert(t("Could not reset the demo. Please try again."));
++                    return;
++                  }
++                  for (const key of Object.keys(sessionStorage)) {
++                    if (key.startsWith("palm.")) sessionStorage.removeItem(key);
++                  }
++                  location.assign("./");
++                }
++              }}
++            >
++              {t("Reset demo")}
++            </button>
+             <button className="text-button" onClick={() => setHelpOpen(true)}>
+               {t("About this view")}
+               <HelpCircle size={13} />
+@@ -851,6 +858,8 @@
+               ...current.filter((item) => item.farm_id !== saved.farm_id),
+               saved,
+             ]);
++            setSection("map");
++            setShowCrowns(true);
+             setFarmId(saved.farm_id);
+             setNotice(
+               t(
+@@ -887,7 +896,7 @@
+           </h2>
+           <p>
+             {t(
+-              "Explore the farm boundary and the permanent record of every mapped palm.",
++              "Select a marked palm and open Palm care. This demo uses sample trees and RGB map imagery. Cloudflare saves your changes for 24 hours after the last edit. OpenAI processes submitted notes, photos and recordings.",
+             )}
+           </p>
+           <div className="guide-item">
+--- a/features/investigations/case-detail.tsx
++++ b/features/investigations/case-detail.tsx
+@@ -224,6 +224,11 @@
+           <ArrowUpRight size={14} />
+         </button>
+       </div>
++      <p className="demo-info">
++        {t(
++          "OpenAI processes notes, photos and voice. Leave out personal details.",
++        )}
++      </p>
+       <header className="case-header">
+         <div>
+           <span className="eyebrow">{t("INVESTIGATION")}</span>
+--- a/components/input/voice-input.tsx
++++ b/components/input/voice-input.tsx
+@@ -6,7 +6,7 @@
+ import { useT } from "@/lib/i18n/language";
+
+ const MAX_BYTES = 8 * 1024 * 1024;
+-const MAX_SECONDS = 90;
++const MAX_SECONDS = 60;
+ type Phase = "idle" | "permission" | "recording" | "transcribing";
+
+ export function VoiceInput({
+@@ -268,7 +268,7 @@
+         {phase === "recording" && (
+           <span className="voice-time">
+             {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} /
+-            1:30
++            1:00
+           </span>
+         )}
+         {retry && phase === "idle" && (
+--- a/lib/api/care.ts
++++ b/lib/api/care.ts
+@@ -1,3 +1,4 @@
++import { demoRequest as fetch, demoMedia } from "./demo";
+ import type { components } from "@/types/api.generated";
+ import { activeLocale } from "@/lib/i18n/translate";
+ type Schema = components["schemas"];
+@@ -70,8 +71,7 @@
+     after = page[page.length - 1].sequence;
+   }
+ }
+-export const mediaUrl = (farmId: string, mediaId: string) =>
+-  `/api/care/${farmId}/media/${mediaId}`;
++export const mediaUrl = (farmId: string, mediaId: string) => demoMedia(mediaId);
+ export const stateLabel: Record<Case["state"], string> = {
+   opened: "Case opened",
+   evaluating: "Reviewing evidence",
+--- a/lib/api/client.ts
++++ b/lib/api/client.ts
+@@ -1,3 +1,4 @@
++import { demoRequest as fetch, demoMedia } from "./demo";
+ import type { components } from "@/types/api.generated";
+
+ export type Farm = components["schemas"]["FarmRecord"];
+@@ -273,8 +274,7 @@
+     signal,
+   );
+
+-export const mediaUrl = (farmId: string, mediaId: string) =>
+-  `/api/farms/${farmId}/media/${mediaId}`;
++export const mediaUrl = (farmId: string, mediaId: string) => demoMedia(mediaId);
+
+ async function caseAction(
+   farmId: string,
+--- a/lib/i18n/arabic.ts
++++ b/lib/i18n/arabic.ts
+@@ -2,10 +2,18 @@
+  * Missing keys fall back to English. Brand names, index names (NDVI, NIR…),
+  * units and coordinates are intentionally left untranslated. */
+ export const arabic: Record<string, string> = {
++  "Could not reset the demo. Please try again.": "تعذر مسح التجربة. حاول مرة أخرى.",
+   Notifications: "الإشعارات",
+   "Notifications, {count} unread": "الإشعارات، {count} غير مقروءة",
+   "1 palm marked": "تم تحديد نخلة واحدة",
+   "{count} palms marked": "عدد النخيل المحدد {count}",
++  "Interactive demo":"تجربة تفاعلية",
++  "Demo \u00b7 24-hour workspace": "تجربة · مساحة عمل لمدة ٢٤ ساعة",
++  "Reset demo":"إعادة ضبط التجربة",
++  "Clear this demo workspace and reset your changes?": "هل تريد مسح مساحة العمل التجريبية وإعادة ضبط التغييرات؟",
++  "OpenAI processes notes, photos and voice. Leave out personal details.": "تُعالَج الملاحظات والصور والتسجيلات عبر OpenAI. تجنّب المعلومات الشخصية.",
++  "Demo":"تجربة",
++  "Select a marked palm and open Palm care. This demo uses sample trees and RGB map imagery. Cloudflare saves your changes for 24 hours after the last edit. OpenAI processes submitted notes, photos and recordings.": "اختر نخلة وافتح رعاية النخيل. تستخدم التجربة أشجاراً نموذجية وصور خريطة ملوّنة. تُحفظ التغييرات على Cloudflare لمدة ٢٤ ساعة بعد آخر تعديل. تُعالَج الملاحظات والصور والتسجيلات التي ترسلها عبر OpenAI.",
+   // Assisted palm registration
+   "Waiting for the image to load. You can dismiss suggestions and mark palms manually.":
+     "جارٍ تحميل الصورة. يمكنك تجاهل الاقتراحات وتحديد النخيل يدوياً.",
+--- a/lib/i18n/language.tsx
++++ b/lib/i18n/language.tsx
+@@ -44,6 +44,10 @@
+ }) {
+   const [language, setLanguageState] = useState<Language>(initialLanguage);
+   setActiveLanguage(language);
++  useEffect(()=>{
++    const saved = document.cookie.split("; ").find(c => c.startsWith(LANGUAGE_COOKIE+"="))?.split("=")[1]
++    if (saved && isLanguage(saved)) setLanguageState(saved)
++  },[]);
+
+   const setLanguage = useCallback((next: Language) => {
+     if (!isLanguage(next)) return;
+--- a/lib/maps/geometry.ts
++++ b/lib/maps/geometry.ts
+@@ -10,7 +10,7 @@
+ ];
+ export const farmTitle = (farm: Farm) =>
+   farm.farm_id === PROVIDED_FARM_ID
+-    ? "Al Dhafra farm"
++    ? "Al Dhafra · Demo"
+     : farm.farm_id === LIWA_DEMO_ID && farm.is_synthetic
+       ? "Liwa demo farm"
+       : farm.name;
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -1,8 +1,11 @@
+ import type { NextConfig } from "next";
+
+-const nextConfig: NextConfig = {
++const config: NextConfig = {
++  output: "export",
++  basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
+   poweredByHeader: false,
+   devIndicators: false,
++  images: { unoptimized: true },
+ };
+
+-export default nextConfig;
++export default config;
+--- a/package.json
++++ b/package.json
+@@ -3,15 +3,9 @@
+   "version": "0.1.0",
+   "private": true,
+   "scripts": {
+-    "dev": "next dev --hostname 127.0.0.1",
+-    "build": "next build",
+-    "start": "next start --hostname 127.0.0.1",
+-    "typecheck": "tsc --noEmit",
+-    "generate:types": "openapi-typescript ../contracts/http/openapi.json -o types/api.generated.ts",
+-    "test:integration": "node --test tests/api.test.mjs",
+-    "format:check": "prettier --check app components features lib types tests package.json tsconfig.json next.config.ts",
+-    "test:unit": "node --test tests/registration-geometry.test.mjs tests/sent-evidence.test.mjs tests/enter-to-send.test.mjs tests/uuid.test.mjs tests/language.test.mjs",
+-    "test:care": "node --test tests/care-api.test.mjs tests/transcription-api.test.mjs"
++    "build": "next build --webpack",
++    "build:pages": "NEXT_PUBLIC_BASE_PATH=/palm_intelligence next build --webpack && touch out/.nojekyll",
++    "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
+     "@fontsource-variable/manrope": "^5.2.0",

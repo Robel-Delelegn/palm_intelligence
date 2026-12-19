@@ -1,0 +1,19 @@
+{
+  "name": "palm-care-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": {
+    "SITE": "https://robel-delelegn.github.io",
+    "MODEL": "gpt-6-luna",
+    "DETECTOR_MODEL": "gpt-6-luna",
+    "ROBOFLOW_MODEL": "date-palm-crown/4",
+    "DAILY_LIMIT": "100"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "PALM", "class_name": "Palm" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Palm"] }]
+}

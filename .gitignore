@@ -51,3 +51,9 @@ data/local/
 .vscode/
 .agents/
 .codex/
+
+# Cloudflare local state and secrets
+.wrangler/
+.dev.vars*
+
+cloudflare/build-pages.*/

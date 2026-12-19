@@ -49,6 +49,9 @@ import {
 import type { RegistrationMapHandle } from "./registration-map";
 import { useT } from "@/lib/i18n/language";
 
+const publicDemo = process.env.NEXT_PUBLIC_PALM_DEMO === "true";
+const palmLimit = publicDemo ? 300 : 10000;
+
 const RegistrationMap = dynamic(
   () => import("./registration-map").then((m) => m.RegistrationMap),
   { ssr: false },
@@ -177,7 +180,12 @@ export function FarmRegistration({
     if (!assisted || options) return;
     const controller = new AbortController();
     detectionOptions(controller.signal)
-      .then(setOptions)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (!result.roboflow_configured && result.openai_configured)
+          setDetectorProvider("openai");
+        setOptions(result);
+      })
       .catch(() => {
         if (!controller.signal.aborted) {
           setAssisted(false);
@@ -273,8 +281,12 @@ export function FarmRegistration({
       );
       return;
     }
-    if (palms.length >= 10000) {
-      setError("A farm can contain up to 10,000 marked palms.");
+    if (palms.length >= palmLimit) {
+      setError(
+        publicDemo
+          ? "The demo supports up to 300 palms per farm."
+          : "A farm can contain up to 10,000 marked palms.",
+      );
       return;
     }
     sequence.current += 1;
@@ -390,7 +402,7 @@ export function FarmRegistration({
       setSelectedSuggestionId(null);
       setSelectedId(null);
       setPending(null);
-      setDrawing(false);
+      setDrawing(!fresh.length);
       setImagePreview(result.preview);
       setDetectorInfo(result.model_id);
       setCoveragePercent(result.coverage_percent);
@@ -418,7 +430,7 @@ export function FarmRegistration({
     const processed = new Set<string>();
     let limitReached = false;
     for (const item of chosen) {
-      if (next.length >= 10000) {
+      if (next.length >= palmLimit) {
         limitReached = true;
         break;
       }
@@ -462,7 +474,9 @@ export function FarmRegistration({
     }
     if (limitReached)
       setError(
-        "A farm can contain up to 10,000 palms. Review the remaining suggestions.",
+        publicDemo
+          ? "The demo supports up to 300 palms per farm."
+          : "A farm can contain up to 10,000 palms. Review the remaining suggestions.",
       );
     else if (!added.length)
       setError("These suggestions overlap existing palms or the farm is full.");
@@ -904,22 +918,43 @@ export function FarmRegistration({
                             value={detectorProvider}
                             disabled={finding}
                             onChange={(event) => {
+                              if (
+                                suggestions.length &&
+                                !window.confirm(
+                                  t(
+                                    "Discard unreviewed suggestions and switch detectors?",
+                                  ),
+                                )
+                              )
+                                return;
                               resetDetection();
                               setDetectorProvider(
                                 event.target.value as DetectorProvider,
                               );
                             }}
                           >
-                            <option value="roboflow">Roboflow</option>
-                            <option value="openai">
-                              {`OpenAI (${options.openai_model_id})`}
+                            <option
+                              value="roboflow"
+                              disabled={!options.roboflow_configured}
+                            >
+                              Roboflow
+                              {!options.roboflow_configured &&
+                                t(" (unavailable)")}
+                            </option>
+                            <option
+                              value="openai"
+                              disabled={!options.openai_configured}
+                            >
+                              {"OpenAI"}
+                              {!options.openai_configured &&
+                                t(" (unavailable)")}
                             </option>
                           </select>
                         </label>
                         {detectorProvider === "openai" && (
                           <p className="field-hint">
                             {t(
-                              "GPT sends one request per image tile and may take longer or cost more. Start with a small farm image.",
+                              "A scan uses up to four OpenAI requests. Review suggestions before saving.",
                             )}
                           </p>
                         )}
@@ -939,7 +974,7 @@ export function FarmRegistration({
                                 "Roboflow isn’t configured. You can still mark palms manually.",
                               )
                             : t(
-                                "OpenAI isn’t configured. Set OPENAI_API_KEY on the backend.",
+                                "OpenAI is unavailable. You can still mark palms manually.",
                               )}
                         </p>
                       ) : !mapReady && !imagePreview ? (
@@ -987,19 +1022,35 @@ export function FarmRegistration({
                                       "Choose a georeferenced 8-bit RGB GeoTIFF up to 40 MB.",
                                     )}
                                   </p>
-                                  <input
-                                    type="file"
-                                    accept=".tif,.tiff,image/tiff"
-                                    aria-label={t(
-                                      "Choose a GeoTIFF of this farm",
-                                    )}
-                                    onChange={(event) => {
-                                      resetImage();
-                                      setImageFile(
-                                        event.target.files?.[0] ?? null,
-                                      );
-                                    }}
-                                  />
+                                  {imageFile ? (
+                                    <p
+                                      className="field-hint"
+                                      style={{ overflowWrap: "anywhere" }}
+                                    >
+                                      {imageFile.name}{" "}
+                                      <button
+                                        type="button"
+                                        disabled={finding}
+                                        onClick={resetImage}
+                                      >
+                                        {t("Choose another image")}
+                                      </button>
+                                    </p>
+                                  ) : (
+                                    <input
+                                      type="file"
+                                      accept=".tif,.tiff,image/tiff"
+                                      aria-label={t(
+                                        "Choose a GeoTIFF of this farm",
+                                      )}
+                                      onChange={(event) => {
+                                        resetImage();
+                                        setImageFile(
+                                          event.target.files?.[0] ?? null,
+                                        );
+                                      }}
+                                    />
+                                  )}
                                 </>
                               )}
                               <label className="suggestion-consent">
@@ -1039,33 +1090,41 @@ export function FarmRegistration({
                           )}
                           {detectorInfo && (
                             <p className="field-hint" role="status">
-                              {t(
-                                "{count} suggestions to review · {coverage}% of farm covered · model {model}",
-                                {
-                                  count: suggestions.length,
-                                  coverage: coveragePercent ?? 0,
-                                  model: detectorInfo,
-                                },
-                              )}
-                              {!!suggestions.length && !reviewReady && (
-                                <>
-                                  {" "}
-                                  {t(
-                                    "Waiting for the image to load. You can dismiss suggestions and mark palms manually.",
+                              {suggestions.length
+                                ? t(
+                                    "To review: {count} · {coverage}% of farm covered · model {model}",
+                                    {
+                                      count: suggestions.length,
+                                      coverage: coveragePercent ?? 0,
+                                      model: detectorInfo,
+                                    },
+                                  )
+                                : t(
+                                    "No suggestions left to review. Mark any missing palms by hand.",
                                   )}
-                                </>
-                              )}
-                              {(coveragePercent ?? 0) < 99 &&
+                              {!!suggestions.length &&
+                                !reviewReady &&
+                                !selectedSuggestionId && (
+                                  <>
+                                    {" "}
+                                    {t(
+                                      "Waiting for the image to load. You can dismiss suggestions and mark palms manually.",
+                                    )}
+                                  </>
+                                )}
+                              {!!suggestions.length &&
+                                (coveragePercent ?? 0) < 99 &&
                                 ` ${t("Check uncovered land manually.")}`}
                             </p>
                           )}
-                          {detectorInfo && detectorProvider === "openai" && (
-                            <p className="field-hint">
-                              {t(
-                                "GPT suggestions have no confidence score. Review every crown against the image.",
-                              )}
-                            </p>
-                          )}
+                          {!!suggestions.length &&
+                            detectorProvider === "openai" && (
+                              <p className="field-hint">
+                                {t(
+                                  "GPT suggestions have no confidence score. Review every crown against the image.",
+                                )}
+                              </p>
+                            )}
                           {imagePreview && (
                             <div className="preview-opacity-control">
                               <label htmlFor="preview-opacity">
@@ -1083,11 +1142,13 @@ export function FarmRegistration({
                                   setPreviewOpacity(Number(event.target.value))
                                 }
                               />
-                              <p className="field-hint">
-                                {t(
-                                  "Zoom in to check each crown before accepting it.",
-                                )}
-                              </p>
+                              {!!suggestions.length && (
+                                <p className="field-hint">
+                                  {t(
+                                    "Zoom in to check each crown before accepting it.",
+                                  )}
+                                </p>
+                              )}
                             </div>
                           )}
                           {!!suggestions.length && (

@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import time
 
 import httpx
 import numpy as np
@@ -15,11 +16,13 @@ from rasterio.transform import from_origin
 from app.core.config import Settings
 from app.main import create_app
 from app.modules.farm_registration.schemas.records import Boundary
+from app.modules.farm_registration.services import suggestions
 from app.modules.farm_registration.services.suggestions import (
     Detection,
     DetectorUnavailable,
     OpenAIPalmDetector,
     RoboflowPalmDetector,
+    SuggestionError,
     suggest_palms,
 )
 
@@ -139,6 +142,11 @@ def test_overlap_boxes_become_one_palm(farm_document):
         ) as raster:
             raster.write(data)
         image = memory.read()
+
+    limited = OpenAIPalmDetector("test-key", max_tiles=1)
+    limited.detect = lambda _: pytest.fail("Request exceeded the limit before detection")
+    with pytest.raises(SuggestionError, match="request limit"):
+        suggest_palms(image, Boundary.model_validate(farm_document["farm"]["boundary"]), limited)
 
     class DuplicateDetector:
         model_id = "duplicate/1"
@@ -474,3 +482,14 @@ def test_farm_scale_rgb_upload_and_no_pixels_outside_farm():
     result = suggest_palms(data, boundary, detector)
     assert result.tile_count == 36
     assert detector.edges.count(0) == 6
+
+
+def test_slow_detector_fails_without_returning_partial_results(farm_document, monkeypatch):
+    class Slow(FakeDetector):
+        def detect(self, jpeg):
+            time.sleep(0.05)
+            return super().detect(jpeg)
+
+    monkeypatch.setattr(suggestions, "DETECTION_SECONDS", 0.001)
+    with pytest.raises(DetectorUnavailable, match="timed out"):
+        suggest_palms(geotiff(), Boundary.model_validate(farm_document["farm"]["boundary"]), Slow())

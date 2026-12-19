@@ -76,7 +76,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.palm_detector_api_key, settings.palm_detector_model_id
         )
         application.state.openai_palm_detector = OpenAIPalmDetector(
-            settings.openai_api_key, settings.openai_palm_detector_model
+            settings.openai_api_key,
+            settings.openai_palm_detector_model,
+            settings.openai_palm_max_tiles,
         )
         application.state.analysis_service = AnalysisService(
             engine, application.state.registration_service, settings.imagery_directory

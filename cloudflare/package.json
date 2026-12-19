@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "name": "palm-care-api",
+  "scripts": {
+    "dev": "wrangler dev --var SITE:http://127.0.0.1:13222",
+    "check": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "test": "wrangler deploy --dry-run --outdir dist && node test-budget.mjs && node test-detection.mjs",
+    "build:pages": "bash pages/build.sh"
+  },
+  "devDependencies": {
+    "wrangler": "4.83.0",
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "typescript": "^5.9.3",
+    "miniflare": "4.20260415.0"
+  }
+}

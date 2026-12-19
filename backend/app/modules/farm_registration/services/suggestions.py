@@ -4,7 +4,7 @@ import base64
 import io
 import json
 import math
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -31,6 +31,7 @@ MAX_PIXELS = 40_000_000
 TILE_SIZE = 640
 TILE_STEP = 544
 MAX_TILES = 36
+DETECTION_SECONDS = 125
 MAX_REVIEW_TILES = 64
 MIN_CONFIDENCE = 0.45
 GEOD = Geod(ellps="WGS84")
@@ -143,7 +144,10 @@ class RoboflowPalmDetector:
 class OpenAIPalmDetector:
     """Ask a vision model for crown boxes; its output has no calibrated score."""
 
-    def __init__(self, api_key: str, model_id: str = "gpt-6.3-astra"):
+    def __init__(self, api_key: str, model_id: str = "gpt-6.3-astra", max_tiles: int = 4):
+        if not 1 <= max_tiles <= 4:
+            raise ValueError("OPENAI_PALM_MAX_TILES must be between 1 and 4")
+        self.max_tiles = max_tiles
         self.api_key = api_key
         self.model_id = model_id
 
@@ -186,7 +190,7 @@ class OpenAIPalmDetector:
                 json={
                     "model": self.model_id,
                     "store": False,
-                    "max_output_tokens": 10000,
+                    "max_output_tokens": 6000,
                     "input": [
                         {
                             "role": "system",
@@ -214,7 +218,7 @@ class OpenAIPalmDetector:
                                     "type": "input_image",
                                     "image_url": "data:image/jpeg;base64,"
                                     + base64.b64encode(jpeg).decode("ascii"),
-                                    "detail": "original",
+                                    "detail": "high",
                                 },
                             ],
                         },
@@ -501,6 +505,11 @@ def _suggest(
             if tile.any():
                 tiles.append((column, row, width, height, _jpeg(tile)))
 
+    if len(tiles) > getattr(detector, "max_tiles", MAX_TILES):
+        raise SuggestionError(
+            "This area exceeds the detector request limit. Choose a smaller area or image."
+        )
+
     # Review windows never overlap, so the map's opacity stays consistent.
     review_tiles: list[ImageTile] = []
     for row in range(0, height_px, TILE_SIZE):
@@ -537,41 +546,51 @@ def _suggest(
     if not tiles:
         raise SuggestionError("No usable RGB pixels inside this farm")
     candidates: list[PalmSuggestion] = []
-    # Read TIFF windows serially; only hosted calls run concurrently.
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        detections = pool.map(detector.detect, (tile[4] for tile in tiles))
-        for (column, row, width, height, _), boxes in zip(tiles, detections, strict=True):
-            for box in boxes:
-                if not all(
-                    math.isfinite(v) for v in (box.x, box.y, box.width, box.height) if v is not None
-                ):
-                    continue
-                if not (
-                    (box.confidence is None or MIN_CONFIDENCE <= box.confidence <= 1)
-                    and 0 <= box.x < width
-                    and 0 <= box.y < height
-                    and box.width > 0
-                    and box.height > 0
-                ):
-                    continue
-                pixel_column, pixel_row = column + box.x, row + box.y
-                longitude, latitude = _point(transform, projection, pixel_column, pixel_row)
-                if not farm.covers(Point(longitude, latitude)):
-                    continue
-                radius = _radius_m(
-                    transform, projection, pixel_column, pixel_row, box.width, box.height
+    # Leave time for raster processing and response delivery before the proxy's 180 s deadline.
+    pool = ThreadPoolExecutor(max_workers=4)
+    try:
+        futures = [pool.submit(detector.detect, tile[4]) for tile in tiles]
+        finished, pending = wait(futures, timeout=DETECTION_SECONDS, return_when=FIRST_EXCEPTION)
+        for job in finished:
+            job.result()  # Relay provider failures before processing any boxes.
+        if pending:
+            raise DetectorUnavailable(
+                "Detection timed out. Choose a smaller area or mark palms manually."
+            )
+        detections = [job.result() for job in futures]
+    finally:
+        # Queued calls must not keep starting after failure or timeout.
+        pool.shutdown(wait=False, cancel_futures=True)
+    for (column, row, width, height, _), boxes in zip(tiles, detections, strict=True):
+        for box in boxes:
+            if not all(math.isfinite(v) for v in (box.x, box.y, box.width, box.height)):
+                continue
+            if not (
+                (box.confidence is None or MIN_CONFIDENCE <= box.confidence <= 1)
+                and 0 <= box.x < width
+                and 0 <= box.y < height
+                and box.width > 0
+                and box.height > 0
+            ):
+                continue
+            pixel_column, pixel_row = column + box.x, row + box.y
+            longitude, latitude = _point(transform, projection, pixel_column, pixel_row)
+            if not farm.covers(Point(longitude, latitude)):
+                continue
+            radius = _radius_m(
+                transform, projection, pixel_column, pixel_row, box.width, box.height
+            )
+            if not 0.5 <= radius <= 20:
+                continue
+            candidates.append(
+                PalmSuggestion(
+                    suggestion_id=uuid4(),
+                    longitude=longitude,
+                    latitude=latitude,
+                    crown_radius_m=round(radius, 1),
+                    confidence=box.confidence,
                 )
-                if not 0.5 <= radius <= 20:
-                    continue
-                candidates.append(
-                    PalmSuggestion(
-                        suggestion_id=uuid4(),
-                        longitude=longitude,
-                        latitude=latitude,
-                        crown_radius_m=round(radius, 1),
-                        confidence=box.confidence,
-                    )
-                )
+            )
 
     # Spatial index avoids comparing every pair in dense plantations.
     ordered = sorted(candidates, key=lambda item: item.confidence or 0, reverse=True)

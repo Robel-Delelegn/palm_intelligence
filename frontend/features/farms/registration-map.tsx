@@ -495,8 +495,11 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             (_, i) => "uploaded-review-" + i,
           ),
         ];
+        const moving = () => props.onReviewReady(false);
         const checkImages = () => {
           if (
+            !instance.isMoving() &&
+            instance.isSourceLoaded("suggestion-points") &&
             sources.every(
               (id) =>
                 instance.isSourceLoaded(id) &&
@@ -504,11 +507,12 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             )
           ) {
             props.onReviewReady(true);
-            instance.off("render", checkImages);
           }
         };
+        instance.on("movestart", moving);
         instance.on("render", checkImages);
         return () => {
+          instance.off("movestart", moving);
           instance.off("render", checkImages);
         };
       }

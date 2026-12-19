@@ -16,9 +16,26 @@ export const arabic: Record<string, string> = {
   "Checking availability…": "جارٍ التحقق من توفر الخدمة…",
   "Roboflow isn’t configured. You can still mark palms manually.":
     "لم يتم إعداد Roboflow بعد. يمكنك تحديد النخيل يدوياً.",
+  "Discard unreviewed suggestions and switch detectors?":
+    "هل تريد تجاهل الاقتراحات التي لم تراجعها وتغيير النموذج؟",
+  " (unavailable)": " (غير متاح)",
+  "Choose another image": "اختر صورة أخرى",
+  "Choose a north-up RGB GeoTIFF in WGS84, Web Mercator or WGS84 UTM.":
+    "اختر صورة GeoTIFF ملونة متجهة للشمال بنظام WGS84 أو Web Mercator أو WGS84 UTM.",
+  "This image does not cover the selected farm.":
+    "هذه الصورة لا تغطي المزرعة المحددة.",
+  "Choose a smaller RGB GeoTIFF.": "اختر صورة GeoTIFF ملونة أصغر.",
+  "This detector is unavailable. Mark palms manually.":
+    "هذا النموذج غير متاح. حدّد النخيل يدوياً.",
+  "This area exceeds the detector request limit. Choose a smaller area or image.":
+    "تتجاوز المساحة حد الطلبات. اختر مساحة أو صورة أصغر.",
+  "Detection timed out. Choose a smaller area or mark palms manually.":
+    "انتهت مهلة البحث. اختر مساحة أصغر أو حدّد النخيل يدوياً.",
+  "No suggestions left to review. Mark any missing palms by hand.":
+    "لا توجد اقتراحات أخرى للمراجعة. حدّد أي نخيل مفقود يدوياً.",
   "Palm detector": "نموذج تحديد النخيل",
-  "OpenAI isn’t configured. Set OPENAI_API_KEY on the backend.":
-    "لم يتم إعداد OpenAI. أضف OPENAI_API_KEY إلى الخادم.",
+  "OpenAI is unavailable. You can still mark palms manually.":
+    "خدمة OpenAI غير متاحة. يمكنك تحديد النخيل يدوياً.",
   "OpenAI rejected the detector request (HTTP 400). Check the model and image input.":
     "رفض OpenAI طلب تحديد النخيل (HTTP 400). تحقق من النموذج والصورة.",
   "OpenAI rejected the API key (HTTP 401). Check OPENAI_API_KEY on the backend.":
@@ -45,8 +62,8 @@ export const arabic: Record<string, string> = {
     "أعاد OpenAI استجابة غير مكتملة. حاول مرة أخرى.",
   "GPT palm detector returned an invalid or incomplete response":
     "أعاد نظام GPT لتحديد النخيل استجابة غير صالحة أو غير مكتملة.",
-  "GPT sends one request per image tile and may take longer or cost more. Start with a small farm image.":
-    "يرسل GPT طلباً لكل جزء من الصورة وقد يستغرق وقتاً أطول أو يكلف أكثر. ابدأ بصورة مزرعة صغيرة.",
+  "A scan uses up to four OpenAI requests. Review suggestions before saving.":
+    "يستخدم البحث ما يصل إلى أربعة طلبات من OpenAI. راجع الاقتراحات قبل الحفظ.",
   "The map must load before you can review suggestions.":
     "انتظر تحميل الخريطة لمراجعة الاقتراحات.",
   "Upload a GeoTIFF": "رفع ملف GeoTIFF",
@@ -64,7 +81,9 @@ export const arabic: Record<string, string> = {
   "Review visually": "راجع بصرياً",
   "Finding palms…": "جارٍ البحث عن النخيل…",
   "Find palm suggestions": "اقتراح مواقع النخيل",
-  "{count} suggestions to review · {coverage}% of farm covered · model {model}":
+  "The demo supports up to 300 palms per farm.":
+    "يمكن تحديد 300 نخلة لكل مزرعة في النسخة التجريبية.",
+  "To review: {count} · {coverage}% of farm covered · model {model}":
     "{count} اقتراح للمراجعة · تغطية المزرعة {coverage}٪ · النموذج {model}",
   "Check uncovered land manually.": "تحقق يدوياً من المناطق خارج نطاق الصورة.",
   "Image visibility": "وضوح الصورة",

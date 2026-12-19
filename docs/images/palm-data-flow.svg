@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="552" viewBox="0 0 1100 552" role="img" aria-labelledby="title desc">
+<title id="title">How data moves through PALM</title>
+<desc id="desc">Follow the arrows from the map to the farmer. A high priority flag opens a case. Field evidence returns to the investigation.</desc>
+<rect x="0" y="0" width="1100" height="552" rx="22" fill="#f3f7ef" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="28" width="278" height="166" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<rect x="49" y="44" width="44" height="44" rx="12" fill="#e6f3e8" stroke="none" stroke-width="1.5"/>
+<g transform="translate(55 50)"><path d="M2 7 11 3 21 7 30 3V25L21 29 11 25 2 29Z M11 3V25 M21 7V29" stroke="#103b33" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="286" y="73" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="end">01</text>
+<text x="49" y="118" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Register palms</text>
+<text x="49" y="149" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Set the farm boundary.</text>
+<text x="49" y="173" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Detect or mark crowns.</text>
+<rect x="411" y="28" width="278" height="166" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<rect x="430" y="44" width="44" height="44" rx="12" fill="#e6f3e8" stroke="none" stroke-width="1.5"/>
+<g transform="translate(436 50)"><path d="M3 11V3H11 M21 3H29V11 M29 21V29H21 M11 29H3V21 M23 16A7 7 0 1 1 9 16A7 7 0 1 1 23 16Z M15 16H17" stroke="#103b33" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="667" y="73" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="end">02</text>
+<text x="430" y="118" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Sample each crown</text>
+<text x="430" y="149" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Use the saved circle to</text>
+<text x="430" y="173" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">select satellite pixels.</text>
+<rect x="792" y="28" width="278" height="166" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<rect x="811" y="44" width="44" height="44" rx="12" fill="#e6f3e8" stroke="none" stroke-width="1.5"/>
+<g transform="translate(817 50)"><path d="M4 28V19H9V28Z M14 28V10H19V28Z M24 28V3H29V28Z" stroke="#103b33" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1048" y="73" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="end">03</text>
+<text x="811" y="118" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Measure the pixels</text>
+<text x="811" y="149" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Check image quality and</text>
+<text x="811" y="173" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">calculate RGB estimates.</text>
+<rect x="792" y="270" width="278" height="166" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<rect x="811" y="286" width="44" height="44" rx="12" fill="#e6f3e8" stroke="none" stroke-width="1.5"/>
+<g transform="translate(817 292)"><path d="M6 30V4 C12 0 20 8 27 4V19 C19 23 13 15 6 19" stroke="#103b33" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1048" y="315" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="end">04</text>
+<text x="811" y="360" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Screen each palm</text>
+<text x="811" y="391" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Apply the rules and show</text>
+<text x="811" y="415" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">a priority on the map.</text>
+<rect x="411" y="270" width="278" height="166" rx="17" fill="#073b30" stroke="#d3e2d6" stroke-width="1.5"/>
+<rect x="430" y="286" width="44" height="44" rx="12" fill="#def6a4" stroke="none" stroke-width="1.5"/>
+<g transform="translate(436 292)"><path d="M24 14A10 10 0 1 1 4 14A10 10 0 1 1 24 14Z M21 21 30 30 M9 14H12L14 10 16 18 18 14H20" stroke="#103b33" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="667" y="315" font-family="monospace" font-size="18" font-weight="700" fill="#def6a4" text-anchor="end">05</text>
+<text x="430" y="360" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#fff" text-anchor="start">Investigate a flag</text>
+<text x="430" y="391" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#e3f4e8" text-anchor="start">Review the readings and</text>
+<text x="430" y="415" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#e3f4e8" text-anchor="start">evidence in one case.</text>
+<rect x="30" y="270" width="278" height="166" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<rect x="49" y="286" width="44" height="44" rx="12" fill="#e6f3e8" stroke="none" stroke-width="1.5"/>
+<g transform="translate(55 292)"><path d="M4 4H28Q30 4 30 7V21Q30 24 27 24H14L5 30V24Q2 24 2 21V7Q2 4 4 4Z M9 11H23 M9 17H18" stroke="#103b33" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="286" y="315" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="end">06</text>
+<text x="49" y="360" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Palm Care</text>
+<text x="49" y="391" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Reply to questions and</text>
+<text x="49" y="415" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">record the action taken.</text>
+<path d="M314 112H404" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M394 105 L404 112 L394 119" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="359" y="83" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">Palm ID</text><text x="359" y="104" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">+ circle</text>
+<path d="M695 112H785" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M775 105 L785 112 L775 119" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="740" y="83" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">Crown</text><text x="740" y="104" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">pixels</text>
+<path d="M931 200V263" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M938 253 L931 263 L924 253" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="845" y="228" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">Readings</text><text x="845" y="249" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">+ quality</text>
+<path d="M786 354H696" stroke="#99550a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M706 361 L696 354 L706 347" stroke="#99550a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="741" y="322" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#99550a" text-anchor="middle">High</text><text x="741" y="343" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#99550a" text-anchor="middle">priority</text>
+<path d="M405 354H315" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M325 361 L315 354 L325 347" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="322" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">Question</text><text x="360" y="343" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">or finding</text>
+<path d="M169 442V481Q169 493 181 493H538Q550 493 550 481V443" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M543 453 L550 443 L557 453" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="524" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" fill="#19745d" text-anchor="middle">Farmer replies with a photo, a note or a transcript</text>
+<path d="M931 439V461" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M938 451 L931 461 L924 451" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="710" y="468" width="355" height="52" rx="12" fill="#e4efdf" stroke="none" stroke-width="1.5"/>
+<text x="887" y="500" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#103b33" text-anchor="middle">Other results stay on the map</text>
+</svg>

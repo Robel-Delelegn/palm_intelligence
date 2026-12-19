@@ -6,9 +6,9 @@ GitHub Pages serves the website. The Worker stores a temporary workspace, screen
 
 ## Finding palms
 
-In **Register farm**, choose an area and continue to **Mark palms**. Mark trees manually or select **Find palms from an image**. Upload a north-up 8-bit RGB GeoTIFF covering the farm (up to 40 MB and 40 megapixels, WGS84, WGS84 UTM or Web Mercator). Use a small, clear image so individual crowns remain visible.
+In Farm Explorer, pan or zoom to the part of the farm you want to check, then click **Detect palms**. During registration use **Detect palms automatically**. A scan starts only when requested. Review orange circles, adjust their size, reject mistakes and mark missed palms by hand. Save up to 300 palms per farm.
 
-The browser crops the image, masks land outside the boundary and scales the longest edge to at most 1,184 pixels. With permission, it sends up to four overlapping JPEGs through the Worker to GPT-6.3 Astra. The browser maps detections back to coordinates and removes overlaps. Review the circles, adjust radii, reject errors and mark missed palms by hand. Save up to 300 palms per farm.
+The browser reads the same satellite tile service as the map. It masks pixels outside the visible farm, omits markers and labels, and sends up to four JPEG crops through the Worker to GPT-6.3 Astra. The browser uses the map coordinates to position each circle, then removes overlapping suggestions and skips existing palms. No file selection is needed.
 
 ## Data and limits
 

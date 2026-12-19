@@ -83,6 +83,17 @@ export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
     }
     useImperativeHandle(ref, () => ({
       fit,
+      visibleArea() {
+        const b = map.current?.getBounds();
+        return b
+          ? [
+              [b.getWest(), b.getNorth()],
+              [b.getEast(), b.getNorth()],
+              [b.getEast(), b.getSouth()],
+              [b.getWest(), b.getSouth()],
+            ]
+          : null;
+      },
       locate(palm) {
         map.current?.setView(
           [palm.latitude, palm.longitude],
@@ -190,6 +201,7 @@ export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
         })
         .addTo(instance);
       fit();
+      latest.current.onReady(true);
       sync();
       let width = container.current.clientWidth;
       const observer = new ResizeObserver(() => {
@@ -204,6 +216,7 @@ export const CompatibilityFarmMap = forwardRef<MapHandle, FarmMapProps>(
         instance.remove();
         layers.current = null;
         map.current = null;
+        latest.current.onReady(false);
       };
     }, [props.farm, props.palms]);
     useEffect(sync, [

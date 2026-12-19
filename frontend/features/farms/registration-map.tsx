@@ -25,10 +25,17 @@ import {
   visibleSuggestionIds,
   type Coordinate,
 } from "@/lib/maps/registration-geometry";
+import {
+  visibleWindow,
+  satelliteTiles,
+  type MapWindow,
+} from "@/lib/maps/map-scan";
 import { farmBounds } from "@/lib/maps/geometry";
 import { useT } from "@/lib/i18n/language";
 
 export interface RegistrationMapHandle {
+  visibleArea: () => MapWindow | null;
+  focusScan: (view: MapWindow) => void;
   visibleSuggestions: () => Set<string>;
   fit: () => void;
   zoom: (delta: number) => void;
@@ -43,7 +50,7 @@ interface Props {
   suggestions: PalmSuggestion[];
   selectedSuggestionId: string | null;
   imagePreview: PalmSuggestionResult["preview"] | null;
-  previewOpacity: number;
+
   selectedId: string | null;
   drawing: boolean;
   pending: { center: Coordinate; radius: number } | null;
@@ -84,6 +91,24 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         const point = map.current?.getCenter();
         return point ? [point.lng, point.lat] : null;
       },
+      visibleArea: () => (map.current ? visibleWindow(map.current) : null),
+      focusScan: (view) => {
+        const [sw, ne] = bounds();
+        const xs = view.map((p) => p[0]),
+          ys = view.map((p) => p[1]);
+        const w = Math.max(sw[0], Math.min(...xs)),
+          e = Math.min(ne[0], Math.max(...xs));
+        const s = Math.max(sw[1], Math.min(...ys)),
+          n = Math.min(ne[1], Math.max(...ys));
+        if (w < e && s < n)
+          map.current?.fitBounds(
+            [
+              [w, s],
+              [e, n],
+            ],
+            { padding: 40, duration: 0, maxZoom: 21 },
+          );
+      },
       visibleSuggestions: () => {
         const instance = map.current;
         if (
@@ -121,9 +146,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             sources: {
               imagery: {
                 type: "raster",
-                tiles: [
-                  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-                ],
+                tiles: [satelliteTiles],
                 tileSize: 256,
                 maxzoom: 18,
                 attribution:
@@ -396,10 +419,10 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         centerMarker.current.getElement().hidden = !area;
       if (area) fit();
       else
-        map.current.easeTo({
-          center: latest.current.center,
-          zoom: 19,
-          duration: 600,
+        map.current.fitBounds(bounds(), {
+          padding: 48,
+          duration: 0,
+          maxZoom: 20,
         });
     }, [ready, props.step]);
 
@@ -466,7 +489,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
             type: "raster",
             source: "uploaded-preview",
             maxzoom: 19,
-            paint: { "raster-opacity": props.previewOpacity },
+            paint: { "raster-opacity": imageryFailed ? 1 : 0 },
           },
           "area-fill",
         );
@@ -483,7 +506,7 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
               type: "raster",
               source: id,
               minzoom: 19,
-              paint: { "raster-opacity": props.previewOpacity },
+              paint: { "raster-opacity": imageryFailed ? 1 : 0 },
             },
             "area-fill",
           );
@@ -525,14 +548,18 @@ export const RegistrationMap = forwardRef<RegistrationMapHandle, Props>(
         instance.setPaintProperty(
           "uploaded-preview",
           "raster-opacity",
-          props.previewOpacity,
+          imageryFailed ? 1 : 0,
         );
       for (let index = 0; index < reviewTileCount.current; index++) {
         const id = `uploaded-review-${index}`;
         if (instance.getLayer(id))
-          instance.setPaintProperty(id, "raster-opacity", props.previewOpacity);
+          instance.setPaintProperty(
+            id,
+            "raster-opacity",
+            imageryFailed ? 1 : 0,
+          );
       }
-    }, [ready, props.previewOpacity, props.imagePreview, props.step]);
+    }, [ready, imageryFailed, props.imagePreview, props.step]);
 
     useEffect(() => {
       if (!ready || !map.current) return;

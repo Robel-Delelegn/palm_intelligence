@@ -12,73 +12,41 @@ export const arabic: Record<string, string> = {
   "Select a suggestion to check its radius, accept it or reject it.":
     "اختر نخلة مقترحة للتحقق من نصف قطر تاجها وقبولها أو رفضها.",
   "Review suggestions ({count})": "مراجعة الاقتراحات ({count})",
-  "Find palms from an image": "البحث عن النخيل في صورة",
-  "Checking availability…": "جارٍ التحقق من توفر الخدمة…",
-  "Choose another image": "اختر صورة أخرى",
-  "Choose a north-up RGB GeoTIFF in WGS84, Web Mercator or WGS84 UTM.":
-    "اختر صورة GeoTIFF ملونة متجهة للشمال بنظام WGS84 أو Web Mercator أو WGS84 UTM.",
-  "This image does not cover the selected farm.":
-    "هذه الصورة لا تغطي المزرعة المحددة.",
-  "Choose a smaller RGB GeoTIFF.": "اختر صورة GeoTIFF ملونة أصغر.",
-  "This detector is unavailable. Mark palms manually.":
-    "هذا النموذج غير متاح. حدّد النخيل يدوياً.",
-  "This area exceeds the detector request limit. Choose a smaller area or image.":
-    "تتجاوز المساحة حد الطلبات. اختر مساحة أو صورة أصغر.",
-  "Detection timed out. Choose a smaller area or mark palms manually.":
-    "انتهت مهلة البحث. اختر مساحة أصغر أو حدّد النخيل يدوياً.",
-  "No suggestions left to review. Mark any missing palms by hand.":
-    "لا توجد اقتراحات أخرى للمراجعة. حدّد أي نخيل مفقود يدوياً.",
-  "OpenAI is unavailable. You can still mark palms manually.":
-    "خدمة OpenAI غير متاحة. يمكنك تحديد النخيل يدوياً.",
-  "OpenAI rejected the detector request (HTTP 400). Check the model and image input.":
-    "رفض OpenAI طلب تحديد النخيل (HTTP 400). تحقق من النموذج والصورة.",
-  "OpenAI rejected the API key (HTTP 401). Check OPENAI_API_KEY on the backend.":
-    "رفض OpenAI مفتاح API (HTTP 401). تحقق من OPENAI_API_KEY على الخادم.",
-  "OpenAI denied access (HTTP 403). Check the API key and model permissions.":
-    "رفض OpenAI الوصول (HTTP 403). تحقق من المفتاح وصلاحيات النموذج.",
-  "OpenAI could not find the configured model (HTTP 404). Check OPENAI_PALM_DETECTOR_MODEL.":
-    "لم يجد OpenAI النموذج المحدد (HTTP 404). تحقق من OPENAI_PALM_DETECTOR_MODEL.",
-  "OpenAI API credits or a spending limit have been reached (HTTP 429).":
-    "نفد رصيد OpenAI API أو تم بلوغ حد الإنفاق (HTTP 429).",
-  "OpenAI rate limit reached (HTTP 429). Wait and try a smaller farm area.":
-    "تم بلوغ حد طلبات OpenAI (HTTP 429). انتظر ثم جرّب منطقة مزرعة أصغر.",
-  "OpenAI service is temporarily unavailable. Try again later.":
-    "خدمة OpenAI غير متاحة مؤقتاً. حاول لاحقاً.",
-  "OpenAI detector request timed out. Try a smaller farm area.":
-    "انتهت مهلة طلب تحديد النخيل من OpenAI. جرّب منطقة مزرعة أصغر.",
-  "The backend could not reach OpenAI. Check its connection.":
-    "تعذر على الخادم الاتصال بـ OpenAI. تحقق من اتصال الخادم.",
-  "OpenAI returned a response the detector could not read.":
-    "أعاد OpenAI استجابة تعذر على نظام تحديد النخيل قراءتها.",
-  "OpenAI ran out of output tokens. Try a smaller farm area.":
-    "نفدت رموز الإخراج لدى OpenAI. جرّب منطقة مزرعة أصغر.",
-  "OpenAI returned an incomplete response. Try again.":
-    "أعاد OpenAI استجابة غير مكتملة. حاول مرة أخرى.",
-  "GPT palm detector returned an invalid or incomplete response":
-    "أعاد نظام GPT لتحديد النخيل استجابة غير صالحة أو غير مكتملة.",
-  "A scan uses up to four OpenAI requests. Review suggestions before saving.":
-    "يستخدم البحث ما يصل إلى أربعة طلبات من OpenAI. راجع الاقتراحات قبل الحفظ.",
-  "The map must load before you can review suggestions.":
-    "انتظر تحميل الخريطة لمراجعة الاقتراحات.",
-  "Upload a GeoTIFF": "رفع ملف GeoTIFF",
-  "Use the color bands of this imported image.":
-    "استخدم نطاقات الألوان في الصورة المستوردة.",
-  "Choose a georeferenced 8-bit RGB GeoTIFF up to 40 MB.":
-    "اختر صورة GeoTIFF ذات إحداثيات جغرافية وألوان RGB بعمق 8 بت وحجم لا يتجاوز 40 ميغابايت.",
-  "Choose a GeoTIFF of this farm": "اختر صورة GeoTIFF لهذه المزرعة",
-  "I may send this image to OpenAI for palm detection.":
-    "لديّ إذن بإرسال هذه الصورة إلى OpenAI لتحديد مواقع النخيل.",
-  "Review visually": "راجع بصرياً",
-  "Finding palms…": "جارٍ البحث عن النخيل…",
-  "Find palm suggestions": "اقتراح مواقع النخيل",
+  "Detect palms": "اكتشاف النخيل",
+  "Detect palms automatically": "اكتشاف النخيل تلقائياً",
+  "Mark manually": "تحديد يدوي",
+  "Check the orange circles before accepting them.":
+    "راجع الدوائر البرتقالية قبل اعتمادها.",
+  "Scanning map…": "جارٍ فحص الخريطة…",
+  "Cancel scan": "إلغاء الفحص",
+  "Move the map over the farm and try again.":
+    "حرّك الخريطة إلى المزرعة وحاول مجدداً.",
+  "Zoom out to include more of the farm.":
+    "صغّر الخريطة لتشمل جزءاً أكبر من المزرعة.",
+  "Zoom in on a smaller part of the farm.":
+    "كبّر الخريطة للتركيز على جزء أصغر من المزرعة.",
+  "Wait for the map to load, then try again.":
+    "انتظر تحميل الخريطة، ثم حاول مجدداً.",
+  "Satellite imagery couldn’t load. Try again or mark palms manually.":
+    "تعذّر تحميل صور الأقمار الصناعية. حاول مجدداً أو حدّد النخيل يدوياً.",
+  "Today’s scan limit has been reached. Mark palms manually.":
+    "تم بلوغ حد الفحص اليومي. حدّد النخيل يدوياً.",
+  "Scan failed. Zoom in and try again or mark palms manually.":
+    "تعذّر الفحص. كبّر الخريطة وحاول مجدداً أو حدّد النخيل يدوياً.",
+  "Scan the part of the farm visible on the map.":
+    "افحص الجزء الظاهر من المزرعة على الخريطة.",
+  "Scan the visible part of your farm or mark palms by hand.":
+    "افحص الجزء الظاهر من مزرعتك أو حدّد النخيل يدوياً.",
+  "No new palms found. Zoom in or mark them by hand.":
+    "لم يُكتشف نخيل جديد. كبّر الخريطة أو حدّد النخيل يدوياً.",
+  "All detected palms are already marked.": "جميع النخيل المكتشف محدّد مسبقاً.",
+  "Review complete. Save to keep your changes.":
+    "اكتملت المراجعة. احفظ التغييرات.",
+  "Choose Detect palms to scan the visible part of your farm. Review the orange circles, correct their size and add any missed palms by hand. Save to update your farm.":
+    "اختر «اكتشاف النخيل» لفحص الجزء الظاهر من مزرعتك. راجع الدوائر البرتقالية وعدّل حجمها وأضف النخيل المتبقي يدوياً، ثم احفظ التغييرات.",
   "The demo supports up to 300 palms per farm.":
     "يمكن تحديد 300 نخلة لكل مزرعة في النسخة التجريبية.",
-  "To review: {count} · {coverage}% of farm covered · model {model}":
-    "{count} اقتراح للمراجعة · تغطية المزرعة {coverage}٪ · النموذج {model}",
-  "Check uncovered land manually.": "تحقق يدوياً من المناطق خارج نطاق الصورة.",
-  "Image visibility": "وضوح الصورة",
-  "Zoom in to check each crown before accepting it.":
-    "كبّر الصورة للتحقق من تاج كل نخلة قبل قبولها.",
+  "Review visually": "راجع بصرياً",
   "Accept all visible": "قبول كل ما يظهر على الخريطة",
   "Dismiss remaining": "تجاهل الباقي",
   "Suggestion {number}": "اقتراح {number}",
@@ -99,10 +67,6 @@ export const arabic: Record<string, string> = {
     "تعذّر اقتراح مواقع النخيل. حاول مرة أخرى.",
   "Bring the suggestions into view and wait for the image to load.":
     "حرّك الخريطة لإظهار الاقتراحات وانتظر تحميل الصورة.",
-  "Choose a permitted, georeferenced RGB GeoTIFF first.":
-    "اختر أولاً صورة GeoTIFF ملوّنة ذات إحداثيات جغرافية ومصرّح باستخدامها.",
-  "Confirm you may send this image to the hosted detector.":
-    "أكّد أن لديك إذناً بإرسال هذه الصورة إلى خدمة تحديد النخيل.",
   "A farm can contain up to 10,000 palms. Review the remaining suggestions.":
     "الحد الأقصى للمزرعة 10,000 نخلة. راجع الاقتراحات المتبقية.",
   "These suggestions overlap existing palms or the farm is full.":
@@ -300,6 +264,7 @@ export const arabic: Record<string, string> = {
   "Find on map": "البحث على الخريطة",
   "Monitoring area": "منطقة المراقبة",
   "km²": "كم²",
+  "m²": "م²",
   About: "حوالي",
   "metres. Click the map or drag the center to move the square.":
     "متر. انقر على الخريطة أو اسحب المركز لتحريك المربع.",

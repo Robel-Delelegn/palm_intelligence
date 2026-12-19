@@ -20,6 +20,7 @@ import {
   Pencil,
   RefreshCw,
   ScanLine,
+  ScanSearch,
   SquareDashed,
   Sprout,
   TreePalm,
@@ -46,6 +47,7 @@ import {
   PROVIDED_FARM_ID,
   farmImageryPreview,
 } from "@/lib/maps/geometry";
+import type { MapWindow } from "@/lib/maps/map-scan";
 import { FarmRegistration } from "./farm-registration";
 import type { MapHandle, MapView } from "./farm-map";
 import { useScreening } from "@/features/screening/use-screening";
@@ -93,8 +95,11 @@ export function FarmWorkspace() {
   const [mobilePanel, setMobilePanel] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [registration, setRegistration] = useState<"new" | "edit" | null>(null);
+  const [registration, setRegistration] = useState<
+    "new" | "edit" | MapWindow | null
+  >(null);
   const map = useRef<MapHandle>(null);
+  const [mapMounted, setMapMounted] = useState(false);
   const linkedPalm = useRef<{ farm: string; palm: string } | null>(null);
   const help = useRef<HTMLDialogElement>(null);
   const layers = useRef<HTMLDivElement>(null);
@@ -421,6 +426,22 @@ export function FarmWorkspace() {
                 </select>
                 <ChevronDown size={16} />
               </div>
+              {farm && !farm.is_synthetic && section === "map" && (
+                <button
+                  className="button compact-button detect-map"
+                  disabled={status !== "ready" || !mapMounted}
+                  title={t("Scan the part of the farm visible on the map.")}
+                  onClick={() => {
+                    const visible = map.current?.visibleArea();
+                    if (visible) setRegistration(visible);
+                    else
+                      setNotice(t("Wait for the map to load, then try again."));
+                  }}
+                >
+                  <ScanSearch size={17} />
+                  {t("Detect palms")}
+                </button>
+              )}
               {farm && !farm.is_synthetic && (
                 <button
                   className="button compact-button"
@@ -510,6 +531,7 @@ export function FarmWorkspace() {
                     view={view}
                     showCrowns={showCrowns}
                     showLabels={showLabels}
+                    onReady={setMapMounted}
                     onSatelliteError={satelliteError}
                     screening={screening.byPalm}
                     visiblePalmIds={visiblePalmIds}
@@ -842,8 +864,9 @@ export function FarmWorkspace() {
       )}
       {registration && (
         <FarmRegistration
-          farm={registration === "edit" && farm ? farm : undefined}
-          palms={registration === "edit" ? palms : undefined}
+          initialScan={Array.isArray(registration) ? registration : undefined}
+          farm={registration !== "new" && farm ? farm : undefined}
+          palms={registration !== "new" ? palms : undefined}
           onClose={() => setRegistration(null)}
           onSaved={(saved) => {
             setRegistration(null);
@@ -896,7 +919,7 @@ export function FarmWorkspace() {
               <h3>{t("Your farm’s location")}</h3>
               <p>
                 {t(
-                  "Register a farm using decimal or degrees/minutes/seconds coordinates. Choose a monitoring area, then mark each palm’s center and crown. Saved boundaries, positions, radii and IDs are loaded from your farm records. Use Edit palms to continue marking or adjust a circle.",
+                  "Choose Detect palms to scan the visible part of your farm. Review the orange circles, correct their size and add any missed palms by hand. Save to update your farm.",
                 )}
               </p>
             </div>

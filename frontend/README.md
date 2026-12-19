@@ -4,7 +4,7 @@
 
 ## Assisted palm registration
 
-Mark palms by hand or open **Find palms from an image**. Select an imported scene or upload an RGB GeoTIFF. Confirm that the app may send the masked image tiles to OpenAI. Review the suggested circles and add any missing palms before saving. [Detector setup and limits](../backend/app/modules/farm_registration/README.md#assisted-registration).
+Select **Detect palms** in Farm Explorer, or **Detect palms automatically** when registering a farm. Zoom in to focus on a smaller area. Review the orange suggestions, adjust their size, reject mistakes and mark missed palms by hand. Only accepted and manually marked palms are saved. [Detector setup and limits](../backend/app/modules/farm_registration/README.md#assisted-registration).
 
 ## How it connects
 

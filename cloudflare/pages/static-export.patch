@@ -272,7 +272,7 @@
            <p>
              {t(
 -              "Explore the farm boundary and the permanent record of every mapped palm.",
-+              "Select a marked palm and open Palm care. This demo uses sample trees and RGB map imagery. Cloudflare saves your changes for 24 hours after the last edit. OpenAI processes submitted notes, photos and recordings.",
++              "Select a marked palm and open Palm care. This demo uses sample trees and RGB map imagery. Cloudflare saves your changes for 24 hours after the last edit. Scans use satellite imagery inside the visible farm boundary.",
              )}
            </p>
            <div className="guide-item">
@@ -284,7 +284,7 @@
        </div>
 +      <p className="demo-info">
 +        {t(
-+          "OpenAI processes notes, photos and voice. Leave out personal details.",
++          "Leave personal details out of notes, photos and recordings.",
 +        )}
 +      </p>
        <header className="case-header">
@@ -359,9 +359,9 @@
 +  "Demo \u00b7 24-hour workspace": "تجربة · مساحة عمل لمدة ٢٤ ساعة",
 +  "Reset demo":"إعادة ضبط التجربة",
 +  "Clear this demo workspace and reset your changes?": "هل تريد مسح مساحة العمل التجريبية وإعادة ضبط التغييرات؟",
-+  "OpenAI processes notes, photos and voice. Leave out personal details.": "تُعالَج الملاحظات والصور والتسجيلات عبر OpenAI. تجنّب المعلومات الشخصية.",
++  "Leave personal details out of notes, photos and recordings.": "تجنّب تضمين معلومات شخصية في الملاحظات والصور والتسجيلات.",
 +  "Demo":"تجربة",
-+  "Select a marked palm and open Palm care. This demo uses sample trees and RGB map imagery. Cloudflare saves your changes for 24 hours after the last edit. OpenAI processes submitted notes, photos and recordings.": "اختر نخلة وافتح رعاية النخيل. تستخدم التجربة أشجاراً نموذجية وصور خريطة ملوّنة. تُحفظ التغييرات على Cloudflare لمدة ٢٤ ساعة بعد آخر تعديل. تُعالَج الملاحظات والصور والتسجيلات التي ترسلها عبر OpenAI.",
++  "Select a marked palm and open Palm care. This demo uses sample trees and RGB map imagery. Cloudflare saves your changes for 24 hours after the last edit. Scans use satellite imagery inside the visible farm boundary.": "اختر نخلة وافتح رعاية النخيل. تستخدم التجربة أشجاراً نموذجية وصور خريطة ملوّنة. تُحفظ التغييرات على Cloudflare لمدة ٢٤ ساعة بعد آخر تعديل. يشمل الفحص صور الأقمار الصناعية ضمن حدود المزرعة الظاهرة.",
    // Assisted palm registration
    "Waiting for the image to load. You can dismiss suggestions and mark palms manually.":
      "جارٍ تحميل الصورة. يمكنك تجاهل الاقتراحات وتحديد النخيل يدوياً.",

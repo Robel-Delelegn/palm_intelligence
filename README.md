@@ -18,7 +18,7 @@ Explore 43 palms on the Al Dhafra farm map. Select a palm to see its measurement
 
 ## How it works
 
-1. **Register the farm.** Enter its coordinates, choose an area of roughly 1 km², and mark palms by hand or choose **Find palms from an image**. Upload an RGB GeoTIFF, review the suggested crowns and add missed palms manually. [Image requirements](cloudflare/README.md#finding-palms). PALM saves the boundary, tree coordinates and permanent IDs.
+1. **Register the farm.** Enter the coordinates and choose a boundary. Select **Detect palms** in Farm Explorer to scan the visible satellite map. Review the orange circles, mark any missed palms by hand and save. Each palm gets a permanent ID and coordinates.
 2. **Measure and screen.** Process imagery for the marked crowns, inspect the measurements and sort palms into inspection priorities. A flag opens a care case for that palm.
 3. **Add field evidence.** Take or upload a photo, type an observation, or record speech and review its transcription before sending.
 4. **Investigate together.** The AI can retrieve saved case and measurement history, inspect regions of submitted photos, ask follow-up questions and revise findings when new information arrives.

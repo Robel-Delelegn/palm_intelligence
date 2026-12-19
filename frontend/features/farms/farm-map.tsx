@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import maplibregl, { type Map as MapLibreMap, type Marker } from "maplibre-gl";
+import { visibleWindow, type MapWindow } from "@/lib/maps/map-scan";
 import type { Farm, Palm, ScreeningResult } from "@/lib/api/client";
 import {
   priorityColor,
@@ -26,6 +27,7 @@ let webglUnavailable = false;
 
 export type MapView = "field" | "satellite";
 export interface MapHandle {
+  visibleArea: () => MapWindow | null;
   fit: () => void;
   locate: (palm: Palm) => void;
   zoom: (delta: number) => void;
@@ -40,6 +42,7 @@ export interface FarmMapProps {
   view: MapView;
   showCrowns: boolean;
   showLabels: boolean;
+  onReady: (ready: boolean) => void;
   onSatelliteError: () => void;
   screening: Record<string, ScreeningResult>;
   visiblePalmIds: Set<string>;
@@ -55,6 +58,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
     showCrowns,
     showLabels,
     onSatelliteError,
+    onReady,
     screening,
     visiblePalmIds,
   },
@@ -146,6 +150,10 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
 
   useImperativeHandle(ref, () => ({
     fit,
+    visibleArea() {
+      if (compatibleMap.current) return compatibleMap.current.visibleArea();
+      return map.current ? visibleWindow(map.current) : null;
+    },
     locate(palm) {
       if (compatibleMap.current) {
         compatibleMap.current.locate(palm);
@@ -326,6 +334,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
       return;
     }
     map.current = instance;
+    onReady(true);
     instance.addControl(
       new maplibregl.ScaleControl({ maxWidth: 85, unit: "metric" }),
       "bottom-left",
@@ -414,8 +423,9 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
       activeMarkers.clear();
       instance.remove();
       map.current = null;
+      onReady(false);
     };
-  }, [farm, palms]);
+  }, [farm, palms, onReady]);
 
   useEffect(() => {
     markers.current.forEach(({ element }, id) => {
@@ -463,6 +473,7 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
         view={view}
         showCrowns={showCrowns}
         showLabels={showLabels}
+        onReady={onReady}
         onSatelliteError={onSatelliteError}
         screening={screening}
         visiblePalmIds={visiblePalmIds}

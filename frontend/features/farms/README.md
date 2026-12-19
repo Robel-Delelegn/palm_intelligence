@@ -14,7 +14,7 @@ The map defines which farm and palms the system monitors. It gives the farmer a 
 
 ## How it connects
 
-Mark palms by hand or open **Find palms from an image**. Select an imported scene or upload an RGB GeoTIFF. Confirm that the app may send the masked image tiles to OpenAI. Review the suggested circles and add any missing palms before saving. [Detector setup and limits](../../../backend/app/modules/farm_registration/README.md#assisted-registration).
+Select **Detect palms** in Farm Explorer, or **Detect palms automatically** when registering a farm. Zoom in to focus on a smaller area. Review the orange suggestions, adjust their size, reject mistakes and mark missed palms by hand. Only accepted and manually marked palms are saved. [Detector setup and limits](../../../backend/app/modules/farm_registration/README.md#assisted-registration).
 
 The feature sends registration data and revision-checked edits through the [API client](../../lib/api/client.ts) to Module 1. Saved IDs and GeoJSON drive the normal map. The current farm/palm selection connects the map to [palm details](../palms/README.md); Module 4 results drive screening colors and filters. Geometry edits make previous measurements stale.
 

@@ -237,7 +237,10 @@ export async function demoRequest(
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ tiles }),
-            signal: AbortSignal.timeout(95000),
+            signal:
+              options.signal && typeof AbortSignal.any === "function"
+                ? AbortSignal.any([options.signal, AbortSignal.timeout(95000)])
+                : AbortSignal.timeout(95000),
           }),
         ),
       );

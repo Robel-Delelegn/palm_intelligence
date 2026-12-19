@@ -2201,53 +2201,115 @@ img {
   margin-bottom: 16px;
   background: #fff;
 }
-.suggestion-toggle {
+.button.detect-map {
+  background: #e4f0b9;
+  border-color: #cfdfa1;
+  color: #1b412c;
+  font-weight: 750;
+}
+.button.detect-map:hover {
+  background: #d6e99a;
+}
+.scan-visible {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.scan-result,
+.registration-suggestions .field-hint {
+  margin: 3px 0 14px;
+  color: #4b6046;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.registration-suggestions strong {
+  font-size: 14px;
+}
+.registration-fields .registration-error {
+  margin: 0 0 12px;
+}
+.scan-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  background: #163d291c;
+  pointer-events: none;
+}
+.scan-overlay span {
+  padding: 12px 18px;
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 100%;
+  font-size: 14px;
   font-weight: 700;
-  font-size: 13px;
-  text-align: start;
+  color: #f3f9df;
+  background: #123b2efa;
+  border: 1px solid #ffffff52;
+  border-radius: 24px;
+  box-shadow: 0 4px 18px #102b1940;
 }
-.suggestion-toggle svg:last-child {
-  margin-inline-start: auto;
+.scan-spinner {
+  animation: scan-spin 1.1s linear infinite;
 }
-.suggestion-toggle[aria-expanded="true"] svg:last-child {
-  transform: rotate(180deg);
+@keyframes scan-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
-.registration-suggestions select {
-  margin-top: 12px;
-  padding: 8px;
-  border-radius: 6px;
-  border: 1px solid #dce4d3;
-  width: 100%;
-  font-size: 13px;
+@media (prefers-reduced-motion: reduce) {
+  .scan-spinner {
+    animation: none;
+  }
 }
-.registration-suggestions > .field-hint {
-  margin: 8px 0;
+@media (max-width: 1320px) {
+  .workspace-heading:has(.detect-map) {
+    flex-wrap: wrap;
+  }
 }
-.registration-suggestions input[type="file"] {
-  display: block;
-  width: 100%;
-  font-size: 12px;
-  margin: 10px 0;
+@media (max-width: 760px) {
+  .workspace-heading-actions:has(.detect-map) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .workspace-heading-actions:has(.detect-map) .farm-selector-wrap {
+    grid-column: 1/-1;
+    max-width: 100%;
+  }
+  .workspace-heading-actions:has(.detect-map) select {
+    width: 100%;
+    max-width: none;
+  }
+  .workspace-heading-actions:has(.detect-map) .compact-button {
+    padding: 7px 3px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .registration-sidebar:has(.registration-tools) {
+    padding: 15px 16px;
+  }
+  .registration-sidebar:has(.registration-tools) .registration-copy {
+    display: none;
+  }
+  .registration-sidebar:has(.registration-tools) .registration-sidebar-footer {
+    position: sticky;
+    bottom: -15px;
+    padding: 10px 0;
+  }
+  .registration-sidebar:has(.registration-tools)
+    .registration-sidebar-footer
+    > p {
+    display: none;
+  }
+  .registration-fields .registration-tools button {
+    font-size: 13px;
+  }
 }
-.suggestion-consent {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 12px;
-  line-height: 1.4;
-  margin: 8px 0;
-}
-.suggestion-consent input {
-  margin-top: 2px;
-}
-.suggestion-find {
-  width: 100%;
-  justify-content: center;
-  margin-top: 8px;
+@media (max-width: 410px) {
+  .workspace-heading-actions:has(.detect-map) .compact-button svg {
+    display: none;
+  }
 }
 .suggestion-actions {
   display: flex;
@@ -2265,18 +2327,6 @@ img {
 }
 .suggestion-records {
   max-height: 150px;
-}
-.preview-opacity-control {
-  margin-top: 12px;
-}
-.preview-opacity-control label {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
-}
-.preview-opacity-control input {
-  width: 100%;
-  margin: 8px 0 4px;
 }
 .registration-tools button {
   display: flex;

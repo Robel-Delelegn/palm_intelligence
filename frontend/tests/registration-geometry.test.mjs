@@ -100,3 +100,82 @@ test("bulk review includes only rendered palm centers inside the viewport", () =
     0,
   );
 });
+
+const scanSource = await readFile(
+  new URL("../lib/maps/map-scan.ts", import.meta.url),
+  "utf8",
+);
+const { scanPlan, visibleWindow } = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(
+      ts.transpileModule(scanSource, {
+        compilerOptions: {
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.ES2022,
+        },
+      }).outputText,
+    ).toString("base64")
+);
+test("map scans clip the visible region to the farm and retain holes", () => {
+  const farm = squareBoundary([54.1078333, 23.0782778], 1);
+  const [sw, se, ne, nw] = farm.coordinates[0];
+  const plan = scanPlan(farm, [nw, ne, se, sw]);
+  assert.ok(plan.tiles.length > 0 && plan.tiles.length <= 64);
+  assert.ok(plan.width <= 1184 && plan.height <= 1184);
+  assert.ok(plan.tiles.every((t) => t.url.includes("MapServer/tile/")));
+  const center = [54.1078333, 23.0782778];
+  const quarter = scanPlan(
+    {
+      ...farm,
+      coordinates: [
+        farm.coordinates[0],
+        squareBoundary(center, 0.05).coordinates[0],
+      ],
+    },
+    [
+      [center[0], ne[1] + 1],
+      [ne[0] + 1, ne[1] + 1],
+      [ne[0] + 1, center[1]],
+      center,
+    ],
+  );
+  assert.ok(
+    Math.abs(quarter.west - (plan.west + (plan.width * plan.sx) / 2)) < 0.01,
+  );
+  assert.equal(quarter.north, plan.north);
+  assert.ok(
+    Math.abs(
+      quarter.west +
+        quarter.width * quarter.sx -
+        (plan.west + plan.sx * plan.width),
+    ) < 0.01,
+  );
+  assert.equal(quarter.farm.length, 2);
+  assert.ok(quarter.tiles.every((t) => t.url.includes("/tile/18/")));
+  assert.ok(quarter.width * quarter.sx < plan.width * plan.sx);
+  assert.throws(
+    () =>
+      scanPlan(farm, [
+        [50, 23],
+        [51, 23],
+        [51, 22],
+        [50, 22],
+      ]),
+    /Move the map/,
+  );
+});
+test("map capture uses the four screen corners, including a rotated viewport", () => {
+  const visible = visibleWindow({
+    getCanvas: () => ({ clientWidth: 4, clientHeight: 3 }),
+    unproject: ([x, y]) => ({
+      lng: 54 + 0.001 * (x - y),
+      lat: 23 - 0.001 * (x + y),
+    }),
+  });
+  assert.deepEqual(visible, [
+    [54, 23],
+    [54.004, 22.996],
+    [54.001, 22.993],
+    [53.997, 22.997],
+  ]);
+});

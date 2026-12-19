@@ -16,9 +16,9 @@ Every measurement, investigation and farmer submission must refer to the same re
 
 ### Assisted registration
 
-Manual marking works without an API key. For **Find palms from an image**, set `OPENAI_API_KEY` in `backend/.env` and restart the backend. Detection uses GPT-6.3 Astra by default. Set `OPENAI_PALM_DETECTOR_MODEL` to change it independently of Palm Care. PALM masks pixels outside the farm and asks for permission before sending image tiles to OpenAI.
+Manual marking works without an API key. For **Detect palms**, set `OPENAI_API_KEY` in `backend/.env` and restart the backend. Detection uses GPT-6.3 Astra by default. Set `OPENAI_PALM_DETECTOR_MODEL` to change it independently of Palm Care. A scan starts when the farmer clicks the detection button. PALM masks pixels outside the farm and current viewport before sending the cropped image tiles to OpenAI.
 
-- **Upload** a georeferenced 8-bit RGB GeoTIFF (bands 1–3, up to 40 MB). The upload is processed in memory.
+- **Map scan** uses satellite tiles with their Web Mercator coordinates. The browser creates an in-memory RGB GeoTIFF for the existing API. The farmer needs no file.
 - **Reuse a scene** imported with `palm import-imagery manifest.json`. The manifest must map red, green and blue in addition to the required near-infrared band. PALM verifies the file checksum, crops to the farm and renders the mapped bands for detection. The original calibration and measurements stay intact.
 - **Review** the circles against the image. Adjust radii, reject misplaced circles and redraw them by hand. Only accepted and manually marked palms enter the registration save. The model does not provide calibrated confidence scores. Validate accuracy with local ground truth.
 

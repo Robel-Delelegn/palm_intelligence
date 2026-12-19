@@ -73,8 +73,9 @@ export function detectionOptions(signal: AbortSignal) {
 }
 
 export async function findPalmSuggestions(
-  file: File | string,
+  file: Blob | string,
   boundary: Farm["boundary"],
+  signal?: AbortSignal,
 ): Promise<PalmSuggestionResult> {
   const imported = typeof file === "string";
   if (!imported && file.size > 40_000_000)
@@ -89,6 +90,7 @@ export async function findPalmSuggestions(
           "X-Palm-Boundary": JSON.stringify(boundary),
         },
     body: imported ? JSON.stringify(boundary) : file,
+    signal,
   }).catch(() => null);
   if (!response)
     throw new Error(

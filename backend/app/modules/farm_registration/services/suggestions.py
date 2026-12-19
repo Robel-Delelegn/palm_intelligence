@@ -2,6 +2,7 @@
 
 import base64
 import io
+import json
 import math
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -43,13 +44,46 @@ class DetectorUnavailable(RuntimeError):
     """The configured hosted detector cannot be reached or used."""
 
 
+def _openai_http_error(response: httpx.Response) -> str:
+    """Return a useful provider failure without exposing credentials or raw API details."""
+    status = response.status_code
+    if status == 400:
+        return "OpenAI rejected the detector request (HTTP 400). Check the model and image input."
+    if status == 401:
+        return "OpenAI rejected the API key (HTTP 401). Check OPENAI_API_KEY on the backend."
+    if status == 403:
+        return "OpenAI denied access (HTTP 403). Check the API key and model permissions."
+    if status == 404:
+        return (
+            "OpenAI could not find the configured model (HTTP 404). "
+            "Check OPENAI_PALM_DETECTOR_MODEL."
+        )
+    if status == 429:
+        try:
+            code = (response.json().get("error") or {}).get("code")
+        except (ValueError, AttributeError):
+            code = None
+        if code in {
+            "credit_balance_exhausted",
+            "organization_spend_limit_exceeded",
+            "project_spend_limit_exceeded",
+            "api_key_spend_limit_exceeded",
+            "organization_usage_limit_exceeded",
+        }:
+            return "OpenAI API credits or a spending limit have been reached (HTTP 429)."
+        return "OpenAI rate limit reached (HTTP 429). Wait and try a smaller farm area."
+    if status >= 500:
+        return "OpenAI service is temporarily unavailable. Try again later."
+    return f"OpenAI rejected the detector request (HTTP {status})."
+
+
 @dataclass(frozen=True)
 class Detection:
     x: float
     y: float
     width: float
     height: float
-    confidence: float
+    confidence: float | None
 
 
 class PalmDetector(Protocol):
@@ -106,6 +140,148 @@ class RoboflowPalmDetector:
             raise DetectorUnavailable("Palm detector returned an invalid response") from exc
 
 
+class OpenAIPalmDetector:
+    """Ask a vision model for crown boxes; its output has no calibrated score."""
+
+    def __init__(self, api_key: str, model_id: str = "gpt-6.3-astra"):
+        self.api_key = api_key
+        self.model_id = model_id
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_key)
+
+    def detect(self, jpeg: bytes) -> list[Detection]:
+        if not self.configured:
+            raise DetectorUnavailable(
+                "Set OPENAI_API_KEY in backend/.env to use GPT palm detection"
+            )
+        try:
+            with Image.open(io.BytesIO(jpeg)) as image:
+                width, height = image.size
+        except (OSError, ValueError) as exc:
+            raise DetectorUnavailable("GPT palm detector received an invalid JPEG tile") from exc
+        schema = {
+            "type": "object",
+            "properties": {
+                "detections": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            key: {"type": "number"} for key in ("x", "y", "width", "height")
+                        },
+                        "required": ["x", "y", "width", "height"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["detections"],
+            "additionalProperties": False,
+        }
+        try:
+            response = httpx.post(
+                "https://api.openai.com/v1/responses",
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                json={
+                    "model": self.model_id,
+                    "store": False,
+                    "max_output_tokens": 10000,
+                    "input": [
+                        {
+                            "role": "system",
+                            "content": (
+                                "Locate date palm crowns in overhead farm imagery. "
+                                "Return only real, visibly identifiable palm crowns. "
+                                "Each box must tightly cover one crown. Use pixel coordinates: "
+                                "x and y are the box center; width and height are full extents. "
+                                "Do not guess obscured or ambiguous palms. "
+                                "Do not include dark masked pixels outside the farm."
+                            ),
+                        },
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "input_text",
+                                    "text": (
+                                        f"Tile size: {width} by {height} pixels. "
+                                        "Find every clearly visible date palm crown. Keep all box "
+                                        "centers inside the image and use exact pixel units."
+                                    ),
+                                },
+                                {
+                                    "type": "input_image",
+                                    "image_url": "data:image/jpeg;base64,"
+                                    + base64.b64encode(jpeg).decode("ascii"),
+                                    "detail": "original",
+                                },
+                            ],
+                        },
+                    ],
+                    "text": {
+                        "format": {
+                            "type": "json_schema",
+                            "name": "palm_crown_boxes",
+                            "strict": True,
+                            "schema": schema,
+                        }
+                    },
+                },
+                timeout=90,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except httpx.HTTPStatusError as exc:
+            raise DetectorUnavailable(_openai_http_error(exc.response)) from exc
+        except httpx.TimeoutException as exc:
+            raise DetectorUnavailable(
+                "OpenAI detector request timed out. Try a smaller farm area."
+            ) from exc
+        except httpx.RequestError as exc:
+            raise DetectorUnavailable(
+                "The backend could not reach OpenAI. Check its connection."
+            ) from exc
+        except ValueError as exc:
+            raise DetectorUnavailable(
+                "OpenAI returned a response the detector could not read."
+            ) from exc
+        try:
+            if payload["status"] != "completed":
+                reason = (payload.get("incomplete_details") or {}).get("reason")
+                if reason == "max_output_tokens":
+                    raise DetectorUnavailable(
+                        "OpenAI ran out of output tokens. Try a smaller farm area."
+                    )
+                raise DetectorUnavailable("OpenAI returned an incomplete response. Try again.")
+            texts = [
+                item["text"]
+                for output in payload["output"]
+                if output.get("type") == "message"
+                for item in output["content"]
+                if item.get("type") == "output_text"
+            ]
+            if len(texts) != 1:
+                raise ValueError("missing structured output")
+            boxes = json.loads(texts[0])["detections"]
+            if not isinstance(boxes, list) or len(boxes) > 256:
+                raise ValueError("invalid detections")
+            return [
+                Detection(
+                    x=float(box["x"]),
+                    y=float(box["y"]),
+                    width=float(box["width"]),
+                    height=float(box["height"]),
+                    confidence=None,
+                )
+                for box in boxes
+            ]
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise DetectorUnavailable(
+                "GPT palm detector returned an invalid or incomplete response"
+            ) from exc
+
+
 class ImageOption(BaseModel):
     acquisition_id: UUID
     name: str
@@ -113,6 +289,9 @@ class ImageOption(BaseModel):
 
 class DetectionOptions(BaseModel):
     configured: bool
+    roboflow_configured: bool
+    openai_configured: bool
+    openai_model_id: str
     images: list[ImageOption]
 
 
@@ -121,7 +300,7 @@ class PalmSuggestion(BaseModel):
     longitude: Longitude
     latitude: Latitude
     crown_radius_m: float = Field(ge=0.5, le=20)
-    confidence: float = Field(ge=0, le=1)
+    confidence: float | None = Field(ge=0, le=1)
 
 
 class ImageTile(BaseModel):
@@ -364,11 +543,11 @@ def _suggest(
         for (column, row, width, height, _), boxes in zip(tiles, detections, strict=True):
             for box in boxes:
                 if not all(
-                    math.isfinite(v) for v in (box.x, box.y, box.width, box.height, box.confidence)
+                    math.isfinite(v) for v in (box.x, box.y, box.width, box.height) if v is not None
                 ):
                     continue
                 if not (
-                    MIN_CONFIDENCE <= box.confidence <= 1
+                    (box.confidence is None or MIN_CONFIDENCE <= box.confidence <= 1)
                     and 0 <= box.x < width
                     and 0 <= box.y < height
                     and box.width > 0
@@ -395,7 +574,7 @@ def _suggest(
                 )
 
     # Spatial index avoids comparing every pair in dense plantations.
-    ordered = sorted(candidates, key=lambda item: item.confidence, reverse=True)
+    ordered = sorted(candidates, key=lambda item: item.confidence or 0, reverse=True)
     points = [Point(item.longitude, item.latitude) for item in ordered]
     tree = STRtree(points)
     accepted = []

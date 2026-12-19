@@ -25,6 +25,7 @@ import {
   findPalmSuggestions,
   detectionOptions,
   type DetectionOptions,
+  type DetectorProvider,
   saveRegistration,
   type DraftPalm,
   type Farm,
@@ -112,6 +113,8 @@ export function FarmRegistration({
   } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [options, setOptions] = useState<DetectionOptions | null>(null);
+  const [detectorProvider, setDetectorProvider] =
+    useState<DetectorProvider>("roboflow");
   const [assisted, setAssisted] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [reviewReady, setReviewReady] = useState(false);
@@ -186,9 +189,8 @@ export function FarmRegistration({
     return () => controller.abort();
   }, [assisted, options]);
 
-  function resetImage() {
+  function resetDetection() {
     setAllowExternal(false);
-    setImageFile(null);
     setImagePreview(null);
     setReviewReady(false);
     setSuggestions([]);
@@ -196,6 +198,11 @@ export function FarmRegistration({
     setCoveragePercent(null);
     setDetectorInfo("");
     setError("");
+  }
+
+  function resetImage() {
+    resetDetection();
+    setImageFile(null);
   }
 
   function close() {
@@ -359,7 +366,11 @@ export function FarmRegistration({
     setFinding(true);
     setError("");
     try {
-      const result = await findPalmSuggestions(source, boundary);
+      const result = await findPalmSuggestions(
+        source,
+        boundary,
+        detectorProvider,
+      );
       const fresh = result.suggestions.filter(
         (item) =>
           !palms.some(
@@ -747,7 +758,9 @@ export function FarmRegistration({
                           {pending
                             ? t("Circle in progress")
                             : selectedSuggestion
-                              ? `${Math.round(selectedSuggestion.confidence * 100)}% ${t("model confidence")}`
+                              ? selectedSuggestion.confidence === null
+                                ? t("Review visually")
+                                : `${Math.round(selectedSuggestion.confidence * 100)}% ${t("model confidence")}`
                               : t("Palm marking")}
                         </span>
                       </div>
@@ -882,16 +895,52 @@ export function FarmRegistration({
                         : t("Find palms from an image")}
                       <ChevronDown size={16} />
                     </button>
+                    {assisted && options && (
+                      <>
+                        <label className="field-hint">
+                          {t("Palm detector")}
+                          <select
+                            aria-label={t("Palm detector")}
+                            value={detectorProvider}
+                            disabled={finding}
+                            onChange={(event) => {
+                              resetDetection();
+                              setDetectorProvider(
+                                event.target.value as DetectorProvider,
+                              );
+                            }}
+                          >
+                            <option value="roboflow">Roboflow</option>
+                            <option value="openai">
+                              {`OpenAI (${options.openai_model_id})`}
+                            </option>
+                          </select>
+                        </label>
+                        {detectorProvider === "openai" && (
+                          <p className="field-hint">
+                            {t(
+                              "GPT sends one request per image tile and may take longer or cost more. Start with a small farm image.",
+                            )}
+                          </p>
+                        )}
+                      </>
+                    )}
                     {assisted &&
                       (!options ? (
                         <p role="status" className="field-hint">
                           {t("Checking availability…")}
                         </p>
-                      ) : !options.configured ? (
+                      ) : !(detectorProvider === "roboflow"
+                          ? options.roboflow_configured
+                          : options.openai_configured) ? (
                         <p className="field-hint">
-                          {t(
-                            "Roboflow isn’t configured. You can still mark palms manually.",
-                          )}
+                          {detectorProvider === "roboflow"
+                            ? t(
+                                "Roboflow isn’t configured. You can still mark palms manually.",
+                              )
+                            : t(
+                                "OpenAI isn’t configured. Set OPENAI_API_KEY on the backend.",
+                              )}
                         </p>
                       ) : !mapReady && !imagePreview ? (
                         <p className="field-hint">
@@ -962,9 +1011,13 @@ export function FarmRegistration({
                                   }
                                 />
                                 <span>
-                                  {t(
-                                    "I may send this image to Roboflow for palm detection.",
-                                  )}
+                                  {detectorProvider === "roboflow"
+                                    ? t(
+                                        "I may send this image to Roboflow for palm detection.",
+                                      )
+                                    : t(
+                                        "I may send this image to OpenAI for palm detection.",
+                                      )}
                                 </span>
                               </label>
                               <button
@@ -1004,6 +1057,13 @@ export function FarmRegistration({
                               )}
                               {(coveragePercent ?? 0) < 99 &&
                                 ` ${t("Check uncovered land manually.")}`}
+                            </p>
+                          )}
+                          {detectorInfo && detectorProvider === "openai" && (
+                            <p className="field-hint">
+                              {t(
+                                "GPT suggestions have no confidence score. Review every crown against the image.",
+                              )}
                             </p>
                           )}
                           {imagePreview && (
@@ -1072,7 +1132,9 @@ export function FarmRegistration({
                                       })}
                                     </strong>
                                     <span>
-                                      {Math.round(item.confidence * 100)}%
+                                      {item.confidence === null
+                                        ? t("Review visually")
+                                        : `${Math.round(item.confidence * 100)}%`}
                                     </span>
                                   </button>
                                 ))}

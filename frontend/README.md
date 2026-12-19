@@ -4,7 +4,7 @@
 
 ## Assisted palm registration
 
-Use **Mark palms** to draw crowns manually. To combine this with assisted marking, open **Find palms from an image**, select a compatible imported scene or upload an RGB GeoTIFF and confirm permission to send tiles to Roboflow. Review individual crowns or accept those visible on the map. Dismiss the rest before saving. [Detector setup and limits](../backend/app/modules/farm_registration/README.md#assisted-registration).
+Use **Mark palms** to draw crowns manually. To combine this with assisted marking, open **Find palms from an image**, choose Roboflow or the configured OpenAI model, select a compatible imported scene or upload an RGB GeoTIFF, and confirm permission to send tiles to the selected provider. The dropdown shows the OpenAI model ID configured on the backend. You can switch providers on the same image to compare suggestions before accepting them. Review individual crowns or accept those visible on the map. Dismiss the rest before saving. [Detector setup and limits](../backend/app/modules/farm_registration/README.md#assisted-registration).
 
 ## How it connects
 

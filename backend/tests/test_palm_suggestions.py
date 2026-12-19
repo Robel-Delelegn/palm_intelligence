@@ -4,7 +4,9 @@ import base64
 import io
 import json
 
+import httpx
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from rasterio.io import MemoryFile
@@ -16,6 +18,7 @@ from app.modules.farm_registration.schemas.records import Boundary
 from app.modules.farm_registration.services.suggestions import (
     Detection,
     DetectorUnavailable,
+    OpenAIPalmDetector,
     RoboflowPalmDetector,
     suggest_palms,
 )
@@ -228,6 +231,118 @@ def test_hosted_adapter_keeps_key_in_header_and_reads_prediction(monkeypatch):
     assert captured["content"] == base64.b64encode(b"jpeg")
 
 
+def test_gpt_adapter_sends_jpeg_with_structured_boxes_and_no_fake_score(monkeypatch):
+    captured = {}
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "message",
+                        "content": [
+                            {
+                                "type": "output_text",
+                                "text": json.dumps(
+                                    {"detections": [{"x": 50, "y": 50, "width": 7, "height": 7}]}
+                                ),
+                            }
+                        ],
+                    }
+                ],
+            }
+
+    def fake_post(url, **kwargs):
+        captured.update(url=url, **kwargs)
+        return Response()
+
+    monkeypatch.setattr("httpx.post", fake_post)
+    jpeg = io.BytesIO()
+    Image.new("RGB", (120, 120), "green").save(jpeg, "JPEG")
+    assert OpenAIPalmDetector("test-key").detect(jpeg.getvalue()) == [Detection(50, 50, 7, 7, None)]
+    assert captured["url"] == "https://api.openai.com/v1/responses"
+    assert captured["headers"]["Authorization"] == "Bearer test-key"
+    assert captured["json"]["model"] == "gpt-6.3-astra"
+    assert captured["json"]["store"] is False
+    assert captured["json"]["input"][1]["content"][1]["image_url"].startswith(
+        "data:image/jpeg;base64,"
+    )
+    assert captured["json"]["text"]["format"]["strict"] is True
+
+
+def test_gpt_adapter_rejects_incomplete_response(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"status": "incomplete", "output": []}
+
+    monkeypatch.setattr("httpx.post", lambda *_args, **_kwargs: Response())
+    jpeg = io.BytesIO()
+    Image.new("RGB", (16, 16), "green").save(jpeg, "JPEG")
+
+    with pytest.raises(DetectorUnavailable, match="incomplete"):
+        OpenAIPalmDetector("test-key").detect(jpeg.getvalue())
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "message"),
+    [
+        (401, None, "API key"),
+        (429, "rate_limit_exceeded", "rate limit"),
+        (429, "credit_balance_exhausted", "credits"),
+    ],
+)
+def test_gpt_adapter_reports_safe_provider_failure(monkeypatch, status, code, message):
+    request = httpx.Request("POST", "https://api.openai.com/v1/responses")
+    response = httpx.Response(status, request=request, json={"error": {"code": code}})
+    monkeypatch.setattr("httpx.post", lambda *_args, **_kwargs: response)
+    jpeg = io.BytesIO()
+    Image.new("RGB", (16, 16), "green").save(jpeg, "JPEG")
+
+    with pytest.raises(DetectorUnavailable, match=message) as exc:
+        OpenAIPalmDetector("test-key").detect(jpeg.getvalue())
+    assert "test-key" not in str(exc.value)
+
+
+def test_provider_switch_routes_to_selected_detector(database_url, farm_document):
+    class GPTDetector:
+        configured = True
+        model_id = "gpt-6.2-sol"
+
+        def detect(self, _jpeg):
+            return [Detection(50, 50, 7, 7, None)]
+
+    app = create_app(Settings(database_url))
+    with TestClient(app) as client:
+        app.state.analysis_service.initialize()
+        app.state.palm_detector = FakeDetector()
+        app.state.openai_palm_detector = GPTDetector()
+        url = "/v1/farms/palm-suggestions"
+        options = client.get(url).json()
+        assert options["roboflow_configured"] is True
+        assert options["openai_configured"] is True
+        assert options["openai_model_id"] == "gpt-6.2-sol"
+        headers = {
+            "Content-Type": "image/tiff",
+            "X-Palm-Boundary": json.dumps(farm_document["farm"]["boundary"]),
+        }
+        gpt = client.post(url + "?provider=openai", content=geotiff(), headers=headers)
+        assert gpt.status_code == 200, gpt.text
+        assert gpt.json()["model_id"] == "gpt-6.2-sol"
+        assert gpt.json()["suggestions"][0]["confidence"] is None
+        roboflow = client.post(url, content=geotiff(), headers=headers)
+        assert roboflow.status_code == 200, roboflow.text
+        assert roboflow.json()["model_id"] == "test-palms/1"
+        invalid = client.post(url + "?provider=unknown", content=geotiff(), headers=headers)
+        assert invalid.status_code == 422
+
+
 def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
     service, database_url, farm_document, tmp_path
 ):
@@ -278,13 +393,22 @@ def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
     with TestClient(app) as client:
         app.state.analysis_service.initialize()
         endpoint = "/v1/farms/palm-suggestions"
-        assert client.get(endpoint).json() == {"configured": False, "images": []}
+        assert client.get(endpoint).json() == {
+            "configured": False,
+            "roboflow_configured": False,
+            "openai_configured": False,
+            "openai_model_id": "gpt-6.3-astra",
+            "images": [],
+        }
         with Session(app.state.engine) as session:
             app.state.analysis_service.satellite.save_acquisition(session, record, str(source))
             session.commit()
         app.state.palm_detector = ColorDetector()
         assert client.get(endpoint).json() == {
             "configured": True,
+            "roboflow_configured": True,
+            "openai_configured": False,
+            "openai_model_id": "gpt-6.3-astra",
             "images": [{"acquisition_id": str(record.acquisition_id), "name": record.name}],
         }
         boundary = farm_document["farm"]["boundary"]
@@ -294,6 +418,14 @@ def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
         (palm,) = response.json()["suggestions"]
         assert abs(palm["longitude"] - 53.7505) < 0.00002
         assert abs(palm["latitude"] - 23.1005) < 0.00002
+
+        class GPTColorDetector(ColorDetector):
+            model_id = "gpt-6.3-astra"
+
+        app.state.openai_palm_detector = GPTColorDetector()
+        gpt_response = client.post(url + "?provider=openai", json=boundary)
+        assert gpt_response.status_code == 200, gpt_response.text
+        assert gpt_response.json()["model_id"] == "gpt-6.3-astra"
         assert client.get("/v1/farms").json() == []
         source.write_bytes(b"changed")
         assert client.post(url, json=boundary).status_code == 422

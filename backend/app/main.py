@@ -18,7 +18,10 @@ from app.modules.farm_registration.api.routes import router
 from app.modules.farm_registration.repositories.interface import ImportConflict
 from app.modules.farm_registration.repositories.sql import SqlRegistrationRepository
 from app.modules.farm_registration.services.registration import FarmNotFound, RegistrationService
-from app.modules.farm_registration.services.suggestions import RoboflowPalmDetector
+from app.modules.farm_registration.services.suggestions import (
+    OpenAIPalmDetector,
+    RoboflowPalmDetector,
+)
 from app.modules.farmer_interaction.api.routes import router as interaction_router
 from app.modules.farmer_interaction.services.interaction import (
     CaseUnavailable,
@@ -71,6 +74,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         application.state.palm_detector = RoboflowPalmDetector(
             settings.palm_detector_api_key, settings.palm_detector_model_id
+        )
+        application.state.openai_palm_detector = OpenAIPalmDetector(
+            settings.openai_api_key, settings.openai_palm_detector_model
         )
         application.state.analysis_service = AnalysisService(
             engine, application.state.registration_service, settings.imagery_directory

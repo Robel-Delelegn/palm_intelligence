@@ -162,6 +162,17 @@ function writeRoute(method: string, path: string[]): Write | null {
   return null;
 }
 
+function detectorUrl(request: NextRequest, route: Write) {
+  const url = new URL(`${upstream()}${route.path}`);
+  if (route.path.startsWith("/v1/farms/palm-suggestions")) {
+    const provider = request.nextUrl.searchParams.get("provider");
+    if (provider === "roboflow" || provider === "openai")
+      url.searchParams.set("provider", provider);
+    else if (provider !== null) return null;
+  }
+  return url;
+}
+
 async function writeFarmData(
   request: NextRequest,
   context: { params: Promise<{ path?: string[] }> },
@@ -169,6 +180,12 @@ async function writeFarmData(
   const { path = [] } = await context.params;
   const route = writeRoute(request.method, path);
   if (!route) return notFound();
+  const target = detectorUrl(request, route);
+  if (!target)
+    return NextResponse.json(
+      { detail: "Unknown palm detector" },
+      { status: 422 },
+    );
   // This local API is same-origin only; don't accept browser writes from another site.
   const origin = request.headers.get("origin");
   let crossOrigin = false;
@@ -230,7 +247,7 @@ async function writeFarmData(
       size += value.length;
     }
     try {
-      const result = await fetch(`${upstream()}${route.path}`, {
+      const result = await fetch(target, {
         method: "POST",
         headers: { "Content-Type": "image/tiff", "X-Palm-Boundary": boundary },
         body: data.subarray(0, size),
@@ -273,7 +290,7 @@ async function writeFarmData(
       if (owned === false) return notFound("Case not found");
       if (owned === null) throw new Error("Case lookup failed");
     }
-    const result = await fetch(`${upstream()}${route.path}`, {
+    const result = await fetch(target, {
       method: request.method,
       headers: {
         "Content-Type": "application/json",

@@ -1,6 +1,6 @@
 """Local farm registration and read APIs."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -37,6 +37,15 @@ def get_service(request: Request) -> RegistrationService:
 Service = Annotated[RegistrationService, Depends(get_service)]
 Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=1000)]
+DetectorProvider = Literal["roboflow", "openai"]
+
+
+def _detector(request: Request, provider: DetectorProvider):
+    return (
+        request.app.state.palm_detector
+        if provider == "roboflow"
+        else request.app.state.openai_palm_detector
+    )
 
 
 def _usable_image(record):
@@ -53,6 +62,9 @@ def detection_options(request: Request):
     state = request.app.state
     return DetectionOptions(
         configured=getattr(state.palm_detector, "configured", True),
+        roboflow_configured=getattr(state.palm_detector, "configured", True),
+        openai_configured=getattr(state.openai_palm_detector, "configured", True),
+        openai_model_id=state.openai_palm_detector.model_id,
         images=[
             ImageOption(acquisition_id=image.acquisition_id, name=image.name)
             for image in state.analysis_service.satellite.acquisitions()
@@ -66,15 +78,21 @@ def detection_options(request: Request):
     response_model=SuggestionResult,
     responses={503: {"description": "Detector unavailable"}},
 )
-def imported_suggestions(request: Request, acquisition_id: UUID, boundary: Boundary):
+def imported_suggestions(
+    request: Request,
+    acquisition_id: UUID,
+    boundary: Boundary,
+    provider: DetectorProvider = "roboflow",
+):
     state = request.app.state
+    detector = _detector(request, provider)
     record, path = state.analysis_service.verified_source(acquisition_id)
     if not _usable_image(record):
         raise HTTPException(
             422, "Choose a multispectral image with mapped red, green and blue bands"
         )
     try:
-        return suggest_imported(path, record, boundary, state.palm_detector)
+        return suggest_imported(path, record, boundary, detector)
     except SuggestionError as exc:
         raise HTTPException(422, str(exc)) from exc
     except DetectorUnavailable as exc:
@@ -89,7 +107,7 @@ def imported_suggestions(request: Request, acquisition_id: UUID, boundary: Bound
         503: {"description": "Detector unavailable"},
     },
 )
-async def palm_suggestions(request: Request):
+async def palm_suggestions(request: Request, provider: DetectorProvider = "roboflow"):
     """Send a licensed GeoTIFF for review; this never changes saved registration."""
     if request.headers.get("content-type", "").split(";")[0] not in (
         "image/tiff",
@@ -103,6 +121,7 @@ async def palm_suggestions(request: Request):
         boundary = Boundary.model_validate_json(header)
     except ValidationError as exc:
         raise HTTPException(422, "Supply a valid GeoJSON farm boundary") from exc
+    detector = _detector(request, provider)
     chunks = []
     size = 0
     async for chunk in request.stream():
@@ -111,9 +130,7 @@ async def palm_suggestions(request: Request):
             raise HTTPException(413, "GeoTIFF exceeds 40 MB")
         chunks.append(chunk)
     try:
-        return await run_in_threadpool(
-            suggest_palms, b"".join(chunks), boundary, request.app.state.palm_detector
-        )
+        return await run_in_threadpool(suggest_palms, b"".join(chunks), boundary, detector)
     except SuggestionError as exc:
         raise HTTPException(422, str(exc)) from exc
     except DetectorUnavailable as exc:

@@ -16,6 +16,37 @@ export const arabic: Record<string, string> = {
   "Checking availability…": "جارٍ التحقق من توفر الخدمة…",
   "Roboflow isn’t configured. You can still mark palms manually.":
     "لم يتم إعداد Roboflow بعد. يمكنك تحديد النخيل يدوياً.",
+  "Palm detector": "نموذج تحديد النخيل",
+  "OpenAI isn’t configured. Set OPENAI_API_KEY on the backend.":
+    "لم يتم إعداد OpenAI. أضف OPENAI_API_KEY إلى الخادم.",
+  "OpenAI rejected the detector request (HTTP 400). Check the model and image input.":
+    "رفض OpenAI طلب تحديد النخيل (HTTP 400). تحقق من النموذج والصورة.",
+  "OpenAI rejected the API key (HTTP 401). Check OPENAI_API_KEY on the backend.":
+    "رفض OpenAI مفتاح API (HTTP 401). تحقق من OPENAI_API_KEY على الخادم.",
+  "OpenAI denied access (HTTP 403). Check the API key and model permissions.":
+    "رفض OpenAI الوصول (HTTP 403). تحقق من المفتاح وصلاحيات النموذج.",
+  "OpenAI could not find the configured model (HTTP 404). Check OPENAI_PALM_DETECTOR_MODEL.":
+    "لم يجد OpenAI النموذج المحدد (HTTP 404). تحقق من OPENAI_PALM_DETECTOR_MODEL.",
+  "OpenAI API credits or a spending limit have been reached (HTTP 429).":
+    "نفد رصيد OpenAI API أو تم بلوغ حد الإنفاق (HTTP 429).",
+  "OpenAI rate limit reached (HTTP 429). Wait and try a smaller farm area.":
+    "تم بلوغ حد طلبات OpenAI (HTTP 429). انتظر ثم جرّب منطقة مزرعة أصغر.",
+  "OpenAI service is temporarily unavailable. Try again later.":
+    "خدمة OpenAI غير متاحة مؤقتاً. حاول لاحقاً.",
+  "OpenAI detector request timed out. Try a smaller farm area.":
+    "انتهت مهلة طلب تحديد النخيل من OpenAI. جرّب منطقة مزرعة أصغر.",
+  "The backend could not reach OpenAI. Check its connection.":
+    "تعذر على الخادم الاتصال بـ OpenAI. تحقق من اتصال الخادم.",
+  "OpenAI returned a response the detector could not read.":
+    "أعاد OpenAI استجابة تعذر على نظام تحديد النخيل قراءتها.",
+  "OpenAI ran out of output tokens. Try a smaller farm area.":
+    "نفدت رموز الإخراج لدى OpenAI. جرّب منطقة مزرعة أصغر.",
+  "OpenAI returned an incomplete response. Try again.":
+    "أعاد OpenAI استجابة غير مكتملة. حاول مرة أخرى.",
+  "GPT palm detector returned an invalid or incomplete response":
+    "أعاد نظام GPT لتحديد النخيل استجابة غير صالحة أو غير مكتملة.",
+  "GPT sends one request per image tile and may take longer or cost more. Start with a small farm image.":
+    "يرسل GPT طلباً لكل جزء من الصورة وقد يستغرق وقتاً أطول أو يكلف أكثر. ابدأ بصورة مزرعة صغيرة.",
   "The map must load before you can review suggestions.":
     "انتظر تحميل الخريطة لمراجعة الاقتراحات.",
   "Upload a GeoTIFF": "رفع ملف GeoTIFF",
@@ -26,6 +57,11 @@ export const arabic: Record<string, string> = {
   "Choose a GeoTIFF of this farm": "اختر صورة GeoTIFF لهذه المزرعة",
   "I may send this image to Roboflow for palm detection.":
     "لديّ إذن بإرسال هذه الصورة إلى Roboflow لتحديد مواقع النخيل.",
+  "I may send this image to OpenAI for palm detection.":
+    "لديّ إذن بإرسال هذه الصورة إلى OpenAI لتحديد مواقع النخيل.",
+  "GPT suggestions have no confidence score. Review every crown against the image.":
+    "اقتراحات GPT بلا درجة ثقة. راجع كل تاج نخلة بمقارنته بالصورة.",
+  "Review visually": "راجع بصرياً",
   "Finding palms…": "جارٍ البحث عن النخيل…",
   "Find palm suggestions": "اقتراح مواقع النخيل",
   "{count} suggestions to review · {coverage}% of farm covered · model {model}":

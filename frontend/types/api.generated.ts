@@ -630,6 +630,12 @@ export interface components {
         DetectionOptions: {
             /** Configured */
             configured: boolean;
+            /** Roboflow Configured */
+            roboflow_configured: boolean;
+            /** Openai Configured */
+            openai_configured: boolean;
+            /** Openai Model Id */
+            openai_model_id: string;
             /** Images */
             images: components["schemas"]["ImageOption"][];
         };
@@ -1439,7 +1445,7 @@ export interface components {
             /** Crown Radius M */
             crown_radius_m: number;
             /** Confidence */
-            confidence: number;
+            confidence: number | null;
         };
         /** PointGeometry */
         PointGeometry: {
@@ -1856,7 +1862,9 @@ export interface operations {
     };
     palm_suggestions_v1_farms_palm_suggestions_post: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "roboflow" | "openai";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1879,6 +1887,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
             /** @description Detector unavailable */
             503: {
                 headers: {
@@ -1890,7 +1907,9 @@ export interface operations {
     };
     imported_suggestions_v1_farms_palm_suggestions__acquisition_id__post: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: "roboflow" | "openai";
+            };
             header?: never;
             path: {
                 acquisition_id: string;

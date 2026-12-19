@@ -18,6 +18,12 @@ Explore 43 palms on the Al Dhafra farm map. Select a palm to see its measurement
 
 [How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Launch video (MP4)](docs/PALM-launch-720p.mp4) · [Explore the interfaces](#explore-the-interfaces) · [Technical notes](#technical-notes) · [Run locally](#run-locally) · [Project modules](#project-modules)
 
+## Farmer feedback and usability testing
+
+Five participants completed 34 of 35 task attempts in the public demo. One participant couldn’t upload a photo after replying in writing. We [updated Palm Care](https://github.com/Robel-Delelegn/palm_intelligence/pull/6) so farmers can add a photo or note to an open case.
+
+[Read the evaluation report and survey questionnaire (PDF · 9 pages)](docs/PALM-Evaluation-Report.pdf)
+
 ## How it works
 
 Choose **Register farm** and set a boundary. Zoom in and select **Detect palms automatically** to scan the visible rows. Review the circles, mark any missed trees by hand and save.

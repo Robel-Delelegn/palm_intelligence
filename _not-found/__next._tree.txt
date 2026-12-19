@@ -2,4 +2,4 @@
 :HL["/palm_intelligence/_next/static/css/0e86a31719eda8f9.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"MPytKGGNbLu_WobN3J0kA","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"rBwCUD888ej7qzaOT6O0M","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

@@ -87,6 +87,7 @@ export function ScreeningOverview({
   onFilter: (filter: PriorityFilter) => void;
 }) {
   const t = useT();
+  const tr = useRecordText();
   const { data, running, loading, error } = screening;
   const complete = !!data?.run_id;
   const priority = data?.counts?.high_priority || 0;
@@ -177,7 +178,7 @@ export function ScreeningOverview({
             {complete
               ? data.profile?.source_kind === "rgb_proxy"
                 ? t("RGB estimates")
-                : data.profile?.name
+                : tr(data.profile?.name)
               : t("Uses saved readings or satellite imagery")}
           </span>
           {data?.evaluated_at && <span>{shortDate(data.evaluated_at)}</span>}
@@ -185,7 +186,7 @@ export function ScreeningOverview({
       </div>
       {error && (
         <div className="screening-error" role="alert">
-          <p>{error}</p>
+          <p>{tr(error)}</p>
           <button onClick={screening.run} disabled={running || loading}>
             {t("Retry screening")}
           </button>
@@ -234,7 +235,7 @@ export function ScreeningOverview({
                 : t("Screening rules")}
               <span>{t("About this screening")}</span>
             </summary>
-            <p>{data.profile?.description}</p>
+            <p>{tr(data.profile?.description)}</p>
             <p>
               {t(
                 "Highest triggered priority wins. Insufficient data is never counted as passing.",
@@ -347,11 +348,11 @@ export function ScreeningFinding({
         )}
         <div className="screening-evidence-foot">
           <span>
-            {data?.profile?.name} · v{data?.profile?.version}
+            {tr(data?.profile?.name)} · v{data?.profile?.version}
           </span>
           <span>{data?.evaluated_at && shortDate(data.evaluated_at)}</span>
         </div>
-        <p>{data?.profile?.description}</p>
+        <p>{tr(data?.profile?.description)}</p>
       </details>
       <div className="screening-next-action">
         <span>{t("NEXT STEP")}</span>

@@ -460,6 +460,15 @@ export const FarmMap = forwardRef<MapHandle, FarmMapProps>(function FarmMap(
 
   useEffect(() => {
     if (map.current) syncScreening(map.current);
+    const pin = container.current?.querySelector(".farm-center-pin");
+    const label = pin?.querySelector(".farm-center-label");
+    if (pin && label) {
+      pin.setAttribute(
+        "aria-label",
+        t("User-provided farm location: 23.078278 north, 54.107833 east"),
+      );
+      label.textContent = t("Farm location");
+    }
   }, [screening, visiblePalmIds, t]);
 
   if (mapFailed)

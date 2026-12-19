@@ -140,7 +140,7 @@ export function PalmMeasurements({
         )}
         {screening.error && (
           <p className="screening-error" role="alert">
-            {screening.error}
+            {tr(screening.error)}
           </p>
         )}
         <div className="inspector-section-label">
@@ -176,7 +176,15 @@ export function PalmMeasurements({
                     <div
                       className="spectral-track"
                       role="img"
-                      aria-label={`${activeIndex.toUpperCase()} pixel range ${stats.minimum.toFixed(3)} to ${stats.maximum.toFixed(3)}, median ${stats.median.toFixed(3)}, on a scale from minus one to one`}
+                      aria-label={t(
+                        "{index} pixel range {min} to {max}, median {median}, on a scale from minus one to one",
+                        {
+                          index: activeIndex.toUpperCase(),
+                          min: stats.minimum.toFixed(3),
+                          max: stats.maximum.toFixed(3),
+                          median: stats.median.toFixed(3),
+                        },
+                      )}
                     >
                       <i className="spectral-zero" />
                       <span
@@ -199,7 +207,7 @@ export function PalmMeasurements({
                   </div>
                 ) : (
                   <p className="spectral-unavailable">
-                    {metric?.unavailable_reason ||
+                    {tr(metric?.unavailable_reason) ||
                       t("No usable values for this crown.")}
                   </p>
                 )}
@@ -364,7 +372,7 @@ export function PalmMeasurements({
                     <p>
                       {stale
                         ? t("Crown changed; recalculate first.")
-                        : index.unavailable_reason}
+                        : tr(index.unavailable_reason)}
                     </p>
                   )}
                   {index.name === "savi" && (
@@ -406,8 +414,8 @@ export function PalmMeasurements({
                   </div>
                 )}
               </dl>
-              <p>{source.sensor}</p>
-              {!isRgb && <p>{source.calibration_reference}</p>}
+              <p>{tr(source.sensor)}</p>
+              {!isRgb && <p>{tr(source.calibration_reference)}</p>}
               <code>{source.acquisition_id}</code>
             </div>
             {!!quality?.warnings?.length && (
@@ -416,7 +424,7 @@ export function PalmMeasurements({
                   {t("Quality notes")} <span>{quality.warnings.length}</span>
                 </summary>
                 {quality.warnings.map((warning) => (
-                  <p key={warning}>{warning}</p>
+                  <p key={tr(warning)}>{tr(warning)}</p>
                 ))}
               </details>
             )}
@@ -430,7 +438,7 @@ export function PalmMeasurements({
 
       {error && (
         <div className="inspector-message is-error" role="alert">
-          <p>{error}</p>
+          <p>{tr(error)}</p>
           <button onClick={() => setReload((value) => value + 1)}>
             {t("Reload saved results")} <RefreshCw size={12} />
           </button>

@@ -11,7 +11,7 @@ import {
   saveDraft,
   type Message,
 } from "@/lib/api/care";
-import { useT } from "@/lib/i18n/language";
+import { useRecordText, useT } from "@/lib/i18n/language";
 export function CaseConversation({
   farmId,
   caseId,
@@ -26,6 +26,7 @@ export function CaseConversation({
   onSaved: () => void;
 }) {
   const t = useT();
+  const tr = useRecordText();
   const key = `palm.message.${farmId}.${caseId}`;
   const [body, setBody] = useState(() => readDraft<string>(key, ""));
   const [attempt, setAttempt] = useState<{
@@ -188,7 +189,7 @@ export function CaseConversation({
       )}
       {error && (
         <p className="care-error" role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
       {sent && (

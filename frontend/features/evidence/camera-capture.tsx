@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
-import { useT } from "@/lib/i18n/language";
+import { useRecordText, useT } from "@/lib/i18n/language";
 
 export function CameraCapture({
   onCapture,
@@ -12,6 +12,7 @@ export function CameraCapture({
   onClose: () => void;
 }) {
   const t = useT();
+  const tr = useRecordText();
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const nativeCamera = useRef<HTMLInputElement>(null);
@@ -142,7 +143,7 @@ export function CameraCapture({
       </div>
       {error && (
         <p className="care-error" role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
       <p className="care-muted">

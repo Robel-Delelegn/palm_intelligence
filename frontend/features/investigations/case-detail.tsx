@@ -193,7 +193,7 @@ export function CaseDetail({
           <>
             <h3>{t("This case couldn’t be opened.")}</h3>
             <p className="care-error" role="alert">
-              {error}
+              {tr(error)}
             </p>
             <button className="button" onClick={refresh}>
               {t("Try again")}
@@ -234,7 +234,7 @@ export function CaseDetail({
         <div>
           <span className="eyebrow">{t("INVESTIGATION")}</span>
           <h2 ref={heading} tabIndex={-1}>
-            {t("Palm")} <em>{context?.palm_label || "record"}</em>
+            {t("Palm")} <em>{context?.palm_label || t("record")}</em>
           </h2>
           <p>
             {t("Started")} {dateLabel(record.created_at)}
@@ -259,7 +259,7 @@ export function CaseDetail({
       </div>
       {(error || actionError) && (
         <p className="care-error" role="alert">
-          {error || actionError}
+          {tr(error || actionError)}
           <button onClick={refresh}>{t("Refresh case")}</button>
         </p>
       )}
@@ -503,7 +503,7 @@ export function CaseDetail({
           </div>
           {submissionsError && (
             <p className="care-error" role="alert">
-              {submissionsError}{" "}
+              {tr(submissionsError)}{" "}
               <button onClick={refresh}>{t("Try again")}</button>
             </p>
           )}
@@ -567,7 +567,7 @@ export function CaseDetail({
                     {item.status !== "received" && (
                       <p className="care-muted">
                         {item.status === "rejected"
-                          ? item.rejectionReason
+                          ? tr(item.rejectionReason)
                           : t(
                               "Your response is saved. Retry delivery when the service is available.",
                             )}
@@ -601,7 +601,8 @@ export function CaseDetail({
       )}
       {tab === "conversation" && messagesError && (
         <p className="care-error" role="alert">
-          {messagesError} <button onClick={refresh}>{t("Try again")}</button>
+          {tr(messagesError)}{" "}
+          <button onClick={refresh}>{t("Try again")}</button>
         </p>
       )}
       {tab === "conversation" && !messagesError && canAddEvidence && (
@@ -636,8 +637,8 @@ export function CaseDetail({
                 {t("Recorded")} {dateLabel(flag.flagged_at)}
               </p>
               <p className="care-muted">
-                {flag.status.replaceAll("_", " ")} ·{" "}
-                {context?.source_kind?.replaceAll("_", " ") ||
+                {tr(flag.status.replaceAll("_", " "))} ·{" "}
+                {tr(context?.source_kind?.replaceAll("_", " ")) ||
                   t("Source not recorded")}
                 {context?.measurement_stale
                   ? t(" · Measurements need updating")
@@ -708,8 +709,12 @@ export function CaseDetail({
               <span className="timeline-dot" />
               <div>
                 <time>{dateLabel(item.at)}</time>
-                <h4>{item.kind.replaceAll("_", " ")}</h4>
-                <p>{tr(item.summary)}</p>
+                <h4>{tr(item.kind.replaceAll("_", " "))}</h4>
+                <p>
+                  {item.summary === record.resolution_note
+                    ? item.summary
+                    : tr(item.summary)}
+                </p>
               </div>
             </article>
           ))}
@@ -721,7 +726,7 @@ export function CaseDetail({
               <div className="flag-history" key={item.event_id}>
                 <strong>
                   {dateLabel(item.flagged_at)} ·{" "}
-                  {item.status.replaceAll("_", " ")}
+                  {tr(item.status.replaceAll("_", " "))}
                 </strong>
                 <p>
                   {Object.entries(item.context?.indices || {})
@@ -732,7 +737,10 @@ export function CaseDetail({
                     .join(" · ") || t("Measurements unavailable")}
                 </p>
                 <small>
-                  {item.profile_id} {t("· version")} {item.profile_version}
+                  {item.profile_id === "rgb-screening"
+                    ? tr("RGB screening")
+                    : item.profile_id}{" "}
+                  {t("· version")} {item.profile_version}
                 </small>
               </div>
             ))}
@@ -766,7 +774,7 @@ export function CaseDetail({
           <CheckCircle2 size={32} />
           <h2>{t("Close the loop.")}</h2>
           <p>
-            {t("Mark Palm")} {context?.palm_label || "record"}
+            {t("Mark Palm")} {context?.palm_label || t("record")}
             {t(
               "’s case as handled. Its findings and evidence will stay in the record. Open evidence requests will close.",
             )}
@@ -784,7 +792,7 @@ export function CaseDetail({
           </label>
           {actionError && (
             <p className="care-error" role="alert">
-              {actionError}{" "}
+              {tr(actionError)}{" "}
               {t(
                 "Close this dialog and review the updated case before retrying.",
               )}

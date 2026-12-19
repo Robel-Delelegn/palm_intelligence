@@ -258,7 +258,9 @@ export function PalmPanel({
               <span />
               {selected.crown_radius_m == null
                 ? t("Crown not measured")
-                : `${selected.crown_radius_m.toFixed(1)} m crown radius`}
+                : t("{radius} m crown radius", {
+                    radius: selected.crown_radius_m.toFixed(1),
+                  })}
             </p>
           </header>
 
@@ -399,7 +401,7 @@ export function PalmPanel({
               <div>
                 <dt>{t("Measurement")}</dt>
                 <dd className="capitalize">
-                  {selected.crown_radius_source || t("Not recorded")}
+                  {tr(selected.crown_radius_source) || t("Not recorded")}
                 </dd>
               </div>
               <div>
@@ -411,7 +413,7 @@ export function PalmPanel({
                 <dd>
                   {selected.age_years == null
                     ? t("Not recorded")
-                    : `${selected.age_years} years`}
+                    : t("{age} years", { age: selected.age_years })}
                 </dd>
               </div>
             </dl>
@@ -499,7 +501,9 @@ export function PalmPanel({
                     {tr(screening.byPalm[palm.palm_id]?.summary) ||
                       (palm.crown_radius_m == null
                         ? t("Crown size not recorded")
-                        : `${palm.crown_radius_m.toFixed(1)} m crown`)}
+                        : t("{radius} m crown", {
+                            radius: palm.crown_radius_m.toFixed(1),
+                          }))}
                   </span>
                 </span>
                 <Crosshair className="row-action" size={17} />

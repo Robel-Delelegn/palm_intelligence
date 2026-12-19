@@ -783,4 +783,143 @@ export const arabic: Record<string, string> = {
   "characters ·": "حرفًا ·",
   available: "متاح",
   "Discard transcript": "حذف النص",
+  "Al Dhafra farm": "مزرعة الظفرة",
+  "Calculate measurements first.": "احسب القياسات أولاً.",
+  "Care records could not be loaded.": "تعذّر تحميل سجلات الرعاية.",
+  "Case could not be loaded": "تعذّر تحميل الحالة.",
+  "Case lookup failed": "تعذّر البحث عن الحالة.",
+  "Case not found": "لم نجد الحالة.",
+  "Check the degrees, minutes and seconds. Minutes and seconds must be below 60.":
+    "تحقّق من الدرجات والدقائق والثواني. يجب أن تكون كل من الدقائق والثواني أقل من 60.",
+  "Choose a GeoTIFF": "اختر ملف GeoTIFF.",
+  "Choose a JPEG, PNG or WebP photo": "اختر صورة بصيغة JPEG أو PNG أو WebP.",
+  "Choose a JPEG, PNG or WebP photo.": "اختر صورة بصيغة JPEG أو PNG أو WebP.",
+  "Choose a location away from the poles and the date line.":
+    "اختر موقعاً بعيداً عن القطبين وخط التاريخ الدولي.",
+  "Choose a north-up RGB GeoTIFF in WGS84, Web Mercator or WGS84 UTM.":
+    "اختر صورة GeoTIFF ملوّنة بنظام RGB تتجه إلى الشمال، بإحداثيات WGS84 أو Web Mercator أو WGS84 UTM.",
+  "Choose a photo smaller than 15 MB.": "اختر صورة حجمها أقل من 15 ميغابايت.",
+  "Choose a supported audio recording": "اختر تسجيلاً صوتياً بصيغة مدعومة.",
+  "Choose an area between 0.05 and 4 km².": "اختر مساحة بين 0.05 و4 كم².",
+  "Could not capture this photo. Please try again.":
+    "تعذّر التقاط الصورة. حاول مرة أخرى.",
+  "Could not capture this photo. Try uploading instead.":
+    "تعذّر التقاط الصورة. جرّب رفع صورة من جهازك.",
+  "Cross-origin writes are not allowed": "لا يُسمح بتعديل البيانات من موقع آخر.",
+  "Detector unavailable": "خدمة اكتشاف النخيل غير متاحة.",
+  "Enter both latitude and longitude, for example 23°04′41.8″N 54°06′28.2″E.":
+    "أدخل خط العرض وخط الطول معاً، مثل ‎23°04′41.8″N 54°06′28.2″E‎.",
+  "Enter latitude, longitude. For example: 23.078278, 54.107833.":
+    "أدخل خط العرض ثم خط الطول، مثل ‎23.078278, 54.107833‎.",
+  "Farm boundary is too large": "حدود المزرعة أكبر من المسموح به.",
+  "Farm not found": "لم نجد المزرعة.",
+  "Farm records could not be loaded": "تعذّر تحميل سجلات المزرعة.",
+  "GeoTIFF exceeds 40 MB": "حجم ملف GeoTIFF يتجاوز 40 ميغابايت.",
+  "Give your farm a name before continuing.": "أدخل اسم المزرعة للمتابعة.",
+  "Give your farm a name.": "أدخل اسم المزرعة.",
+  "Include one latitude (N/S) and one longitude (E/W).":
+    "أدخل خط عرض واحداً (N/S) وخط طول واحداً (E/W).",
+  "Invalid JSON": "صيغة JSON غير صالحة.",
+  "Invalid farm boundary": "حدود المزرعة غير صالحة.",
+  "Latitude must be between −80 and 80, and longitude between −180 and 180.":
+    "يجب أن يكون خط العرض بين ‎−80 و80، وخط الطول بين ‎−180 و180.",
+  "Live camera needs HTTPS or localhost. You can use your phone’s camera picker below, or upload a photo.":
+    "يتطلب تشغيل الكاميرا اتصال HTTPS أو localhost. يمكنك استخدام كاميرا الهاتف من الخيار أدناه أو رفع صورة.",
+  "Liwa demo farm": "مزرعة ليوا التجريبية",
+  "Not found": "لم نجد العنصر المطلوب.",
+  "Palm detection is unavailable. Keep your markings and try again.":
+    "اكتشاف النخيل غير متاح. احتفظ بالعلامات وحاول مرة أخرى.",
+  "Palm marking": "تحديد مواقع النخيل",
+  "Photo not found": "لم نجد الصورة.",
+  "Photos can be at most 15 MB": "الحد الأقصى لحجم الصورة 15 ميغابايت.",
+  "Recording is not available here. Open this site in a browser with microphone access (HTTPS or localhost), or type your answer.":
+    "التسجيل غير متاح هنا. افتح الموقع في متصفح يسمح بالوصول إلى الميكروفون عبر HTTPS أو localhost، أو اكتب إجابتك.",
+  "Registration is too large": "بيانات التسجيل أكبر من المسموح به.",
+  "Request is too large": "حجم الطلب أكبر من المسموح به.",
+  "Screening could not finish. Please retry.":
+    "تعذّر إتمام الفحص. حاول مرة أخرى.",
+  "Screening unavailable.": "الفحص غير متاح.",
+  "Send the request as JSON": "أرسل الطلب بصيغة JSON.",
+  "That recording was too large. Please record a shorter answer.":
+    "حجم التسجيل كبير جداً. سجّل إجابة أقصر.",
+  "The analysis connection timed out. Reload the palm to check for saved results before retrying.":
+    "انتهت مهلة التحليل. أعد تحميل النخلة للتحقّق من النتائج المحفوظة قبل إعادة المحاولة.",
+  "The care service could not be reached. Your request may have been saved; retry safely with the same submission.":
+    "تعذّر الاتصال بخدمة الرعاية. قد يكون الطلب محفوظاً، ويمكنك إعادة إرسال البيانات نفسها بأمان.",
+  "The case couldn’t be updated. Please try again.":
+    "تعذّر تحديث الحالة. حاول مرة أخرى.",
+  "The case service is unavailable. Reload the case to see whether your change was saved.":
+    "خدمة الحالات غير متاحة. أعد تحميل الحالة للتحقق من حفظ التغيير.",
+  "The farm service is temporarily unavailable":
+    "خدمة المزرعة غير متاحة مؤقتاً.",
+  "The farm service is unavailable. Keep your markings and try saving again.":
+    "خدمة المزرعة غير متاحة. احتفظ بالعلامات وحاول الحفظ مرة أخرى.",
+  "The investigation couldn’t use this.":
+    "تعذّر استخدام هذا الدليل في تقييم الحالة.",
+  "The measurements could not be calculated. Please retry.":
+    "تعذّر حساب القياسات. حاول مرة أخرى.",
+  "The microphone stopped working. Please record again or type your answer.":
+    "توقّف الميكروفون عن العمل. سجّل مجدداً أو اكتب إجابتك.",
+  "The recording was empty. Please try again.": "التسجيل فارغ. حاول مرة أخرى.",
+  "This browser cannot create a record ID. Please update your browser.":
+    "لا يستطيع هذا المتصفح إنشاء معرّف للسجل. يرجى تحديث المتصفح.",
+  "This case changed while you were viewing it. It has been reloaded; please check it and try again.":
+    "تغيّرت الحالة أثناء عرضها وأُعيد تحميلها. راجعها وحاول مرة أخرى.",
+  "This farm could not be found.": "لم نجد هذه المزرعة.",
+  "This image does not cover the selected farm.":
+    "الصورة لا تغطي المزرعة المختارة.",
+  "This investigation could not be found for this farm.":
+    "لم نجد هذا التقييم ضمن سجلات المزرعة.",
+  "This request could not be completed.": "تعذّر إتمام الطلب.",
+  "Unknown palm detector": "أداة اكتشاف النخيل غير معروفة.",
+  "Upload a GeoTIFF image": "ارفع صورة بصيغة GeoTIFF.",
+  "User-provided farm location: 23.078278 north, 54.107833 east":
+    "موقع المزرعة الذي حدّدته عند 23.078278 شمالاً و54.107833 شرقاً",
+  "Voice recording needs HTTPS. This local HTTP address supports typed answers and photo uploads, but your browser blocks microphone access here.":
+    "يتطلب التسجيل الصوتي اتصال HTTPS. يمكنك كتابة الإجابات ورفع الصور هنا، لكن المتصفح يمنع استخدام الميكروفون عبر HTTP.",
+  "Voice transcription could not finish. You can retry your recording.":
+    "تعذّر تحويل الصوت إلى نص. يمكنك إعادة المحاولة بالتسجيل نفسه.",
+  "We couldn’t connect to your farm records.": "تعذّر الاتصال بسجلات المزرعة.",
+  "We couldn’t load the conversation. Please try again.":
+    "تعذّر تحميل المحادثة. حاول مرة أخرى.",
+  "We couldn’t load the investigation. Check your connection and try again.":
+    "تعذّر تحميل التقييم. تحقّق من الاتصال وحاول مرة أخرى.",
+  "We couldn’t load your saved photos and answers. Some may be missing below. Please try again.":
+    "تعذّر تحميل الصور والإجابات المحفوظة. قد لا يظهر بعضها أدناه. حاول مرة أخرى.",
+  "Your farm couldn’t be saved. Your markings are still here; please try again.":
+    "تعذّر حفظ المزرعة. ما زالت علاماتك موجودة، حاول مرة أخرى.",
+  "Farm location": "موقع المزرعة",
+  record: "سجل",
+  "Al Dhafra · Demo": "الظفرة · تجربة",
+  "Use up to 300 marked palms in the demo.":
+    "يمكنك تحديد ما يصل إلى 300 نخلة في التجربة.",
+  "Reset the demo before adding another farm.":
+    "أعد ضبط التجربة قبل إضافة مزرعة أخرى.",
+  "Reload your farm before editing.": "أعد تحميل المزرعة قبل التعديل.",
+  "Farm changed. Reload and try again.":
+    "تغيّرت بيانات المزرعة. أعد تحميلها وحاول مرة أخرى.",
+  "Farm not found.": "لم نجد المزرعة.",
+  "Case not found.": "لم نجد الحالة.",
+  "This case has already been resolved.": "أُغلقت هذه الحالة بالفعل.",
+  "Case changed.": "تغيّرت الحالة. أعد تحميلها.",
+  "Enter a message up to 2000 characters.": "اكتب رسالة لا تتجاوز 2000 حرف.",
+  "Message ID already used.": "استُخدم معرّف الرسالة من قبل.",
+  "Enter a field note or choose a photo.": "اكتب ملاحظة ميدانية أو اختر صورة.",
+  "Choose a readable JPEG photo.": "اختر صورة سليمة بصيغة JPEG.",
+  "Submission ID already used.": "استُخدم معرّف الإرسال من قبل.",
+  "This request is closed.": "أُغلق هذا الطلب.",
+  "Please send a smaller file.": "أرسل ملفاً أصغر.",
+  "The demo is temporarily unavailable. Try again.":
+    "التجربة غير متاحة مؤقتاً. حاول مرة أخرى.",
+  "Invalid demo request.": "طلب التجربة غير صالح.",
+  "Demo workspace full. Reset the demo or use a smaller farm.":
+    "امتلأت مساحة التجربة. أعد ضبطها أو اختر مزرعة أصغر.",
+  "Record up to one minute.": "سجّل لمدة لا تتجاوز دقيقة واحدة.",
+  "Expected PCM audio.": "استخدم تسجيلاً صوتياً بصيغة PCM.",
+  "Failed to fetch": "تعذّر الاتصال بالخادم. تحقّق من اتصالك وحاول مرة أخرى.",
+  "{radius} m crown radius": "نصف قطر التاج {radius} م",
+  "{radius} m crown": "تاج بنصف قطر {radius} م",
+  "{age} years": "العمر بالسنوات {age}",
+  "{index} pixel range {min} to {max}, median {median}, on a scale from minus one to one":
+    "تتراوح قيم بكسلات {index} بين {min} و{max}، والوسيط {median}، على مقياس من سالب واحد إلى واحد.",
 };

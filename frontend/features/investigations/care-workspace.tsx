@@ -13,7 +13,7 @@ import {
 import { carePost, dateLabel, stateLabel } from "@/lib/api/care";
 import type { CareState } from "./use-care";
 import { CaseDetail } from "./case-detail";
-import { useT } from "@/lib/i18n/language";
+import { useRecordText, useT } from "@/lib/i18n/language";
 export function CareWorkspace({
   farmId,
   care,
@@ -32,6 +32,7 @@ export function CareWorkspace({
   onExplore: () => void;
 }) {
   const t = useT();
+  const tr = useRecordText();
   const [filter, setFilter] = useState("active");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -133,7 +134,7 @@ export function CareWorkspace({
         </div>
         {(error || care.error) && (
           <p className="care-error" role="alert">
-            {error || care.error}
+            {tr(error || care.error)}
             <button onClick={care.refresh}>{t("Retry")}</button>
           </p>
         )}
@@ -187,7 +188,7 @@ export function CareWorkspace({
                 <span className="care-row-copy">
                   <span>
                     <strong>
-                      {t("Palm")} {item.palm_label || "record"}
+                      {t("Palm")} {item.palm_label || t("record")}
                     </strong>
                     <ChevronRight size={16} />
                   </span>
@@ -195,7 +196,7 @@ export function CareWorkspace({
                   <p>
                     {item.open_request_count
                       ? t("A field response will help move this forward.")
-                      : item.latest_next_action ||
+                      : tr(item.latest_next_action) ||
                         t("An investigation has been opened for this palm.")}
                   </p>
                   <time>{dateLabel(item.updated_at)}</time>

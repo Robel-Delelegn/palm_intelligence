@@ -122,3 +122,63 @@ for (const [route, segments] of [
     }
   });
 }
+
+test("Arabic covers the demo case instructions, history, alerts and screening records", () => {
+  const sample = JSON.parse(
+    fs.readFileSync(path.join(root, "../cloudflare/src/sample.json"), "utf8"),
+  );
+  function check(text) {
+    assert.match(translateRecord("ar", text), /[\u0621-\u064a]/u, text);
+    assert.equal(translateRecord("en", text), text);
+  }
+  assert.ok(Object.keys(sample.details).length > 0);
+  for (const { record } of Object.values(sample.details)) {
+    for (const request of record.requests) {
+      check(request.instructions);
+      check(request.reason);
+    }
+    for (const event of record.history) {
+      check(event.kind.replaceAll("_", " "));
+      check(event.summary);
+    }
+    for (const flag of record.flags) {
+      check(flag.status.replaceAll("_", " "));
+      check(flag.context.source_kind.replaceAll("_", " "));
+    }
+  }
+  for (const item of sample.notifications.items) {
+    check(item.title);
+    check(item.body);
+  }
+  check(sample.screening.profile.name);
+  check(sample.screening.profile.description);
+  for (const palm of sample.screening.palms) {
+    check(palm.summary);
+    check(palm.next_action);
+  }
+  for (const palm of sample.analysis.palms) {
+    for (const warning of palm.observation.quality.warnings) check(warning);
+  }
+});
+
+test("Arabic UI translations retain interpolation fields and measurement values", () => {
+  for (const entries of [
+    load("lib/i18n/arabic.ts").arabic,
+    load("lib/i18n/arabic-records.ts").arabicRecords,
+  ]) {
+    const fields = (text) => (text.match(/\{\w+\}/g) || []).sort();
+    for (const [en, ar] of Object.entries(entries))
+      assert.deepEqual(fields(ar), fields(en), en);
+  }
+  assert.match(
+    translateRecord(
+      "ar",
+      "NDVI -0.713 < -0.550 — high priority rule triggered.",
+    ),
+    /NDVI -0\.713 < -0\.550/,
+  );
+  assert.equal(
+    translate("ar", "{radius} m crown radius", { radius: "2.9" }),
+    "نصف قطر التاج 2.9 م",
+  );
+});

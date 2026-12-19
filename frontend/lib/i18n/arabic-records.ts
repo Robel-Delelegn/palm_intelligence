@@ -34,7 +34,7 @@ export const arabicRecords: Record<string, string> = {
 
   // Screening (Module 4)
   "{index} {value} {comparison} {threshold} — {priority} rule triggered.":
-    "{index} {value} {comparison} {threshold} — انطبقت قاعدة {priority}.",
+    "انطبقت قاعدة {priority} على قراءة المؤشر ‎{index} {value} {comparison} {threshold}‎.",
   "No configured screening rule was triggered.": "لم تنطبق أي قاعدة فحص.",
   "More data is needed before screening.": "يلزم مزيد من البيانات قبل الفحص.",
   "Prioritize this palm for a field inspection and record what you find.":
@@ -88,6 +88,53 @@ export const arabicRecords: Record<string, string> = {
   "Next step for a palm": "الخطوة التالية لإحدى النخيل",
   "New reply about a palm": "رد جديد بشأن إحدى النخيل",
 
+  estimated: "تقديري",
+  measured: "قياس ميداني",
+  "Insufficient usable crown pixels; value withheld":
+    "لا توجد بكسلات صالحة كافية في قمة النخلة لحساب القيمة.",
+  "No valid pixels with a non-zero denominator":
+    "لا يمكن حساب المؤشر لأن المقام يساوي صفراً في كل البكسلات الصالحة.",
+  "Required band missing: NIR and red needed":
+    "يتطلب هذا الحساب نطاقي الأشعة تحت الحمراء القريبة والضوء الأحمر.",
+  "Required band missing: NIR and red edge needed":
+    "يتطلب هذا الحساب نطاقي الأشعة تحت الحمراء القريبة والحافة الحمراء.",
+  "Required band missing: NIR and green needed":
+    "يتطلب هذا الحساب نطاقي الأشعة تحت الحمراء القريبة والضوء الأخضر.",
+  // Screening sources and field history
+  "RGB screening": "الفحص بالصور الملوّنة (RGB)",
+  "Experimental rules for testing the inspection workflow with RGB-derived indices. These cutoffs are demonstration settings, not validated agricultural thresholds. Flags indicate rule matches, not a disease diagnosis. Imagery capture date is unknown.":
+    "نعتمد هنا على ألوان الصورة لتحديد النخيل الذي يستحق الفحص أولاً. حدود التنبيه تجريبية ولم تُعتمد زراعياً. ظهور التنبيه لا يعني أن النخلة مريضة. تاريخ التقاط الصورة غير معروف.",
+  "RGB basemap mosaic; sensor not supplied":
+    "صور ملوّنة مجمّعة لخريطة الأساس. نوع المستشعر غير معروف.",
+  "Native sensor resolution is unknown; displayed pixels are not independent spectral measurements":
+    "دقة المستشعر الأصلية غير معروفة. كل بكسل معروض لا يمثّل بالضرورة قياساً طيفياً مستقلاً.",
+  "RGB channel substitutions are a visual prototype, not infrared measurements or health evidence":
+    "نستخدم ألوان الصورة للتجربة فقط. لا تقيس هذه الطريقة الأشعة تحت الحمراء ولا تثبت سلامة النخلة.",
+  "No cloud/shadow mask supplied; mixed soil and shadow pixels may remain":
+    "لم تُستبعد السحب والظلال. قد تشمل القياسات أجزاء من التربة والظل.",
+  "The image only partially covers the crown":
+    "لا تظهر قمة النخلة كاملة في الصورة.",
+  "Crown alignment and soil/shadow contamination require visual verification":
+    "تحقّق بصرياً من حدود قمة النخلة ومن عدم دخول التربة أو الظل في القياس.",
+  "rgb proxy": "تقدير من ألوان الصورة (RGB)",
+  multispectral: "صور متعددة الأطياف",
+  synthetic: "بيانات محاكاة",
+  "no anomaly": "لم يظهر تنبيه",
+  "insufficient data": "البيانات غير كافية",
+  "case opened": "فتح الحالة",
+  "flag attached": "إضافة تنبيه",
+  "state changed": "تغيّر وضع الحالة",
+  "request created": "طلب معلومات من المزارع",
+  "evidence received": "استلام دليل",
+  "evidence requested": "طلب دليل",
+  "finding recorded": "تسجيل نتيجة",
+  "investigator failed": "تعذّر إكمال التقييم",
+  "evaluation resumed": "استئناف التقييم",
+  resolved: "إغلاق الحالة",
+  "case resolved": "إغلاق الحالة",
+  "message received": "استلام رسالة",
+  "agent replied": "ردّ المساعد",
+
   // Case history (Module 5)
   "Opened from a {status} screening flag.":
     "فُتحت الحالة من تنبيه فحص ({status}).",
@@ -115,9 +162,9 @@ export const arabicRecords: Record<string, string> = {
 
   // Offline investigator (PALM_INVESTIGATOR=fake)
   "Take one clear daylight photo of the whole crown of this palm from a few metres away, and add a short note: are fronds yellowing, drying or drooping, is there frass, oozing or holes on the trunk, and when was the palm last irrigated?":
-    "التقط صورة واحدة واضحة في ضوء النهار للتاج كاملًا من مسافة بضعة أمتار، وأضف ملاحظة قصيرة: هل السعف يصفرّ أو يجف أو يتدلى؟ هل توجد نشارة أو إفرازات أو ثقوب في الجذع؟ ومتى سُقيت النخلة آخر مرة؟",
+    "ابتعد بضعة أمتار والتقط في ضوء النهار صورة واضحة تُظهر قمة النخلة وسعفها بالكامل. اكتب ما تراه. هل اصفرّ السعف أو جفّ أو تدلّى؟ هل ترى على الجذع ثقوباً أو سائلاً أو فتاتاً يشبه نشارة الخشب؟ متى رُويت النخلة آخر مرة؟",
   "Screening flagged this palm from imagery. A current photo and field notes are needed before any cause can be suggested.":
-    "أشار الفحص إلى هذه النخلة من الصور. يلزم صورة حديثة وملاحظات ميدانية قبل اقتراح أي سبب.",
+    "أظهر فحص الصورة أن هذه النخلة تحتاج إلى معاينة. نحتاج إلى صورة حديثة وملاحظاتك من المزرعة قبل أن نقترح سبباً محتملاً.",
   "Thank you for the note. Please also add a clear daylight photo of the whole crown, so the fronds can be compared with the screening result.":
     "شكرًا على ملاحظتك. يرجى أيضًا إضافة صورة واضحة في ضوء النهار للتاج كاملًا، لمقارنة السعف بنتيجة الفحص.",
   "A written observation alone cannot be compared with the imagery flag.":

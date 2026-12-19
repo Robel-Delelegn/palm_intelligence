@@ -1,24 +1,46 @@
 # PALM Intelligence
 
-[Open the website](https://robel-delelegn.github.io/palm_intelligence/) · [Watch the 82-second walkthrough](docs/PALM-launch-720p.mp4) · [Watch on YouTube](https://youtu.be/uhL-lU34weM)
+[Open the website](https://robel-delelegn.github.io/palm_intelligence/) · [Watch the 90-second demo](https://www.youtube.com/watch?v=6jZpFhXZpnw) · [Read the survey and evaluation report (PDF)](docs/PALM-Evaluation-Report.pdf)
 
 PALM helps date farmers in Al Dhafra decide which trees to inspect first. Each tree has a record of what the satellite image showed, what the farmer found and what they did about it.
 
+## Evidence at a glance
+
+| What to check | Where to see it |
+| --- | --- |
+| Working MVP | [Try P009](#try-it-on-palm-p009) · [Hardware and video](#hardware) |
+| How the system works | [Data flow](#how-it-works) · [Record structure](#how-the-records-fit-together) |
+| Implementation and setup | [Technical notes](#technical-notes) · [Run locally](#run-locally) |
+| Novelty | [Reviewable palm detection and saved flag history](#novelty) |
+| Live and simulated data | [What runs on request and what is preloaded](#what-is-live-and-what-is-preloaded) |
+| User evidence | [Survey findings and changes](#what-we-learned-from-users) |
+
 ## Try it on palm P009
 
-The public demo opens with 43 palms. You can try it without signing in or installing anything.
+No sign-in or installation is required. P009 is one of 43 sample palms. You can inspect its saved flag and history even if the daily AI allowance runs out.
 
-1. [Find P009 on the map](https://robel-delelegn.github.io/palm_intelligence/?farm=00000000-0000-4000-8000-000000000002&palm=a9d4fa14-ad68-4804-974e-4764df36ce15). Open **Why this result**. The saved RGB estimate for NDVI is −0.713, below the demo threshold of −0.550. That is why the tree appears under **Inspect first**.
-2. [Open P009 in Palm Care](https://robel-delelegn.github.io/palm_intelligence/?farm=00000000-0000-4000-8000-000000000002&view=care&case=f5d092a7-e9ae-41ad-936d-55145cee464a). Choose **Written answer**. Try sending “The soil looks dry at the surface. The palm next to it is getting water.” Read the follow-up question or suggested check.
-3. Open **Evidence** and **History**. The note and the original flag belong to P009. Use **Locate palm** to get back to that tree.
+1. **Check the flag.** [Find P009 on the map](https://robel-delelegn.github.io/palm_intelligence/?farm=00000000-0000-4000-8000-000000000002&palm=a9d4fa14-ad68-4804-974e-4764df36ce15). Open **Why this result**. The saved RGB estimate for NDVI is −0.713, below the demo threshold of −0.550. That is why the tree appears under **Inspect first**.
+2. **Add a field note.** [Open P009 in Palm Care](https://robel-delelegn.github.io/palm_intelligence/?farm=00000000-0000-4000-8000-000000000002&view=care&case=f5d092a7-e9ae-41ad-936d-55145cee464a). Choose **Written answer**. Try sending “The soil looks dry at the surface. The palm next to it is getting water.” Read the follow-up question or suggested check.
+3. **Verify the record.** Open **Evidence** and **History**. The note and the original flag belong to P009. Use **Locate palm** to get back to that tree.
 
 | [Farm Explorer · P009](docs/images/p009-map.jpg)                                  | [Palm Care · P009](docs/images/p009-care.jpg)                                          |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![The map shows palm P009 and the rule that flagged it](docs/images/p009-map.jpg) | ![The same palm has an open request for field observations](docs/images/p009-care.jpg) |
 
-**Hardware** · The [video](docs/PALM-launch-720p.mp4) shows the farm and the app running. A phone or computer is enough. The camera and microphone are optional.
+## Hardware
+
+The [demo video](https://www.youtube.com/watch?v=6jZpFhXZpnw) shows the farm and the app running. A phone or computer is enough. The camera and microphone are optional.
+
+## What we learned from users
+
+In the [19 December 2026 usability study and questionnaire](docs/PALM-Evaluation-Report.pdf), five participants completed 34 of 35 tasks across phones and computers. They rated tree history highest (4.6/5). The overall usability score was 59/100 on the System Usability Scale. This study assessed how people used the app. It did not measure detection or diagnostic accuracy.
+
+- One participant could not add a photo after sending a written answer. [Palm Care now lets farmers add a photo or note](https://github.com/Robel-Delelegn/palm_intelligence/pull/6) to an open case after replying.
+- All five encountered English in Arabic mode. We translated the remaining case history labels and screening details and simplified the field instructions. To check, switch to **العربية** on P009 and open the history and original measurements. These changes have yet to be retested with participants.
 
 ## How it works
+
+The farmer reviews the mapped crowns. PALM samples the pixels inside each circle and checks the resulting measurements against screening rules. A high-priority flag opens a case for field evidence and follow-up.
 
 ![Data flow from reviewed palm circles through image sampling, measurements and screening to an investigation and farmer replies](docs/images/palm-data-flow.svg)
 
@@ -30,7 +52,7 @@ P009 is the label you see. The app uses `palm_id` to find the tree, `observation
 
 ## Novelty
 
-We tested PALM with two farmers on two farms in Al Dhafra. In the first version, they had to mark each tree by hand. Their feedback led us to add automatic detection while keeping manual corrections.
+In early testing, two farmers tried PALM on two farms in Al Dhafra. In the first version, they had to mark each tree by hand. Their feedback led us to add automatic detection while keeping manual corrections.
 
 - **Scan just the rows on screen.** Choose **Register farm**, set a boundary and zoom in on a row. Select **Detect palms automatically**. The [map code](frontend/lib/maps/map-scan.ts) limits the scan to the visible part of the farm. The [detector](frontend/lib/maps/detect-geotiff.ts) converts image positions back to coordinates. You can resize or reject a suggestion and mark a missed tree before saving.
 - **Keep the reason for a visit.** A new reading can change the priority on the map. The [case record](cloudflare/src/records.ts) keeps the reading and rule that triggered the visit. In the [Python backend](backend/app/modules/investigation_agent/services/workflow.py), later flags on an open case add snapshots, so earlier ones remain available.

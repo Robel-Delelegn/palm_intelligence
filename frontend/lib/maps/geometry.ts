@@ -1,3 +1,4 @@
+import type { Translate } from "@/lib/i18n/translate";
 import area from "@turf/area";
 import circle from "@turf/circle";
 import type { Polygon, FeatureCollection } from "geojson";
@@ -8,11 +9,11 @@ export const PROVIDED_FARM_ID = "00000000-0000-4000-8000-000000000002";
 export const PROVIDED_FARM_CENTER: [number, number] = [
   54.10783333333333, 23.078277777777778,
 ];
-export const farmTitle = (farm: Farm) =>
+export const farmTitle = (farm: Farm, t: Translate) =>
   farm.farm_id === PROVIDED_FARM_ID
-    ? "Al Dhafra farm"
+    ? t("Al Dhafra farm")
     : farm.farm_id === LIWA_DEMO_ID && farm.is_synthetic
-      ? "Liwa demo farm"
+      ? t("Liwa demo farm")
       : farm.name;
 
 export function farmArea(farm: Farm): string {

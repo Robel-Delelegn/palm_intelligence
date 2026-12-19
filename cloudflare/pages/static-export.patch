@@ -293,7 +293,7 @@
 --- a/components/input/voice-input.tsx
 +++ b/components/input/voice-input.tsx
 @@ -6,7 +6,7 @@
- import { useT } from "@/lib/i18n/language";
+ import { useRecordText, useT } from "@/lib/i18n/language";
 
  const MAX_BYTES = 8 * 1024 * 1024;
 -const MAX_SECONDS = 90;
@@ -382,12 +382,12 @@
 +++ b/lib/maps/geometry.ts
 @@ -10,7 +10,7 @@
  ];
- export const farmTitle = (farm: Farm) =>
+ export const farmTitle = (farm: Farm, t: Translate) =>
    farm.farm_id === PROVIDED_FARM_ID
--    ? "Al Dhafra farm"
-+    ? "Al Dhafra · Demo"
+-    ? t("Al Dhafra farm")
++    ? t("Al Dhafra · Demo")
      : farm.farm_id === LIWA_DEMO_ID && farm.is_synthetic
-       ? "Liwa demo farm"
+       ? t("Liwa demo farm")
        : farm.name;
 --- a/next.config.ts
 +++ b/next.config.ts

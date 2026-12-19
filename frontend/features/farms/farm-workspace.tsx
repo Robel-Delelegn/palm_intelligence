@@ -420,7 +420,7 @@ export function FarmWorkspace() {
                   {!farms.length && <option value="">{t("Your farm")}</option>}
                   {farms.map((item) => (
                     <option key={item.farm_id} value={item.farm_id}>
-                      {farmTitle(item)}
+                      {farmTitle(item, t)}
                     </option>
                   ))}
                 </select>
@@ -563,7 +563,7 @@ export function FarmWorkspace() {
                         <MapPin size={18} />
                       </span>
                       <div>
-                        <strong>{farmTitle(farm)}</strong>
+                        <strong>{farmTitle(farm, t)}</strong>
                         <span>
                           {farm.farm_id === PROVIDED_FARM_ID
                             ? "23.078278° N · 54.107833° E"
@@ -765,7 +765,7 @@ export function FarmWorkspace() {
                 onLocate={locate}
                 mobileOpen={mobilePanel}
                 onCloseMobile={() => setMobilePanel(false)}
-                farmName={farmTitle(farm)}
+                farmName={farmTitle(farm, t)}
                 screening={screening}
                 priorityFilter={priorityFilter}
                 onPriorityFilter={changePriority}

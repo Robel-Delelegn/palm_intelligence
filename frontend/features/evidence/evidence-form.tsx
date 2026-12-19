@@ -15,7 +15,7 @@ import {
   type Submission,
   type SubmissionInput,
 } from "@/lib/api/care";
-import { useT } from "@/lib/i18n/language";
+import { useRecordText, useT } from "@/lib/i18n/language";
 
 type Kind = SubmissionInput["kind"];
 export function EvidenceForm({
@@ -30,6 +30,7 @@ export function EvidenceForm({
   onSaved: () => void;
 }) {
   const t = useT();
+  const tr = useRecordText();
   const key = `palm.evidence.${farmId}.${caseId}.${request.request_id}`;
   const [draft, setDraft] = useState(() => {
     const kind: Kind = request.accepted_kinds[0] || "observation";
@@ -358,7 +359,7 @@ export function EvidenceForm({
       </div>
       {error && (
         <p className="care-error" role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
     </form>

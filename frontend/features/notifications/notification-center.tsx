@@ -136,7 +136,7 @@ export function NotificationCenter({
           </div>
           {(error || care.error) && (
             <p className="care-error" role="alert">
-              {error || care.error}
+              {tr(error || care.error)}
               <button onClick={care.refresh}>{t("Retry")}</button>
             </p>
           )}

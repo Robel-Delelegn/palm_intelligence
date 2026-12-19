@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, Mic, Square, X } from "lucide-react";
 import { careRequest } from "@/lib/api/care";
-import { useT } from "@/lib/i18n/language";
+import { useRecordText, useT } from "@/lib/i18n/language";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_SECONDS = 90;
@@ -25,6 +25,7 @@ export function VoiceInput({
   onBusyChange: (busy: boolean) => void;
 }) {
   const t = useT();
+  const tr = useRecordText();
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
@@ -340,7 +341,7 @@ export function VoiceInput({
       )}
       {error && (
         <p className="care-error" role="alert">
-          {error}
+          {tr(error)}
         </p>
       )}
     </section>

@@ -347,9 +347,10 @@ export async function route(req: Request, db: Row, env: Env) {
         created_at: now(),
         fulfilled_at: null,
       });
+      // Voluntary evidence doesn't replace the investigator's current finding.
       event(
-        "awaiting_farmer",
-        "evidence_requested",
+        record.state,
+        "request_created",
         "Farmer chose to add a photo or note.",
       );
     }

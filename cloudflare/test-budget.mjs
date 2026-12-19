@@ -45,14 +45,14 @@ const url =
   "/cases/" +
   item.case_id;
 const tab = crypto.randomUUID();
-const body = JSON.stringify({
+const initialBody = JSON.stringify({
   submission_id: crypto.randomUUID(),
   request_id: sample.details[item.case_id].record.requests[0].request_id,
   kind: "observation",
   note: "The crown is yellow.",
 });
-function send(session) {
-  return mf.dispatchFetch(url + "/submissions", {
+function send(session, body = initialBody, action = "submissions") {
+  return mf.dispatchFetch(url + "/" + action, {
     headers: {
       Origin: site,
       Authorization: "Bearer " + session,
@@ -70,15 +70,43 @@ try {
     [200, 200],
   );
   assert.equal(calls, 1);
-  const record = await mf
-    .dispatchFetch(url, {
-      headers: { Origin: site, Authorization: "Bearer " + tab },
-    })
-    .then((r) => r.json());
+  const readCase = () =>
+    mf
+      .dispatchFetch(url, {
+        headers: { Origin: site, Authorization: "Bearer " + tab },
+      })
+      .then((r) => r.json());
+  let record = await readCase();
   assert.equal(record.requests.at(-1).instructions, "When did this start?");
   assert.equal(record.evidence.length, 1);
+  // After three submissions automatic follow-ups stop, even if the reply asks
+  // for more. A farmer must still be able to open and reuse the evidence form.
+  for (let i = 2; i <= 3; i++) {
+    const response = await send(
+      tab,
+      JSON.stringify({
+        ...JSON.parse(initialBody),
+        submission_id: crypto.randomUUID(),
+        request_id: record.requests.at(-1).request_id,
+      }),
+    );
+    assert.equal(response.status, 200);
+    record = await readCase();
+    assert.equal(record.evidence.length, i);
+  }
+  const open = (c) => c.requests.filter((r) => r.status === "open");
+  assert.equal(open(record).length, 0);
+  const request = () => send(tab, "{}", "requests").then((r) => r.json());
+  const [first, retry] = await Promise.all([request(), request()]);
+  assert.equal(open(first).length, 1);
+  assert.deepEqual(open(first)[0].accepted_kinds, ["photo", "observation"]);
+  assert.deepEqual(first, retry);
+  assert.deepEqual(await readCase(), first);
+  assert.equal(first.revision, record.revision + 1);
+  assert.equal(first.state, record.state);
+  assert.equal(calls, 3);
   // Fill all but the last slot, then race five independent visitors for it.
-  for (let i = 1; i < Number(limit) - 1; i++) {
+  for (let i = calls; i < Number(limit) - 1; i++) {
     const message = JSON.stringify({
       message_id: crypto.randomUUID(),
       body: "Are the lower leaves dry?",

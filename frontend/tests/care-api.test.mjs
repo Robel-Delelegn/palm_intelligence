@@ -159,6 +159,7 @@ test("photo upload → safe retry → finding → persisted conversation → res
     200,
   );
   assert.equal((await get(casePath)).state, "resolved");
+  assert.equal((await post(`${casePath}/requests`)).status, 422);
   assert.equal(
     (
       await post(`${casePath}/messages`, {
@@ -191,4 +192,43 @@ test("saved flags sync idempotently and notifications retain their read state", 
     false,
   );
   assert.equal(after.unread_count, notes.unread_count - 1);
+});
+
+test("farmer can attach a photo after a finding without duplicating requests", async () => {
+  const id = fixture.cases[1].case_id;
+  const path = `${root}/cases/${id}`;
+  const open = (record) => record.requests.filter((r) => r.status === "open");
+  const submitPhoto = async (request) => {
+    const uploaded = await fetch(
+      `${path}/requests/${request.request_id}/photos`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: photo,
+      },
+    );
+    assert.ok(uploaded.ok);
+    const response = await post(`${path}/submissions`, {
+      submission_id: randomUUID(),
+      request_id: request.request_id,
+      kind: "photo",
+      media_id: (await uploaded.json()).media_id,
+      note: "Close-up of the crown",
+    });
+    assert.equal(response.status, 200);
+  };
+  await submitPhoto(open(await get(path))[0]);
+  const finding = await get(path);
+  assert.equal(open(finding).length, 0);
+  assert.equal(
+    (await post(`${base}/api/care/${foreign}/cases/${id}/requests`)).status,
+    404,
+  );
+  for (let i = 0; i < 2; i++)
+    assert.equal((await post(`${path}/requests`)).status, 200);
+  const updated = await get(path);
+  assert.equal(updated.revision, finding.revision + 1);
+  assert.equal(open(updated).length, 1);
+  await submitPhoto(open(updated)[0]);
+  assert.equal((await get(`${path}/submissions`)).length, 2);
 });

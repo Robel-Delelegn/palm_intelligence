@@ -4,25 +4,33 @@
 
 PALM helps date palm farmers in Al Dhafra, Abu Dhabi, decide which trees to inspect first. Each palm has its own record with image measurements, field photos, notes and an AI-assisted investigation.
 
-### 🌐 [Open the website](https://robel-delelegn.github.io/palm_intelligence/)
+### [Open the website](https://robel-delelegn.github.io/palm_intelligence/)
 
 Explore 43 palms on the Al Dhafra farm map. Select a palm to see its measurements and open **Palm Care**, or choose **Register farm** to map your own.
 
+**[Follow palm P009 from the map to a field visit (JUDGES.md)](JUDGES.md)**
+
 ---
 
-### ▶ [Watch the demo on YouTube](https://youtu.be/uhL-lU34weM)
+### [Watch the demo on YouTube](https://youtu.be/uhL-lU34weM)
 
 [![Watch the PALM Intelligence explainer on YouTube](docs/images/palm-launch.jpg)](https://youtu.be/uhL-lU34weM)
 
-[How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Launch video (MP4)](docs/PALM-launch-720p.mp4) · [Explore the interfaces](#explore-the-interfaces) · [Run locally](#run-locally) · [Project modules](#project-modules)
+[How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Launch video (MP4)](docs/PALM-launch-720p.mp4) · [Explore the interfaces](#explore-the-interfaces) · [Technical notes](#technical-notes) · [Run locally](#run-locally) · [Project modules](#project-modules)
 
 ## How it works
 
-1. **Register the farm.** Enter the coordinates and choose a boundary. Select **Detect palms** in Farm Explorer to scan the visible satellite map. Review the orange circles, mark any missed palms by hand and save. Each palm gets a permanent ID and coordinates.
-2. **Measure and screen.** Choose **Screen my palms**. PALM uses saved readings or calculates RGB estimates from satellite imagery inside each marked crown. Select a palm to see its readings and inspection priority. High-priority flags open a care case.
-3. **Add field evidence.** Take or upload a photo, type an observation, or record speech and review its transcription before sending.
-4. **Investigate together.** The AI can retrieve saved case and measurement history, inspect regions of submitted photos, ask follow-up questions and revise findings when new information arrives.
-5. **Keep the record.** Questions, evidence, replies and findings persist across restarts. Mark the case resolved when it has been handled; its history remains available.
+Choose **Register farm** and set a boundary. Zoom in and select **Detect palms automatically** to scan the visible rows. Review the circles, mark any missed trees by hand and save.
+
+![Data flow from reviewed palm circles through image sampling, measurements and screening to an investigation and farmer replies](docs/images/palm-data-flow.svg)
+
+Select **Screen my palms** to check the saved trees. A high-priority result opens a case in **Palm Care**. Add a photo, type a note or review a voice transcript before sending. The investigator can ask a follow-up question or suggest a field check.
+
+### How the data is structured
+
+![A farm has many palms. Each palm links to observations and cases. A case links the original flag to evidence, messages and findings.](docs/images/palm-records.svg)
+
+[Palm P009](https://robel-delelegn.github.io/palm_intelligence/?farm=00000000-0000-4000-8000-000000000002&palm=a9d4fa14-ad68-4804-974e-4764df36ce15) shows how the IDs work. Its `palm_id` links the tree to its observations. The flag keeps the original reading and rule. [Its care case](https://robel-delelegn.github.io/palm_intelligence/?farm=00000000-0000-4000-8000-000000000002&view=care&case=f5d092a7-e9ae-41ad-936d-55145cee464a) groups evidence, replies and findings under one `case_id`. Resolving a case preserves its history.
 
 ### An illustrated walkthrough
 
@@ -56,27 +64,48 @@ Farmers can use the camera or upload a saved photo, add a written answer, and us
 
 _Screenshots show the running prototype with development farm records. Map imagery: Esri, Vantor, Earthstar Geographics & GIS User Community, as attributed in the app. Screened priorities are experimental, not confirmed disease diagnoses._
 
-## What the AI can do
+## Technical notes
 
-The investigator uses a bounded tool loop through the OpenAI Responses API. It can read the current case’s history, retrieve available measurement records and inspect parts of an uploaded photo before choosing a response. Executed tool activity appears under **What I checked**.
+On the [public website](https://robel-delelegn.github.io/palm_intelligence/), GitHub Pages serves the web app. The [browser](cloudflare/pages/demo.ts) calculates RGB estimates from map tiles. The [Cloudflare Worker](cloudflare/src/records.ts) checks each reading against screening rules, saves cases and sends relevant history and evidence for [AI review](cloudflare/src/ai.ts).
+
+Locally, Next.js forwards requests to [FastAPI](backend/app/main.py). The backend stores records in SQLite and supports imported imagery. The local investigator uses a bounded tool loop through the OpenAI Responses API. It can read the current case’s history, retrieve available measurement records and inspect parts of an uploaded photo before choosing a response. Executed tool activity appears under **What I checked**.
 
 A follow-up question becomes a saved evidence request. A conversational reply can explain an earlier finding without creating another diagnosis. New evidence can change the proposed next action. Failed reviews preserve the farmer’s submission for retry.
 
 The agent does not operate irrigation equipment, order treatments or perform unattended monitoring. Those integrations are not implemented.
 
-## Prototype scope
+### What the demo uses
 
-The connected mapping, analysis, screening, investigation and farmer-interaction workflow is implemented. Its agronomic accuracy is not yet validated.
+The [sample workspace](cloudflare/src/sample.json) starts with 43 palms and 22 open cases. New scans, screening runs and replies happen on request.
 
 - **Current map-based calculations use RGB channel substitutions.** Values labelled NDVI, NDRE and other indices in this mode are experimental proxies, not true infrared measurements or proof of disease, pests or water stress.
 - **A multispectral import path exists** for calibrated imagery and metadata. Validation using suitable real imagery, source-matched screening thresholds and field observations remains to be done. See [measurement methodology](docs/measurements.md).
-- **The public demo runs on GitHub Pages and Cloudflare Workers.** Each visitor gets a separate workspace. Demo changes expire 24 hours after the last edit.
+- Each visitor gets a separate workspace. Demo changes expire 24 hours after the last edit.
 
 ## Run locally
 
-You need Python 3.12+, uv, Node.js 20.9+ and npm. Follow the [local setup guide](docs/development.md) to start the backend and frontend, then open `http://127.0.0.1:3000`.
+To try the preloaded farm, [open the website](https://robel-delelegn.github.io/palm_intelligence/). To run your own copy, use Python 3.12+, uv, Node.js 20.9+ and npm. Start two terminals in the repository root.
 
-Configure `OPENAI_API_KEY` in the ignored `backend/.env` for AI investigation and transcription. Keys stay on the server. Without a key, submitted evidence is retained and AI review remains pending. An explicit offline test provider is available for development.
+Set `OPENAI_API_KEY` in `backend/.env` before starting the API for automatic palm detection, investigation and transcription. You can register trees manually without a key.
+
+**Terminal 1 · API**
+
+```sh
+cd backend
+uv sync --locked --extra dev
+uv run palm init-db
+uv run palm serve
+```
+
+**Terminal 2 · Web app**
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [the local app](http://127.0.0.1:3000) and register a farm. [Local setup and tests](docs/development.md) · [API documentation](http://127.0.0.1:8000/docs)
 
 Camera and microphone browser access require HTTPS or localhost and permission. Registration requires a browser with WebGL enabled. Your local farm records, uploaded media and credentials stay outside Git; the repository includes development fixtures.
 

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="494" viewBox="0 0 1100 494" role="img" aria-labelledby="title desc">
+<title id="title">How records link together</title>
+<desc id="desc">A farm contains palms. Each palm links to its observations and cases. A case captures the observation behind a flag and keeps the evidence and findings together.</desc>
+<rect x="0" y="0" width="1100" height="494" rx="22" fill="#f3f7ef" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="26" width="278" height="163" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<text x="48" y="61" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Farm</text>
+<text x="48" y="90" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="start">farm_id</text>
+<path d="M48 106h242" stroke="#dae6d8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="138" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Farm name</text>
+<text x="48" y="165" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Boundary polygon</text>
+<rect x="411" y="26" width="278" height="163" rx="17" fill="#073b30" stroke="#d3e2d6" stroke-width="1.5"/>
+<text x="429" y="61" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="white" text-anchor="start">Palm</text>
+<text x="429" y="90" font-family="monospace" font-size="18" font-weight="700" fill="#def6a4" text-anchor="start">palm_id</text>
+<path d="M429 106h242" stroke="#477667" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="429" y="138" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#fff" text-anchor="start">Farm ID, label, GPS point</text>
+<text x="429" y="165" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#fff" text-anchor="start">Crown radius in meters</text>
+<rect x="792" y="26" width="278" height="163" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<text x="810" y="61" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Observation</text>
+<text x="810" y="90" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="start">observation_id</text>
+<path d="M810 106h242" stroke="#dae6d8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="810" y="138" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Palm ID, image source</text>
+<text x="810" y="165" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Quality and index values</text>
+<rect x="792" y="304" width="278" height="163" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<text x="810" y="339" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Flag snapshot</text>
+<text x="810" y="368" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="start">event_id</text>
+<path d="M810 384h242" stroke="#dae6d8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="810" y="416" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Observation ID, run ID</text>
+<text x="810" y="443" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Rule, value and threshold</text>
+<rect x="411" y="304" width="278" height="163" rx="17" fill="#073b30" stroke="#d3e2d6" stroke-width="1.5"/>
+<text x="429" y="339" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="white" text-anchor="start">Care case</text>
+<text x="429" y="368" font-family="monospace" font-size="18" font-weight="700" fill="#def6a4" text-anchor="start">case_id</text>
+<path d="M429 384h242" stroke="#477667" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="429" y="416" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#fff" text-anchor="start">Farm ID, palm ID, status</text>
+<text x="429" y="443" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#fff" text-anchor="start">Flag history, resolution</text>
+<rect x="30" y="304" width="278" height="163" rx="17" fill="#fff" stroke="#d3e2d6" stroke-width="1.5"/>
+<text x="48" y="339" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" fill="#103b33" text-anchor="start">Case activity</text>
+<text x="48" y="368" font-family="monospace" font-size="18" font-weight="700" fill="#19745d" text-anchor="start">case_id</text>
+<path d="M48 384h242" stroke="#dae6d8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="416" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Requests, photos, notes</text>
+<text x="48" y="443" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">Messages and findings</text>
+<path d="M314 108H404" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M394 101 L404 108 L394 115" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="76" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">One to</text><text x="360" y="97" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">many</text>
+<path d="M695 108H785" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M775 101 L785 108 L775 115" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="740" y="76" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">One to</text><text x="740" y="97" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">many</text>
+<path d="M550 195V297" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M557 287 L550 297 L543 287" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="565" y="242" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#19745d" text-anchor="start">Cases for</text>
+<text x="565" y="265" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#19745d" text-anchor="start">this palm</text>
+<path d="M931 195V297" stroke="#99550a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M938 287 L931 297 L924 287" stroke="#99550a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="916" y="242" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#99550a" text-anchor="end">When</text>
+<text x="916" y="265" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="700" fill="#99550a" text-anchor="end">flagged</text>
+<path d="M695 386H785" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M775 379 L785 386 L775 393" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="740" y="353" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">Keeps</text><text x="740" y="374" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">flags</text>
+<path d="M405 386H315" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M325 393 L315 386 L325 379" stroke="#19745d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="353" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">Groups</text><text x="360" y="374" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" fill="#19745d" text-anchor="middle">by ID</text>
+<text x="31" y="241" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" fill="#103b33" text-anchor="start">One palm keeps the same ID</text>
+<text x="31" y="266" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" fill="#456258" text-anchor="start">across measurements and visits.</text>
+</svg>

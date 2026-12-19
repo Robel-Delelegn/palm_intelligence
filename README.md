@@ -12,9 +12,9 @@ Explore 43 palms on the Al Dhafra farm map. Select a palm to see its measurement
 
 ---
 
-### [Watch the demo on YouTube](https://youtu.be/uhL-lU34weM)
+### [Watch the demo on YouTube](https://www.youtube.com/watch?v=6jZpFhXZpnw)
 
-[![Watch the PALM Intelligence explainer on YouTube](docs/images/palm-launch.jpg)](https://youtu.be/uhL-lU34weM)
+[![Watch the PALM Intelligence explainer on YouTube](docs/images/palm-launch.jpg)](https://www.youtube.com/watch?v=6jZpFhXZpnw)
 
 [How it works](#how-it-works) · [Illustrated guide (PDF)](docs/PALM-Check-in-2.pdf) · [Launch video (MP4)](docs/PALM-launch-720p.mp4) · [Explore the interfaces](#explore-the-interfaces) · [Technical notes](#technical-notes) · [Run locally](#run-locally) · [Project modules](#project-modules)
 

@@ -1,6 +1,6 @@
 # Screening interface
 
-**Status:** working. Shows inspection priorities, filters the farm map and presents saved rule explanations.
+**Screen my palms** checks the saved readings for each crown before starting a screening. A new farm needs no separate calculation step.
 
 ## Why this feature exists
 
@@ -8,13 +8,13 @@ The farmer needs to know where to start inspecting. This feature turns backend s
 
 ## What to build next
 
-- Link flagged palms to saved investigations when the Module 5 integration exists.
-- Show when a flag is waiting for case creation instead of pretending a case already exists.
-- Keep priorities and counts consistent after registration edits, recalculation and screening refreshes.
+- Validate the inspection priorities against field observations and calibrated imagery.
 
 ## How it connects
 
-[use-screening.ts](use-screening.ts) obtains saved results and starts screening through the API client; backend Module 4 evaluates rules. [screening-ui.tsx](screening-ui.tsx) presents the queue and filter state used by the farm workspace. Selecting an item opens the corresponding palm; future case links come from Module 5.
+[use-screening.ts](use-screening.ts) starts the same workflow from the farm and palm views. The [API client](../../lib/api/client.ts) requests an RGB calculation when readings are missing or a crown has changed. It preserves existing multispectral acquisitions. The public website samples satellite map pixels in the browser. The local application calculates readings on the server.
+
+Module 4 evaluates the saved readings. [screening-ui.tsx](screening-ui.tsx) shows how many palms could be assessed and lists those with insufficient data separately. High-priority flags feed Palm Care.
 
 **Completion:** a priority selects the correct palm/case, stale results are not presented as current, and insufficient-data states remain distinct. Preserve the experimental provenance of the current RGB rules.
 

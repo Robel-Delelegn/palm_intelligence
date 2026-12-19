@@ -143,12 +143,51 @@ export type ScreeningStatus = ScreeningResult["status"];
 export const getFarmScreening = (id: string, signal?: AbortSignal) =>
   request<FarmScreening>(`/${id}/screening`, signal);
 
+// A screening evaluates saved observations. Prepare them first, including on
+// farms where only some crowns have changed since the last measurement.
+function needsRgbAnalysis(analysis: FarmAnalysis, palms: Palm[]) {
+  const source = analysis.acquisition?.source_kind;
+  if (source && source !== "rgb_proxy") return false;
+  const records = new Map(analysis.palms?.map((p) => [p.palm_id, p]));
+  return palms.some((palm) => {
+    if (!palm.crown_radius_m) return false;
+    const record = records.get(palm.palm_id);
+    if (!source || !record || record.stale) return true;
+    const { geometry, quality } = record.observation;
+    return (
+      geometry.longitude !== palm.longitude ||
+      geometry.latitude !== palm.latitude ||
+      geometry.radius_m !== palm.crown_radius_m ||
+      quality.status !== "usable" ||
+      !["ndvi", "ndre", "gndvi", "savi"].every((name) =>
+        record.calculation.indices.some(
+          (index) =>
+            index.name === name && Number.isFinite(index.statistics?.median),
+        ),
+      )
+    );
+  });
+}
+
 export async function screenFarm(
   id: string,
+  palms: Palm[],
   profile?: FarmScreening["profile"],
+  signal?: AbortSignal,
+  onMeasured?: () => void,
 ): Promise<FarmScreening> {
+  let analysis = await getFarmAnalysis(id, signal);
+  if (needsRgbAnalysis(analysis, palms)) {
+    analysis = await calculateFarmPreview(id, signal);
+    signal?.throwIfAborted();
+    onMeasured?.();
+  }
+  // Never apply a previous acquisition's thresholds to a different source.
+  const source = analysis.acquisition?.source_kind;
+  if (source && source !== profile?.source_kind) profile = undefined;
   const response = await fetch(`/api/farms/${id}/screening`, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(
       profile
@@ -168,9 +207,13 @@ export async function screenFarm(
 export const getFarmAnalysis = (id: string, signal?: AbortSignal) =>
   request<FarmAnalysis>(`/${id}/analysis`, signal);
 
-export async function calculateFarmPreview(id: string): Promise<FarmAnalysis> {
+export async function calculateFarmPreview(
+  id: string,
+  signal?: AbortSignal,
+): Promise<FarmAnalysis> {
   const response = await fetch(`/api/farms/${id}/analysis`, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ source: "rgb_preview" }),
   });

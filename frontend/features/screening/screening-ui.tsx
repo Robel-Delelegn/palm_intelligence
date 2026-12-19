@@ -90,6 +90,7 @@ export function ScreeningOverview({
   const { data, running, loading, error } = screening;
   const complete = !!data?.run_id;
   const priority = data?.counts?.high_priority || 0;
+  const missing = Math.max(0, count - screening.assessed);
   return (
     <div className="screening-overview">
       <div className="screening-hero">
@@ -97,27 +98,34 @@ export function ScreeningOverview({
           <span>
             <ScanLine size={15} /> {t("PALM SCREENING")}
           </span>
-          <span>
-            {complete
-              ? t("{count} palms", { count: data.palms?.length || 0 })
-              : t("{count} mapped", { count })}
-          </span>
+          <span>{t("{count} mapped", { count })}</span>
         </div>
         <h2>
-          {t("Your next")}
-          <br />
-          <em>{t("closer look.")}</em>
+          {running
+            ? t("Screening palms…")
+            : complete
+              ? t("{done} of {total} screened", {
+                  done: screening.assessed,
+                  total: count,
+                })
+              : t("Check your palms")}
         </h2>
         <div className="screening-hero-count">
-          <strong>{complete ? String(priority).padStart(2, "0") : "—"}</strong>
+          <strong>
+            {complete && screening.assessed
+              ? String(priority).padStart(2, "0")
+              : "—"}
+          </strong>
           <div>
             <span>{t("inspect first")}</span>
             <p>
               {complete
-                ? priority
-                  ? t("Start where attention matters.")
-                  : t("No high-priority rules triggered.")
-                : t("Turn measurements into priorities.")}
+                ? missing
+                  ? t("Missing readings for {count}.", { count: missing })
+                  : priority
+                    ? t("Start where attention matters.")
+                    : t("No high-priority rules triggered.")
+                : t("Find which palms to check first.")}
             </p>
           </div>
         </div>
@@ -167,8 +175,10 @@ export function ScreeningOverview({
         <div className="screening-run-meta" role="status">
           <span>
             {complete
-              ? `${data.profile?.name} · v${data.profile?.version}`
-              : t("Uses your saved measurements")}
+              ? data.profile?.source_kind === "rgb_proxy"
+                ? t("RGB estimates")
+                : data.profile?.name
+              : t("Uses saved readings or satellite imagery")}
           </span>
           {data?.evaluated_at && <span>{shortDate(data.evaluated_at)}</span>}
         </div>
@@ -176,14 +186,14 @@ export function ScreeningOverview({
       {error && (
         <div className="screening-error" role="alert">
           <p>{error}</p>
-          <button onClick={screening.refresh}>{t("Retry loading")}</button>
+          <button onClick={screening.run} disabled={running || loading}>
+            {t("Retry screening")}
+          </button>
         </div>
       )}
       {data?.stale && (
         <p className="screening-stale" role="status">
-          {t(
-            "Some palms changed. Update their measurements, then run screening again.",
-          )}
+          {t("Some palms changed. Run screening again.")}
         </p>
       )}
       {complete && (
@@ -261,7 +271,7 @@ export function ScreeningFinding({
           <p>{t("Find out where this palm sits in the inspection queue.")}</p>
         </div>
         <button onClick={onRun} disabled={running}>
-          {running ? "Running…" : t("Run")}
+          {running ? t("Screening palms…") : t("Run")}
         </button>
       </div>
     );
@@ -277,7 +287,7 @@ export function ScreeningFinding({
         <span>{t("INSPECTION PRIORITY")}</span>
         <span>
           {data?.profile?.source_kind === "rgb_proxy"
-            ? "RGB rules"
+            ? t("RGB estimates")
             : t("Screening rules")}
         </span>
       </div>
@@ -345,7 +355,22 @@ export function ScreeningFinding({
       </details>
       <div className="screening-next-action">
         <span>{t("NEXT STEP")}</span>
-        <p>{tr(result.next_action)}</p>
+        {result.status === "insufficient_data" &&
+        data?.profile?.source_kind === "rgb_proxy" ? (
+          <>
+            <p>{t("Check the crown outline and try screening again.")}</p>
+            <button onClick={onRun} disabled={running}>
+              {running ? t("Screening palms…") : t("Run screening again")}
+            </button>
+          </>
+        ) : (
+          <p>
+            {result.status === "warning" &&
+            result.next_action === "Calculate measurements first."
+              ? t("Watch this palm for changes in leaf colour.")
+              : tr(result.next_action)}
+          </p>
+        )}
         {(result.status === "high_priority" || result.status === "warning") && (
           <button onClick={onLocate}>
             <Crosshair size={15} /> {t("Locate this palm")}

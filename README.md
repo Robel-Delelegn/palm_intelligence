@@ -19,7 +19,7 @@ Explore 43 palms on the Al Dhafra farm map. Select a palm to see its measurement
 ## How it works
 
 1. **Register the farm.** Enter the coordinates and choose a boundary. Select **Detect palms** in Farm Explorer to scan the visible satellite map. Review the orange circles, mark any missed palms by hand and save. Each palm gets a permanent ID and coordinates.
-2. **Measure and screen.** Process imagery for the marked crowns, inspect the measurements and sort palms into inspection priorities. A flag opens a care case for that palm.
+2. **Measure and screen.** Choose **Screen my palms**. PALM uses saved readings or calculates RGB estimates from satellite imagery inside each marked crown. Select a palm to see its readings and inspection priority. High-priority flags open a care case.
 3. **Add field evidence.** Take or upload a photo, type an observation, or record speech and review its transcription before sending.
 4. **Investigate together.** The AI can retrieve saved case and measurement history, inspect regions of submitted photos, ask follow-up questions and revise findings when new information arrives.
 5. **Keep the record.** Questions, evidence, replies and findings persist across restarts. Mark the case resolved when it has been handled; its history remains available.

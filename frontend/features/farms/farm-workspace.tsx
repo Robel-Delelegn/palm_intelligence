@@ -106,7 +106,7 @@ export function FarmWorkspace() {
   const farm = farms.find((item) => item.farm_id === farmId) || null;
   const palms = useMemo(() => (data ? getPalms(data) : []), [data]);
   const selected = palms.find((palm) => palm.palm_id === selectedId) || null;
-  const screening = useScreening(farmId, farm?.revision || 0);
+  const screening = useScreening(farmId, farm?.revision || 0, palms);
   const care = useCare(farmId, screening.data?.run_id);
   const previousCareFarm = useRef("");
   useEffect(() => {
@@ -735,7 +735,7 @@ export function FarmWorkspace() {
                       {screening.running
                         ? t("Screening palms…")
                         : screening.data?.run_id
-                          ? `${t("{count} palms screened", { count: screening.data.palms?.length || 0 })}${screening.data.stale ? t(" · update needed") : ""}`
+                          ? `${t("{count} palms screened", { count: screening.assessed })}${screening.data.stale ? t(" · update needed") : ""}`
                           : t("Ready to screen")}
                     </span>
                   </div>

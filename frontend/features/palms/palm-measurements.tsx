@@ -73,6 +73,7 @@ export function PalmMeasurements({
     palm.latitude,
     palm.longitude,
     palm.crown_radius_m,
+    screening.measurementVersion,
     reload,
   ]);
 
@@ -91,7 +92,7 @@ export function PalmMeasurements({
   );
   const stats = !stale ? metric?.statistics : null;
   const sourceLabel = isRgb
-    ? "RGB imagery"
+    ? t("RGB estimates")
     : source?.is_synthetic
       ? t("Synthetic data")
       : t("Multispectral");
@@ -133,7 +134,7 @@ export function PalmMeasurements({
             result={screening.byPalm[palm.palm_id]}
             data={screening.data}
             onRun={screening.run}
-            running={screening.running}
+            running={screening.running || running}
             onLocate={onLocate}
           />
         )}
@@ -144,7 +145,7 @@ export function PalmMeasurements({
         )}
         <div className="inspector-section-label">
           {t("IMAGE MEASUREMENTS")}{" "}
-          <span>{source ? sourceLabel : "RGB imagery"}</span>
+          <span>{source ? sourceLabel : t("Satellite imagery")}</span>
         </div>
         {loading ? (
           <div className="inspector-loading" role="status">
@@ -266,16 +267,12 @@ export function PalmMeasurements({
         ) : (
           !error && (
             <div className="inspector-empty">
-              <span>{t("01 — FIRST ANALYSIS")}</span>
-              <h3>
-                {t("A closer look")}
-                <br />
-                {t("at this palm.")}
-              </h3>
               <p>
-                {t(
-                  "Calculate measurements from the imagery inside your saved crown.",
-                )}
+                {screening.running
+                  ? t("Sampling imagery")
+                  : t(
+                      "Run screening to measure the image inside each palm crown.",
+                    )}
               </p>
             </div>
           )
@@ -292,7 +289,7 @@ export function PalmMeasurements({
       >
         <div className="inspector-section-label">
           {t("CALCULATION METHOD")}{" "}
-          <span>{source ? sourceLabel : "RGB imagery"}</span>
+          <span>{source ? sourceLabel : t("Satellite imagery")}</span>
         </div>
         {loading ? (
           <p className="inspector-loading" role="status">
@@ -442,7 +439,7 @@ export function PalmMeasurements({
       <div className="inspector-analysis-action">
         <button
           onClick={calculate}
-          disabled={loading || running}
+          disabled={loading || running || screening.running}
           aria-label={
             result
               ? t("Recalculate measurements for all palms")

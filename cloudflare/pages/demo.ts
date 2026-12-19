@@ -60,15 +60,16 @@ function stats(values: number[]) {
     std: Math.sqrt(sorted.reduce((a, b) => a + (b - mean) ** 2, 0) / n),
   };
 }
-async function calculate(d: Row) {
+async function calculate(d: Row, signal?: AbortSignal | null) {
   // Same RGB substitutions as the local prototype, using the public zoom-18 map.
-  const cache = new Map<string, ImageData>();
+  const cache = new Map<string, ImageData | null>();
   const run_id = createId(),
     processed_at = now(),
     acquisition_id = createId();
   const results: Row[] = [];
   const scale = 256 * 2 ** 18;
   for (const { properties: p } of d.map.features.slice(1)) {
+    signal?.throwIfAborted();
     if (!p.crown_radius_m) continue;
     const lat = (p.latitude * Math.PI) / 180;
     const cx = ((p.longitude + 180) * scale) / 360,
@@ -85,13 +86,27 @@ async function calculate(d: Row) {
         total++;
         const key = Math.floor(y / 256) + "/" + Math.floor(x / 256);
         if (!cache.has(key)) {
-          if (cache.size >= 64) throw new Error();
+          // Limit memory without rejecting a farm that spans more than 64 tiles.
+          if (cache.size >= 64) cache.delete(cache.keys().next().value!);
           const res = await window.fetch(
             "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/" +
               key,
+            { signal },
           );
+          if (
+            res.status === 404 ||
+            res.headers.get("x-arcgis-mapserver-nodata") === "true"
+          ) {
+            cache.set(key, null);
+            continue;
+          }
           if (!res.ok) throw new Error();
           const bitmap = await createImageBitmap(await res.blob());
+          if (bitmap.width !== 256 || bitmap.height !== 256) {
+            bitmap.close();
+            cache.set(key, null);
+            continue;
+          }
           const canvas = document.createElement("canvas");
           canvas.width = canvas.height = 256;
           const ctx = canvas.getContext("2d")!;
@@ -99,8 +114,9 @@ async function calculate(d: Row) {
           bitmap.close();
           cache.set(key, ctx.getImageData(0, 0, 256, 256));
         }
-        const data = cache.get(key)!.data,
-          offset = 4 * ((y % 256) * 256 + (x % 256));
+        const data = cache.get(key)?.data;
+        if (!data) continue;
+        const offset = 4 * ((y % 256) * 256 + (x % 256));
         const nir = data[offset] / 255,
           g = data[offset + 1] / 255,
           red = data[offset + 2] / 255,
@@ -292,10 +308,15 @@ export async function demoRequest(
   if (path.endsWith("/analysis") && options.method === "POST") {
     try {
       const farmPath = path.slice(0, -"/analysis".length);
-      const map = await remote(farmPath + "/map").then((r) => r.json());
-      template ??= await window.fetch("./sample.json").then((r) => r.json());
+      const { signal } = options;
+      const map = await remote(farmPath + "/map", { signal }).then((r) =>
+        r.json(),
+      );
+      template ??= await window
+        .fetch("./sample.json", { signal })
+        .then((r) => r.json());
       const d: Row = { farm: map.features[0].properties, map };
-      await calculate(d);
+      await calculate(d, signal);
       return await remote(path, {
         ...options,
         body: JSON.stringify({

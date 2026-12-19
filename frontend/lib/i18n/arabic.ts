@@ -445,8 +445,23 @@ export const arabic: Record<string, string> = {
 
   // Screening
   "PALM SCREENING": "فحص النخيل",
-  "Your next": "نظرتك",
-  "closer look.": "القادمة.",
+  "Check your palms": "افحص نخل المزرعة",
+  "{done} of {total} screened": "تم فحص {done} من {total}",
+  "Missing readings for {count}.": "عدد النخيل دون قراءات كافية {count}.",
+  "Find which palms to check first.":
+    "تعرّف على النخيل الذي يحتاج إلى الفحص أولاً.",
+  "RGB estimates": "تقديرات من الصور الملوّنة",
+  "Satellite imagery": "صور الأقمار الصناعية",
+  "Run screening to measure the image inside each palm crown.":
+    "ابدأ الفحص لحساب القياسات من الصورة داخل تاج كل نخلة.",
+  "Uses saved readings or satellite imagery":
+    "باستخدام القراءات المحفوظة أو صور الأقمار الصناعية",
+  "Retry screening": "أعد محاولة الفحص",
+  "Some palms changed. Run screening again.": "تغيّرت بعض النخيل. أعد الفحص.",
+  "Check the crown outline and try screening again.":
+    "تحقق من حدود تاج النخلة ثم أعد الفحص.",
+  "Watch this palm for changes in leaf colour.":
+    "راقب أي تغيّر في لون سعف هذه النخلة.",
   "inspect first": "للفحص أولًا",
   "Start where attention matters.": "ابدأ حيث يلزم الاهتمام.",
   "No high-priority rules triggered.": "لم تنطبق أي قاعدة عالية الأولوية.",

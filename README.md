@@ -12,7 +12,7 @@ PALM helps date palm farmers in Al Dhafra decide **which tree to inspect first**
 | --- | --- |
 | Try the app without signing in | [Follow palm P009](JUDGES.md#try-it-on-palm-p009) from the map to a field observation |
 | Understand the workflow | [Data flow](#how-it-works) · [Screenshots](#explore-the-interfaces) · [Arabic and English walkthrough (PDF)](docs/PALM-Check-in-2.pdf) |
-| Check the evidence | [Farmer feedback](#farmer-feedback-and-usability-testing) · [Live and sample data](JUDGES.md#what-is-live-and-what-is-preloaded) |
+| Check the evidence | [Partnership proof · Liwa](PARTNERSHIP.md) · [Farmer feedback](#farmer-feedback-and-usability-testing) · [Live and sample data](JUDGES.md#what-is-live-and-what-is-preloaded) |
 | Run or extend PALM | [Local setup](#run-locally) · [Technical notes](#technical-notes) · [Project modules](#project-modules) |
 
 The demo opens with 43 preloaded palms and 22 open cases. Switch between **العربية** and **English** in the top bar. The app remembers your choice. Each visitor has a separate workspace that expires 24 hours after the last edit.

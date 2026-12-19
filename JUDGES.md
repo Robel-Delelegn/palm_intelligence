@@ -14,6 +14,7 @@ PALM helps date farmers in Al Dhafra decide which trees to inspect first. Each t
 | Novelty | [Reviewable palm detection and saved flag history](#novelty) |
 | Live and simulated data | [What runs on request and what is preloaded](#what-is-live-and-what-is-preloaded) |
 | User evidence | [Survey findings and changes](#what-we-learned-from-users) |
+| Partnership proof | [Liwa farmer’s invitation to test PALM on the farm](PARTNERSHIP.md) |
 
 ## Try it on palm P009
 
@@ -30,6 +31,10 @@ No sign-in or installation is required. P009 is one of 43 sample palms. You can 
 ## Hardware
 
 The [demo video](https://www.youtube.com/watch?v=6jZpFhXZpnw) shows the farm and the app running. A phone or computer is enough. The camera and microphone are optional.
+
+## Partnership proof
+
+A farmer in Liwa, Al Dhafra, offered our team a plot of date palms for field testing. [Read the original WhatsApp exchange and English translation](PARTNERSHIP.md).
 
 ## What we learned from users
 

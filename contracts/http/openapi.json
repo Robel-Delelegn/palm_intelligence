@@ -856,6 +856,50 @@
         }
       }
     },
+    "/v1/cases/{case_id}/requests": {
+      "post": {
+        "tags": [
+          "Investigations"
+        ],
+        "summary": "Open Farmer Request",
+        "description": "Open a request so the farmer can add a photo or note at any time. Reuses an open\nrequest when there is one, so repeating the call is safe.",
+        "operationId": "open_farmer_request_v1_cases__case_id__requests_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationCase"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/cases/{case_id}/resolve": {
       "post": {
         "tags": [

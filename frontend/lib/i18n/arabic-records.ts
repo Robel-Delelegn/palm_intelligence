@@ -25,6 +25,13 @@ export const arabicRecords: Record<string, string> = {
   right: "الأيمن",
   full: "الكامل",
 
+  // Farmer-added request (photo or note at any time)
+  "Send a clear photo of this palm, or a short note on what you see. Add a note to say which part of the palm the photo shows.":
+    "أرسل صورة واضحة لهذه النخلة، أو ملاحظة قصيرة عمّا تراه. واكتب ملاحظة توضّح أي جزء من النخلة تظهره الصورة.",
+  "You chose to add a photo or note. The investigator reviews it with the case.":
+    "اخترت إضافة صورة أو ملاحظة. سيراجعها المحقق مع الحالة.",
+  "Farmer chose to add a photo or note.": "اختار المزارع إضافة صورة أو ملاحظة.",
+
   // Screening (Module 4)
   "{index} {value} {comparison} {threshold} — {priority} rule triggered.":
     "{index} {value} {comparison} {threshold} — انطبقت قاعدة {priority}.",

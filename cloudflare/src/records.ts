@@ -331,6 +331,30 @@ export async function route(req: Request, db: Row, env: Env) {
     );
     return json(record);
   }
+  if (action === "requests") {
+    // The farmer can add a photo or note at any time, for example after the
+    // investigator asks for a photo in a reply. An open request is reused.
+    if (!record.requests.some((r: Row) => r.status === "open")) {
+      record.requests.push({
+        request_id: createId(),
+        case_id: key,
+        accepted_kinds: ["photo", "observation"],
+        instructions:
+          "Send a clear photo of this palm, or a short note on what you see. Add a note to say which part of the palm the photo shows.",
+        reason:
+          "You chose to add a photo or note. The investigator reviews it with the case.",
+        status: "open",
+        created_at: now(),
+        fulfilled_at: null,
+      });
+      event(
+        "awaiting_farmer",
+        "evidence_requested",
+        "Farmer chose to add a photo or note.",
+      );
+    }
+    return json(record);
+  }
   if (action === "messages") {
     if (
       !isId(body.message_id) ||

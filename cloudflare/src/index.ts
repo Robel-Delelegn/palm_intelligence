@@ -60,7 +60,7 @@ export default {
       }
       if (request.method === "POST" || request.method === "PUT") {
         if (
-          !/^\/api\/(?:farms|care)(?:\/[a-f0-9-]{36}\/(?:registration|analysis|screening|notifications\/[a-f0-9-]{36}\/read|cases\/(?:sync|[a-f0-9-]{36}\/(?:resolve|submissions|messages|transcription))))?$/.test(
+          !/^\/api\/(?:farms|care)(?:\/[a-f0-9-]{36}\/(?:registration|analysis|screening|notifications\/[a-f0-9-]{36}\/read|cases\/(?:sync|[a-f0-9-]{36}\/(?:resolve|requests|submissions|messages|transcription))))?$/.test(
             pathname,
           )
         )

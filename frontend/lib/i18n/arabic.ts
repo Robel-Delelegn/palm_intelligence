@@ -625,6 +625,7 @@ export const arabic: Record<string, string> = {
     "تم حفظ الحالة. حدّث الصفحة لمعرفة الخطوة التالية.",
   Refresh: "تحديث",
   "Continue conversation": "متابعة المحادثة",
+  "Add a photo or note": "إضافة صورة أو ملاحظة",
   "Findings & earlier advice": "النتائج والنصائح السابقة",
   "Latest alert": "آخر تنبيه",
   "Earlier alert": "تنبيه سابق",

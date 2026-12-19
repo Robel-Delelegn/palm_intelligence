@@ -92,6 +92,15 @@ def test_flag_to_finding_across_restart(flagged_app):
             crossed = client.post(f"/v1/cases/{other_id}/evidence", json=submission)
             assert crossed.status_code == 409
 
+        # After a finding there is no open request; the farmer can still add a photo.
+        added = client.post(f"/v1/cases/{case_id}/requests")
+        assert added.status_code == 200, added.text
+        [farmer_request] = [r for r in added.json()["requests"] if r["status"] == "open"]
+        assert farmer_request["accepted_kinds"] == ["photo", "observation"]
+        again = client.post(f"/v1/cases/{case_id}/requests").json()
+        assert [r for r in again["requests"] if r["status"] == "open"] == [farmer_request]
+        done = again
+
         stale = client.post(f"/v1/cases/{case_id}/resolve", json={"expected_revision": 1})
         assert stale.status_code == 409
         resolved = client.post(
@@ -99,6 +108,7 @@ def test_flag_to_finding_across_restart(flagged_app):
             json={"expected_revision": done["revision"], "note": "Irrigation fixed."},
         ).json()
         assert resolved["state"] == "resolved"
+        assert client.post(f"/v1/cases/{case_id}/requests").status_code == 422
         listed = {c["case_id"]: c for c in client.get(f"{farm}/cases").json()}
         assert listed[case_id]["state"] == "resolved"
         assert listed[case_id]["latest_next_action"]

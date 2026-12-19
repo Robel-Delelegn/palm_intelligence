@@ -285,6 +285,31 @@ def test_evidence_for_fulfilled_request_or_resolved_case_is_rejected():
         svc.submit_evidence(case.case_id, photo(request_id))
 
 
+def test_farmer_can_add_a_photo_when_no_request_is_open():
+    svc = service()
+    case, _ = svc.open_from_flag(flag())
+    # An open investigator request is reused rather than stacked.
+    same = svc.open_farmer_request(case.case_id)
+    assert [r.request_id for r in same.open_requests] == [first_request(case)]
+
+    case = svc.submit_evidence(case.case_id, photo(first_request(case)))
+    assert case.open_requests == []
+
+    case = svc.open_farmer_request(case.case_id)
+    [request] = case.open_requests
+    assert request.accepted_kinds == ["photo", "observation"]
+    assert case.history[-1].kind == "request_created"
+    assert svc.open_farmer_request(case.case_id).open_requests == [request]
+
+    case = svc.submit_evidence(case.case_id, photo(request.request_id))
+    assert len(case.evidence) == 2
+    assert not case.evaluation_pending
+
+    case = svc.resolve(case.case_id, ResolveRequest(expected_revision=case.revision))
+    with pytest.raises(EvidenceRejected, match="resolved"):
+        svc.open_farmer_request(case.case_id)
+
+
 def test_kind_must_match_request():
     svc = service()
     case, _ = svc.open_from_flag(flag())

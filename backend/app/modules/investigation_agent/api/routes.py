@@ -50,6 +50,13 @@ def resume_case(case_id: UUID, request: Request):
     return service.get(case_id)
 
 
+@router.post("/cases/{case_id}/requests", response_model=InvestigationCase)
+def open_farmer_request(case_id: UUID, request: Request):
+    """Open a request so the farmer can add a photo or note at any time. Reuses an open
+    request when there is one, so repeating the call is safe."""
+    return request.app.state.investigation_service.open_farmer_request(case_id)
+
+
 @router.post("/cases/{case_id}/resolve", response_model=InvestigationCase)
 def resolve_case(case_id: UUID, data: ResolveRequest, request: Request):
     return request.app.state.investigation_service.resolve(case_id, data)

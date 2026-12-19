@@ -76,11 +76,14 @@ assert.equal(screen.palms.length, 43);
 assert.equal(screen.counts.high_priority, 22);
 assert.equal((await call(path + "/submissions", "POST", {})).status, 422);
 assert.equal((await call(path + "/transcription", "POST", {})).status, 415);
+const open = (r) => r.requests.filter((q) => q.status === "open").length;
+assert.equal(open(await ok(path + "/requests", "POST", {})), open(record));
 assert.equal(
   (await ok(path + "/resolve", "POST", { note: "Test only" })).state,
   "resolved",
 );
 assert.equal((await ok(path)).state, "resolved");
+assert.equal((await call(path + "/requests", "POST", {})).status, 409);
 assert.equal((await ok(path, "GET", null, b)).state, record.state);
 await ok("session", "DELETE");
 assert.equal((await ok(path)).state, record.state);

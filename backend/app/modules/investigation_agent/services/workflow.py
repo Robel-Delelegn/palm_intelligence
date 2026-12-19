@@ -59,6 +59,15 @@ OUTCOME_STATES: dict[str, CaseState] = {
 
 Intake = Literal["opened", "attached", "resumed", "unchanged"]
 
+FARMER_REQUEST_INSTRUCTIONS = (
+    "Send a clear photo of this palm, or a short note on what you see. "
+    "Add a note to say which part of the palm the photo shows."
+)
+FARMER_REQUEST_REASON = (
+    "You chose to add a photo or note. The investigator reviews it with the case."
+)
+FARMER_REQUEST_SUMMARY = "Farmer chose to add a photo or note."
+
 
 class CaseNotFound(Exception):
     pass
@@ -411,6 +420,35 @@ class InvestigationService:
         """Finish an evaluation left owed by a provider failure or a crash. Safe to repeat."""
         with self._case_lock(case_id):
             return self._evaluate(case_id)
+
+    def open_farmer_request(self, case_id: UUID) -> InvestigationCase:
+        """Let the farmer add a photo or note when the case has no open request, for example
+        after the investigator asks for a photo in a reply. Safe to repeat: an open request
+        is reused, so repeated taps never stack requests."""
+
+        def change(case, now):
+            if case.state == "resolved":
+                raise EvidenceRejected("This case is resolved and no longer accepts evidence.")
+            if any(r.status == "open" for r in case.requests):
+                return None
+            request = EvidenceRequest(
+                request_id=uuid4(),
+                case_id=case.case_id,
+                accepted_kinds=["photo", "observation"],
+                instructions=FARMER_REQUEST_INSTRUCTIONS,
+                reason=FARMER_REQUEST_REASON,
+                created_at=now,
+            )
+            return {
+                "requests": [*case.requests, request],
+                "history": [
+                    *case.history,
+                    HistoryEntry(at=now, kind="request_created", summary=FARMER_REQUEST_SUMMARY),
+                ],
+            }
+
+        with self._case_lock(case_id):
+            return self._mutate(case_id, change)
 
     # ---- resolution ----
 

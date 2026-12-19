@@ -24,7 +24,7 @@ async function handle(
     casePath &&
     (read
       ? p.length === 3
-      : p.length === 4 && ["resume", "resolve"].includes(p[3]));
+      : p.length === 4 && ["resume", "resolve", "requests"].includes(p[3]));
   const photo =
     !read &&
     casePath &&

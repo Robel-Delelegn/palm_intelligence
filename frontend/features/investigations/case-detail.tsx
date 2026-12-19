@@ -171,6 +171,12 @@ export function CaseDetail({
       if (alive.current) setBusy("");
     }
   }
+  const canAddEvidence =
+    !!record && record.state !== "resolved" && !record.evaluation_pending;
+  async function addEvidence() {
+    await action(`cases/${caseId}/requests`);
+    if (alive.current) setTab("overview");
+  }
   if (!record)
     return (
       <div className="case-detail care-empty" aria-live="polite">
@@ -355,6 +361,15 @@ export function CaseDetail({
                 <p className="case-advice">{tr(latestFinding.next_action)}</p>
               </section>
             )}
+          {canAddEvidence && !openRequests.length && (
+            <button
+              className="button case-continue"
+              disabled={!!busy}
+              onClick={() => void addEvidence()}
+            >
+              <Camera size={17} /> {t("Add a photo or note")}
+            </button>
+          )}
           {!closed && (
             <button
               className="button case-continue"
@@ -588,6 +603,17 @@ export function CaseDetail({
         <p className="care-error" role="alert">
           {messagesError} <button onClick={refresh}>{t("Try again")}</button>
         </p>
+      )}
+      {tab === "conversation" && !messagesError && canAddEvidence && (
+        <button
+          className="button case-add-photo"
+          disabled={!!busy}
+          onClick={() =>
+            openRequests.length ? setTab("overview") : void addEvidence()
+          }
+        >
+          <Camera size={17} /> {t("Add a photo or note")}
+        </button>
       )}
       {tab === "conversation" && !messagesError && (
         <CaseConversation

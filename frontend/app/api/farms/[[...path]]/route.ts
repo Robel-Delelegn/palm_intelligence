@@ -166,9 +166,7 @@ function detectorUrl(request: NextRequest, route: Write) {
   const url = new URL(`${upstream()}${route.path}`);
   if (route.path.startsWith("/v1/farms/palm-suggestions")) {
     const provider = request.nextUrl.searchParams.get("provider");
-    if (provider === "roboflow" || provider === "openai")
-      url.searchParams.set("provider", provider);
-    else if (provider !== null) return null;
+    if (provider !== null && provider !== "openai") return null;
   }
   return url;
 }

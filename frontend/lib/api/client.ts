@@ -67,7 +67,6 @@ export type PalmSuggestionResult = {
 };
 
 export type DetectionOptions = components["schemas"]["DetectionOptions"];
-export type DetectorProvider = "roboflow" | "openai";
 
 export function detectionOptions(signal: AbortSignal) {
   return request<DetectionOptions>("/palm-suggestions", signal);
@@ -76,25 +75,21 @@ export function detectionOptions(signal: AbortSignal) {
 export async function findPalmSuggestions(
   file: File | string,
   boundary: Farm["boundary"],
-  provider: DetectorProvider = "roboflow",
 ): Promise<PalmSuggestionResult> {
   const imported = typeof file === "string";
   if (!imported && file.size > 40_000_000)
     throw new Error("Choose a GeoTIFF up to 40 MB.");
   const path = imported ? "/" + encodeURIComponent(file) : "";
-  const response = await fetch(
-    `/api/farms/palm-suggestions${path}?provider=${provider}`,
-    {
-      method: "POST",
-      headers: imported
-        ? { "Content-Type": "application/json" }
-        : {
-            "Content-Type": "image/tiff",
-            "X-Palm-Boundary": JSON.stringify(boundary),
-          },
-      body: imported ? JSON.stringify(boundary) : file,
-    },
-  ).catch(() => null);
+  const response = await fetch(`/api/farms/palm-suggestions${path}`, {
+    method: "POST",
+    headers: imported
+      ? { "Content-Type": "application/json" }
+      : {
+          "Content-Type": "image/tiff",
+          "X-Palm-Boundary": JSON.stringify(boundary),
+        },
+    body: imported ? JSON.stringify(boundary) : file,
+  }).catch(() => null);
   if (!response)
     throw new Error(
       "Detection is unavailable. Try again or mark palms manually.",

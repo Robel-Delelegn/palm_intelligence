@@ -14,11 +14,6 @@ export const arabic: Record<string, string> = {
   "Review suggestions ({count})": "مراجعة الاقتراحات ({count})",
   "Find palms from an image": "البحث عن النخيل في صورة",
   "Checking availability…": "جارٍ التحقق من توفر الخدمة…",
-  "Roboflow isn’t configured. You can still mark palms manually.":
-    "لم يتم إعداد Roboflow بعد. يمكنك تحديد النخيل يدوياً.",
-  "Discard unreviewed suggestions and switch detectors?":
-    "هل تريد تجاهل الاقتراحات التي لم تراجعها وتغيير النموذج؟",
-  " (unavailable)": " (غير متاح)",
   "Choose another image": "اختر صورة أخرى",
   "Choose a north-up RGB GeoTIFF in WGS84, Web Mercator or WGS84 UTM.":
     "اختر صورة GeoTIFF ملونة متجهة للشمال بنظام WGS84 أو Web Mercator أو WGS84 UTM.",
@@ -33,7 +28,6 @@ export const arabic: Record<string, string> = {
     "انتهت مهلة البحث. اختر مساحة أصغر أو حدّد النخيل يدوياً.",
   "No suggestions left to review. Mark any missing palms by hand.":
     "لا توجد اقتراحات أخرى للمراجعة. حدّد أي نخيل مفقود يدوياً.",
-  "Palm detector": "نموذج تحديد النخيل",
   "OpenAI is unavailable. You can still mark palms manually.":
     "خدمة OpenAI غير متاحة. يمكنك تحديد النخيل يدوياً.",
   "OpenAI rejected the detector request (HTTP 400). Check the model and image input.":
@@ -72,12 +66,8 @@ export const arabic: Record<string, string> = {
   "Choose a georeferenced 8-bit RGB GeoTIFF up to 40 MB.":
     "اختر صورة GeoTIFF ذات إحداثيات جغرافية وألوان RGB بعمق 8 بت وحجم لا يتجاوز 40 ميغابايت.",
   "Choose a GeoTIFF of this farm": "اختر صورة GeoTIFF لهذه المزرعة",
-  "I may send this image to Roboflow for palm detection.":
-    "لديّ إذن بإرسال هذه الصورة إلى Roboflow لتحديد مواقع النخيل.",
   "I may send this image to OpenAI for palm detection.":
     "لديّ إذن بإرسال هذه الصورة إلى OpenAI لتحديد مواقع النخيل.",
-  "GPT suggestions have no confidence score. Review every crown against the image.":
-    "اقتراحات GPT بلا درجة ثقة. راجع كل تاج نخلة بمقارنته بالصورة.",
   "Review visually": "راجع بصرياً",
   "Finding palms…": "جارٍ البحث عن النخيل…",
   "Find palm suggestions": "اقتراح مواقع النخيل",

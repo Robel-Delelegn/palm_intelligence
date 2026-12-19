@@ -34,22 +34,6 @@
         "summary": "Palm Suggestions",
         "description": "Send a licensed GeoTIFF for review; this never changes saved registration.",
         "operationId": "palm_suggestions_v1_farms_palm_suggestions_post",
-        "parameters": [
-          {
-            "name": "provider",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "roboflow",
-                "openai"
-              ],
-              "type": "string",
-              "default": "roboflow",
-              "title": "Provider"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -66,16 +50,6 @@
           },
           "503": {
             "description": "Detector unavailable"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -96,20 +70,6 @@
               "type": "string",
               "format": "uuid",
               "title": "Acquisition Id"
-            }
-          },
-          {
-            "name": "provider",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "roboflow",
-                "openai"
-              ],
-              "type": "string",
-              "default": "roboflow",
-              "title": "Provider"
             }
           }
         ],
@@ -2093,14 +2053,6 @@
             "type": "boolean",
             "title": "Configured"
           },
-          "roboflow_configured": {
-            "type": "boolean",
-            "title": "Roboflow Configured"
-          },
-          "openai_configured": {
-            "type": "boolean",
-            "title": "Openai Configured"
-          },
           "openai_model_id": {
             "type": "string",
             "title": "Openai Model Id"
@@ -2116,8 +2068,6 @@
         "type": "object",
         "required": [
           "configured",
-          "roboflow_configured",
-          "openai_configured",
           "openai_model_id",
           "images"
         ],

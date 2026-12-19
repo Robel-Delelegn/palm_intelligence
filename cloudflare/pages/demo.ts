@@ -225,10 +225,7 @@ export async function demoRequest(
   path: string,
   options: RequestInit = {},
 ): Promise<Response> {
-  if (
-    path.startsWith("/api/farms/palm-suggestions?") &&
-    options.body instanceof Blob
-  ) {
+  if (path === "/api/farms/palm-suggestions" && options.body instanceof Blob) {
     try {
       const { detectGeoTiff } = await import("@/lib/maps/detect-geotiff");
       const boundary = JSON.parse(

@@ -8,8 +8,7 @@
   "vars": {
     "SITE": "https://robel-delelegn.github.io",
     "MODEL": "gpt-6-luna",
-    "DETECTOR_MODEL": "gpt-6-luna",
-    "ROBOFLOW_MODEL": "date-palm-crown/4",
+    "DETECTOR_MODEL": "gpt-6.3-astra",
     "DAILY_LIMIT": "100"
   },
   "durable_objects": {

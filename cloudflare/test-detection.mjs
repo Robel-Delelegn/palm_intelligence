@@ -14,24 +14,15 @@ const mf = new Miniflare({
     SITE: site,
     DAILY_LIMIT: "4",
     OPENAI_API_KEY: "mock",
-    ROBOFLOW_API_KEY: "mock",
-    DETECTOR_MODEL: "test",
-    ROBOFLOW_MODEL: "test/1",
+    DETECTOR_MODEL: "gpt-6.3-astra",
   },
   outboundService: async (req) => {
     calls++;
-    if (req.url === "https://serverless.roboflow.com/test/1") {
-      assert.equal(await req.text(), jpeg);
-      return Response.json({
-        predictions: [
-          { ...box, confidence: 0.9 },
-          { ...box, confidence: 0.1 },
-        ],
-      });
-    }
     assert.equal(req.url, "https://api.openai.com/v1/responses");
     const input = await req.json();
     assert.equal(input.store, false);
+    assert.equal(input.reasoning.effort, "low");
+    assert.equal(input.model, "gpt-6.3-astra");
     assert.equal(
       input.input[0].content[1].image_url,
       "data:image/jpeg;base64," + jpeg,
@@ -43,10 +34,11 @@ const mf = new Miniflare({
     });
   },
 });
-function request(tiles, provider = "openai") {
+function request(tiles, provider = "") {
   const body = tiles && JSON.stringify({ tiles });
   return mf.dispatchFetch(
-    "https://example.com/api/farms/palm-suggestions?provider=" + provider,
+    "https://example.com/api/farms/palm-suggestions" +
+      (provider ? "?provider=" + provider : ""),
     {
       method: body ? "POST" : "GET",
       body,
@@ -61,7 +53,8 @@ function request(tiles, provider = "openai") {
 }
 try {
   const options = await (await request()).json();
-  assert.ok(options.openai_configured && options.roboflow_configured);
+  assert.ok(options.configured);
+  assert.equal(options.openai_model_id, "gpt-6.3-astra");
   for (const tiles of [[], ["bogus"], Array(5).fill(jpeg)])
     assert.equal((await request(tiles)).status, 422);
   assert.equal((await request([jpeg], "unknown")).status, 422);
@@ -69,8 +62,8 @@ try {
   assert.deepEqual((await (await request([jpeg])).json()).boxes, [
     [{ ...box, confidence: null }],
   ]);
-  assert.deepEqual((await (await request([jpeg], "roboflow")).json()).boxes, [
-    [{ ...box, confidence: 0.9 }],
+  assert.deepEqual((await (await request([jpeg], "openai")).json()).boxes, [
+    [{ ...box, confidence: null }],
   ]);
   assert.equal((await request([jpeg, jpeg, jpeg])).status, 429);
   assert.equal(calls, 2);
@@ -81,7 +74,7 @@ try {
   assert.deepEqual(outcomes.map((r) => r.status).sort(), [200, 429]);
   assert.equal(calls, 4);
   console.log(
-    "Passed tile validation, provider switching, box filtering and shared quota tests",
+    "Passed tile validation, OpenAI detection, box filtering and shared quota tests",
   );
 } finally {
   await mf.dispose();

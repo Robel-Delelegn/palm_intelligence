@@ -630,10 +630,6 @@ export interface components {
         DetectionOptions: {
             /** Configured */
             configured: boolean;
-            /** Roboflow Configured */
-            roboflow_configured: boolean;
-            /** Openai Configured */
-            openai_configured: boolean;
             /** Openai Model Id */
             openai_model_id: string;
             /** Images */
@@ -1862,9 +1858,7 @@ export interface operations {
     };
     palm_suggestions_v1_farms_palm_suggestions_post: {
         parameters: {
-            query?: {
-                provider?: "roboflow" | "openai";
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1887,15 +1881,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
             /** @description Detector unavailable */
             503: {
                 headers: {
@@ -1907,9 +1892,7 @@ export interface operations {
     };
     imported_suggestions_v1_farms_palm_suggestions__acquisition_id__post: {
         parameters: {
-            query?: {
-                provider?: "roboflow" | "openai";
-            };
+            query?: never;
             header?: never;
             path: {
                 acquisition_id: string;

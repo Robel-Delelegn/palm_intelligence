@@ -1,6 +1,6 @@
 """Local farm registration and read APIs."""
 
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -37,15 +37,13 @@ def get_service(request: Request) -> RegistrationService:
 Service = Annotated[RegistrationService, Depends(get_service)]
 Offset = Annotated[int, Query(ge=0)]
 Limit = Annotated[int, Query(ge=1, le=1000)]
-DetectorProvider = Literal["roboflow", "openai"]
 
 
-def _detector(request: Request, provider: DetectorProvider):
-    return (
-        request.app.state.palm_detector
-        if provider == "roboflow"
-        else request.app.state.openai_palm_detector
-    )
+def _detector(request: Request):
+    # Never redirect an old client's upload to a provider it did not choose.
+    if request.query_params.get("provider", "openai") != "openai":
+        raise HTTPException(422, "Unknown palm detector.")
+    return request.app.state.palm_detector
 
 
 def _usable_image(record):
@@ -62,9 +60,7 @@ def detection_options(request: Request):
     state = request.app.state
     return DetectionOptions(
         configured=getattr(state.palm_detector, "configured", True),
-        roboflow_configured=getattr(state.palm_detector, "configured", True),
-        openai_configured=getattr(state.openai_palm_detector, "configured", True),
-        openai_model_id=state.openai_palm_detector.model_id,
+        openai_model_id=state.palm_detector.model_id,
         images=[
             ImageOption(acquisition_id=image.acquisition_id, name=image.name)
             for image in state.analysis_service.satellite.acquisitions()
@@ -82,10 +78,9 @@ def imported_suggestions(
     request: Request,
     acquisition_id: UUID,
     boundary: Boundary,
-    provider: DetectorProvider = "roboflow",
 ):
     state = request.app.state
-    detector = _detector(request, provider)
+    detector = _detector(request)
     record, path = state.analysis_service.verified_source(acquisition_id)
     if not _usable_image(record):
         raise HTTPException(
@@ -107,7 +102,7 @@ def imported_suggestions(
         503: {"description": "Detector unavailable"},
     },
 )
-async def palm_suggestions(request: Request, provider: DetectorProvider = "roboflow"):
+async def palm_suggestions(request: Request):
     """Send a licensed GeoTIFF for review; this never changes saved registration."""
     if request.headers.get("content-type", "").split(";")[0] not in (
         "image/tiff",
@@ -121,7 +116,7 @@ async def palm_suggestions(request: Request, provider: DetectorProvider = "robof
         boundary = Boundary.model_validate_json(header)
     except ValidationError as exc:
         raise HTTPException(422, "Supply a valid GeoJSON farm boundary") from exc
-    detector = _detector(request, provider)
+    detector = _detector(request)
     chunks = []
     size = 0
     async for chunk in request.stream():

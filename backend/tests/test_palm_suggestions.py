@@ -21,7 +21,6 @@ from app.modules.farm_registration.services.suggestions import (
     Detection,
     DetectorUnavailable,
     OpenAIPalmDetector,
-    RoboflowPalmDetector,
     SuggestionError,
     suggest_palms,
 )
@@ -101,7 +100,7 @@ def test_invalid_image_and_missing_detector_do_not_create_records(
         )
         response = client.post("/v1/farms/palm-suggestions", content=geotiff(), headers=headers)
         assert response.status_code == 503
-        assert "ROBOFLOW_API_KEY" in response.json()["detail"]
+        assert "OPENAI_API_KEY" in response.json()["detail"]
         assert client.get("/v1/farms").json() == []
 
 
@@ -215,28 +214,12 @@ def test_large_preview_keeps_native_resolution_review_windows():
     assert sizes == [(640, 640), (640, 640), (220, 640), (640, 60), (640, 60), (220, 60)]
 
 
-def test_hosted_adapter_keeps_key_in_header_and_reads_prediction(monkeypatch):
-    captured = {}
-
-    class Response:
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return {
-                "predictions": [{"x": 20, "y": 30, "width": 8, "height": 10, "confidence": 0.8}]
-            }
-
-    def fake_post(url, **kwargs):
-        captured.update(url=url, **kwargs)
-        return Response()
-
-    monkeypatch.setattr("httpx.post", fake_post)
-    detector = RoboflowPalmDetector("test-secret", "date-palm-crown/4")
-    assert detector.detect(b"jpeg") == [Detection(20, 30, 8, 10, 0.8)]
-    assert captured["url"] == "https://serverless.roboflow.com/date-palm-crown/4"
-    assert captured["headers"]["Authorization"] == "Bearer test-secret"
-    assert captured["content"] == base64.b64encode(b"jpeg")
+def test_unconfigured_detector_refuses_to_send(monkeypatch):
+    monkeypatch.setattr(
+        "httpx.post", lambda *args, **kwargs: pytest.fail("Unexpected external request")
+    )
+    with pytest.raises(DetectorUnavailable, match="OPENAI_API_KEY"):
+        OpenAIPalmDetector("").detect(b"jpeg")
 
 
 def test_gpt_adapter_sends_jpeg_with_structured_boxes_and_no_fake_score(monkeypatch):
@@ -276,6 +259,7 @@ def test_gpt_adapter_sends_jpeg_with_structured_boxes_and_no_fake_score(monkeypa
     assert captured["headers"]["Authorization"] == "Bearer test-key"
     assert captured["json"]["model"] == "gpt-6.3-astra"
     assert captured["json"]["store"] is False
+    assert captured["json"]["reasoning"] == {"effort": "low"}
     assert captured["json"]["input"][1]["content"][1]["image_url"].startswith(
         "data:image/jpeg;base64,"
     )
@@ -318,7 +302,7 @@ def test_gpt_adapter_reports_safe_provider_failure(monkeypatch, status, code, me
     assert "test-key" not in str(exc.value)
 
 
-def test_provider_switch_routes_to_selected_detector(database_url, farm_document):
+def test_openai_is_default_and_rejects_unknown_providers(database_url, farm_document):
     class GPTDetector:
         configured = True
         model_id = "gpt-6.2-sol"
@@ -329,12 +313,10 @@ def test_provider_switch_routes_to_selected_detector(database_url, farm_document
     app = create_app(Settings(database_url))
     with TestClient(app) as client:
         app.state.analysis_service.initialize()
-        app.state.palm_detector = FakeDetector()
-        app.state.openai_palm_detector = GPTDetector()
+        app.state.palm_detector = GPTDetector()
         url = "/v1/farms/palm-suggestions"
         options = client.get(url).json()
-        assert options["roboflow_configured"] is True
-        assert options["openai_configured"] is True
+        assert options["configured"] is True
         assert options["openai_model_id"] == "gpt-6.2-sol"
         headers = {
             "Content-Type": "image/tiff",
@@ -344,9 +326,9 @@ def test_provider_switch_routes_to_selected_detector(database_url, farm_document
         assert gpt.status_code == 200, gpt.text
         assert gpt.json()["model_id"] == "gpt-6.2-sol"
         assert gpt.json()["suggestions"][0]["confidence"] is None
-        roboflow = client.post(url, content=geotiff(), headers=headers)
-        assert roboflow.status_code == 200, roboflow.text
-        assert roboflow.json()["model_id"] == "test-palms/1"
+        assert (
+            client.post(url, content=geotiff(), headers=headers).json()["model_id"] == "gpt-6.2-sol"
+        )
         invalid = client.post(url + "?provider=unknown", content=geotiff(), headers=headers)
         assert invalid.status_code == 422
 
@@ -391,6 +373,8 @@ def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
     record, source = inspect_acquisition(manifest, tmp_path)
 
     class ColorDetector(FakeDetector):
+        model_id = "gpt-6.3-astra"
+
         def detect(self, jpeg):
             image = Image.open(io.BytesIO(jpeg))
             assert 100 <= image.width <= 102 and 100 <= image.height <= 102
@@ -403,8 +387,6 @@ def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
         endpoint = "/v1/farms/palm-suggestions"
         assert client.get(endpoint).json() == {
             "configured": False,
-            "roboflow_configured": False,
-            "openai_configured": False,
             "openai_model_id": "gpt-6.3-astra",
             "images": [],
         }
@@ -414,8 +396,6 @@ def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
         app.state.palm_detector = ColorDetector()
         assert client.get(endpoint).json() == {
             "configured": True,
-            "roboflow_configured": True,
-            "openai_configured": False,
             "openai_model_id": "gpt-6.3-astra",
             "images": [{"acquisition_id": str(record.acquisition_id), "name": record.name}],
         }
@@ -427,10 +407,6 @@ def test_imported_scene_uses_mapped_color_bands_and_checks_integrity(
         assert abs(palm["longitude"] - 53.7505) < 0.00002
         assert abs(palm["latitude"] - 23.1005) < 0.00002
 
-        class GPTColorDetector(ColorDetector):
-            model_id = "gpt-6.3-astra"
-
-        app.state.openai_palm_detector = GPTColorDetector()
         gpt_response = client.post(url + "?provider=openai", json=boundary)
         assert gpt_response.status_code == 200, gpt_response.text
         assert gpt_response.json()["model_id"] == "gpt-6.3-astra"

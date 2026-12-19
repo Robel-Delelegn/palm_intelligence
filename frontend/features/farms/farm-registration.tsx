@@ -25,7 +25,6 @@ import {
   findPalmSuggestions,
   detectionOptions,
   type DetectionOptions,
-  type DetectorProvider,
   saveRegistration,
   type DraftPalm,
   type Farm,
@@ -116,8 +115,6 @@ export function FarmRegistration({
   } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [options, setOptions] = useState<DetectionOptions | null>(null);
-  const [detectorProvider, setDetectorProvider] =
-    useState<DetectorProvider>("roboflow");
   const [assisted, setAssisted] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [reviewReady, setReviewReady] = useState(false);
@@ -182,8 +179,6 @@ export function FarmRegistration({
     detectionOptions(controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
-        if (!result.roboflow_configured && result.openai_configured)
-          setDetectorProvider("openai");
         setOptions(result);
       })
       .catch(() => {
@@ -378,11 +373,7 @@ export function FarmRegistration({
     setFinding(true);
     setError("");
     try {
-      const result = await findPalmSuggestions(
-        source,
-        boundary,
-        detectorProvider,
-      );
+      const result = await findPalmSuggestions(source, boundary);
       const fresh = result.suggestions.filter(
         (item) =>
           !palms.some(
@@ -909,73 +900,16 @@ export function FarmRegistration({
                         : t("Find palms from an image")}
                       <ChevronDown size={16} />
                     </button>
-                    {assisted && options && (
-                      <>
-                        <label className="field-hint">
-                          {t("Palm detector")}
-                          <select
-                            aria-label={t("Palm detector")}
-                            value={detectorProvider}
-                            disabled={finding}
-                            onChange={(event) => {
-                              if (
-                                suggestions.length &&
-                                !window.confirm(
-                                  t(
-                                    "Discard unreviewed suggestions and switch detectors?",
-                                  ),
-                                )
-                              )
-                                return;
-                              resetDetection();
-                              setDetectorProvider(
-                                event.target.value as DetectorProvider,
-                              );
-                            }}
-                          >
-                            <option
-                              value="roboflow"
-                              disabled={!options.roboflow_configured}
-                            >
-                              Roboflow
-                              {!options.roboflow_configured &&
-                                t(" (unavailable)")}
-                            </option>
-                            <option
-                              value="openai"
-                              disabled={!options.openai_configured}
-                            >
-                              {"OpenAI"}
-                              {!options.openai_configured &&
-                                t(" (unavailable)")}
-                            </option>
-                          </select>
-                        </label>
-                        {detectorProvider === "openai" && (
-                          <p className="field-hint">
-                            {t(
-                              "A scan uses up to four OpenAI requests. Review suggestions before saving.",
-                            )}
-                          </p>
-                        )}
-                      </>
-                    )}
                     {assisted &&
                       (!options ? (
                         <p role="status" className="field-hint">
                           {t("Checking availability…")}
                         </p>
-                      ) : !(detectorProvider === "roboflow"
-                          ? options.roboflow_configured
-                          : options.openai_configured) ? (
+                      ) : !options.configured ? (
                         <p className="field-hint">
-                          {detectorProvider === "roboflow"
-                            ? t(
-                                "Roboflow isn’t configured. You can still mark palms manually.",
-                              )
-                            : t(
-                                "OpenAI is unavailable. You can still mark palms manually.",
-                              )}
+                          {t(
+                            "OpenAI is unavailable. You can still mark palms manually.",
+                          )}
                         </p>
                       ) : !mapReady && !imagePreview ? (
                         <p className="field-hint">
@@ -1053,6 +987,11 @@ export function FarmRegistration({
                                   )}
                                 </>
                               )}
+                              <p className="field-hint">
+                                {t(
+                                  "A scan uses up to four OpenAI requests. Review suggestions before saving.",
+                                )}
+                              </p>
                               <label className="suggestion-consent">
                                 <input
                                   type="checkbox"
@@ -1062,13 +1001,9 @@ export function FarmRegistration({
                                   }
                                 />
                                 <span>
-                                  {detectorProvider === "roboflow"
-                                    ? t(
-                                        "I may send this image to Roboflow for palm detection.",
-                                      )
-                                    : t(
-                                        "I may send this image to OpenAI for palm detection.",
-                                      )}
+                                  {t(
+                                    "I may send this image to OpenAI for palm detection.",
+                                  )}
                                 </span>
                               </label>
                               <button
@@ -1117,14 +1052,6 @@ export function FarmRegistration({
                                 ` ${t("Check uncovered land manually.")}`}
                             </p>
                           )}
-                          {!!suggestions.length &&
-                            detectorProvider === "openai" && (
-                              <p className="field-hint">
-                                {t(
-                                  "GPT suggestions have no confidence score. Review every crown against the image.",
-                                )}
-                              </p>
-                            )}
                           {imagePreview && (
                             <div className="preview-opacity-control">
                               <label htmlFor="preview-opacity">

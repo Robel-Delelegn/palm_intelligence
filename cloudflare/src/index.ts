@@ -7,8 +7,6 @@ export interface Env {
   SITE: string;
   MODEL: string;
   DETECTOR_MODEL: string;
-  ROBOFLOW_MODEL: string;
-  ROBOFLOW_API_KEY?: string;
   OPENAI_API_KEY?: string;
   DAILY_LIMIT: string;
 }

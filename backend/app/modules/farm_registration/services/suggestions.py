@@ -93,54 +93,6 @@ class PalmDetector(Protocol):
     def detect(self, jpeg: bytes) -> list[Detection]: ...
 
 
-class RoboflowPalmDetector:
-    """Hosted object detection; the key stays on the backend."""
-
-    def __init__(self, api_key: str, model_id: str):
-        self.api_key = api_key
-        self.model_id = model_id
-
-    @property
-    def configured(self) -> bool:
-        return bool(self.api_key)
-
-    def detect(self, jpeg: bytes) -> list[Detection]:
-        if not self.configured:
-            raise DetectorUnavailable("Set ROBOFLOW_API_KEY in backend/.env to find palms")
-        try:
-            response = httpx.post(
-                f"https://serverless.roboflow.com/{self.model_id}",
-                content=base64.b64encode(jpeg),
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/x-www-form-urlencoded",
-                },
-                timeout=15,
-            )
-            response.raise_for_status()
-            payload = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise DetectorUnavailable(
-                "Palm detector failed; check its key, model and connection"
-            ) from exc
-        try:
-            predictions = payload["predictions"]
-            if not isinstance(predictions, list):
-                raise TypeError("predictions must be a list")
-            return [
-                Detection(
-                    x=float(item["x"]),
-                    y=float(item["y"]),
-                    width=float(item["width"]),
-                    height=float(item["height"]),
-                    confidence=float(item["confidence"]),
-                )
-                for item in predictions
-            ]
-        except (KeyError, TypeError, ValueError) as exc:
-            raise DetectorUnavailable("Palm detector returned an invalid response") from exc
-
-
 class OpenAIPalmDetector:
     """Ask a vision model for crown boxes; its output has no calibrated score."""
 
@@ -190,6 +142,7 @@ class OpenAIPalmDetector:
                 json={
                     "model": self.model_id,
                     "store": False,
+                    "reasoning": {"effort": "low"},
                     "max_output_tokens": 6000,
                     "input": [
                         {
@@ -293,8 +246,6 @@ class ImageOption(BaseModel):
 
 class DetectionOptions(BaseModel):
     configured: bool
-    roboflow_configured: bool
-    openai_configured: bool
     openai_model_id: str
     images: list[ImageOption]
 
